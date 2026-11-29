@@ -314,6 +314,14 @@
       if (session) session.textContent = sessionText;
     }
     document.documentElement.dataset.quoteSource = live ? 'live' : 'snapshot';
+    const feed = document.getElementById('look43-feed');
+    if (feed) {
+      feed.textContent = live
+        ? 'LIVE QUOTES (CACHED)'
+        : stamp
+          ? 'SNAPSHOT · ' + stamp
+          : 'SNAPSHOT · DEMO DATA';
+    }
   }
 
   function assertDemoChrome() {

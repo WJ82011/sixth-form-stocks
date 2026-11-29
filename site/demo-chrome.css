@@ -504,3 +504,74 @@ html[data-demo-mode='true'] body[data-focus-shell='focus'] .ticker-viewport {
   display: none !important;
 }
 
+/* MLS-80 / Wave D3 — look43 must not swallow LIVE/DEMO honesty or focus destinations. */
+html[data-demo-mode='true'] body.look43-on .desk-ribbon {
+  display: flex !important;
+  position: fixed;
+  z-index: 85;
+  left: 72px;
+  right: 0;
+  top: 68px;
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  box-sizing: border-box;
+}
+html[data-demo-mode='true'] body.look43-on .page-scroll,
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll,
+html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
+  padding-top: 128px !important;
+}
+html[data-demo-mode='true'] body.look43-on #look43-feed {
+  font: 650 11px/1.3 var(--font);
+  letter-spacing: 0.03em;
+  color: var(--demo-accent, #d5fa6a);
+  max-width: 18rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-demo-mode='true'][data-quote-source='live'] body.look43-on #look43-feed {
+  color: #9eecc0;
+}
+/* Mobile: look43 rail is the focus-nav — show short labels under icons. */
+@media (max-width: 760px) {
+  html[data-demo-mode='true'] body.look43-on .desk-ribbon {
+    left: 0;
+    top: auto;
+    bottom: 64px;
+    z-index: 90;
+  }
+  html[data-demo-mode='true'] body.look43-on .page-scroll {
+    padding: 120px 12px 120px !important;
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail {
+    height: auto;
+    min-height: 64px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    font-size: 9px;
+    line-height: 1.15;
+    color: #c5d4e4;
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail button::after {
+    content: attr(aria-label);
+    font: 600 9px/1.1 var(--font);
+    letter-spacing: 0;
+    max-width: 4.6rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+

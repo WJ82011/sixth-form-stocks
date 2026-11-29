@@ -301,7 +301,13 @@ const Look43=window.Look43=(()=>{
     coverage.append(summary,detail);
     const observed=E.verifiedAt?new Date(E.verifiedAt).toLocaleTimeString('en-GB',{hour12:false})+' last recorded trade':'No trade recorded this session';
     const feed=document.getElementById('look43-feed');
-    if(feed&&!(wantsCandles()&&barsSource&&(E.demoMode||window.MarketDeskHost?.demoMode))){
+    const demoHost=E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true';
+    if(feed&&demoHost){
+      // Public admissions host: keep LIVE/DEMO honesty in the look43 feed (not Mac collector copy).
+      const live=window.MarketDeskHost?.quoteSource==='live';
+      const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+      feed.textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+    }else if(feed&&!(wantsCandles()&&barsSource&&demoHost)){
       feed.textContent=(['1H','1D'].includes(E.range)?observed+' · collector '+(E.backgroundCollector?'on':'off'):'Daily chart uses saved closes · '+observed);
     }
     document.querySelectorAll('#look43-mode [data-v43-edition]').forEach(button=>button.setAttribute('aria-pressed',String((professional?'professional':'standard')===button.dataset.v43Edition)));

@@ -326,6 +326,18 @@ assert.ok(demoWiring.includes('LIVE QUOTES · CACHED PROXY') || demoWiring.inclu
 assert.ok(demoWiring.includes("dataset.focusShell = 'focus'") || demoWiring.includes("focusShell = 'focus'"), 'public host prefers focus shell');
 assert.ok(demoWiring.includes('LIVE QUOTES (CACHED)') && demoWiring.includes('SNAPSHOT · DEMO DATA'), 'D2 keeps LIVE and DEMO honesty labels');
 
+
+// MLS-80 / Wave D3 — look43 must not hide honesty ribbon / focus destinations on public host
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes("quoteSource==='live'") &&
+    fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('SNAPSHOT · DEMO DATA'),
+  'look43 feed keeps LIVE/DEMO honesty on public host'
+);
+
+assert.ok(demoChrome.includes('MLS-80') || demoChrome.includes('look43 must not swallow'), 'D3 look43 honesty override present');
+assert.ok(demoChrome.includes('body.look43-on .desk-ribbon') && demoChrome.includes('display: flex'), 'look43 ribbon forced visible on demo');
+assert.ok(demoWiring.includes('look43-feed'), 'wiring syncs look43 feed LIVE/DEMO text');
+
 require(path.join(__dirname, 'test_public_host_mode.cjs'));
 console.log(
   `Public demo bundle OK · v${snapshot.version} · ${snapshot.heatmap.rows.length} directory rows · ${(fs.statSync(path.join(root, 'site/demo/snapshot.json')).size / 1024).toFixed(0)} KB · ${snapshot.workspace.v3Calc.portfolio.holdings.length} demo holdings`
