@@ -196,6 +196,37 @@ html[data-demo-mode='true'] .quote-mode-badge.is-snapshot {
   border-color: #45607f;
   background: #18283c;
 }
+
+/* DEMO / LIVE honesty badges on News cards + Overview mini-news. */
+html[data-demo-mode='true'] .news-mode-badge {
+  display: inline-block;
+  font: 700 8px/1.2 var(--font);
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #45607f;
+  color: #b7cbe4;
+  background: #18283c;
+  margin-right: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+html[data-demo-mode='true'] .news-mode-badge.is-live {
+  color: #9eecc0;
+  border-color: #3d7a58;
+  background: #153528;
+}
+html[data-demo-mode='true'] .news-mode-badge.is-demo {
+  color: #b7cbe4;
+  border-color: #45607f;
+  background: #18283c;
+}
+html[data-demo-mode='true'] .news-mini-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
 html[data-demo-mode='true'] .hero-top {
   display: flex;
   flex-wrap: wrap;

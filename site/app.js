@@ -703,7 +703,12 @@ async function searchStocks(q){
  catch(e){if(seq===marketSearchRequest)render(local,'More search results are unavailable: '+e.message);}
 }
 
-function newsCards(items,mini=false){const valid=(items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,mini?4:30);if(!valid.length)return `<div class="empty-state"><span>▤</span><h3>No verified headlines available</h3><p>News may be restricted by your plan or temporarily unavailable.</p></div>`;return valid.map(n=>{let stamp=n.datetime?fmtDateTime(n.datetime*1000):'Date not provided';let src=escapeHtml(n.source||'Unspecified source'),headline=escapeHtml(n.headline),link=escapeHtml(validHttpLink(n.url));return mini?`<div class="news-mini-item"><small>${src}  ·  ${stamp}</small><a href="${link}" target="_blank" rel="noopener noreferrer">${headline} ↗</a></div>`:`<article class="news-card"><div class="news-meta">${src}  ·  ${stamp}</div><h3>${headline}</h3><p>${escapeHtml((n.summary||'').slice(0,230))}</p><a href="${link}" target="_blank" rel="noopener noreferrer">Read original article ↗</a></article>`}).join('')}
+function newsModeBadge(n){
+  if(n?.live&&!n?.demo&&!n?.demoMode)return {text:'LIVE',cls:'is-live'};
+  if(n?.label==='LIVE'||n?.mode==='live')return {text:'LIVE · CACHED',cls:'is-live'};
+  return {text:n?.label||'DEMO DATA',cls:'is-demo'};
+}
+function newsCards(items,mini=false){const valid=(items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,mini?4:30);if(!valid.length)return `<div class="empty-state"><span>▤</span><h3>No verified headlines available</h3><p>News may be restricted by your plan or temporarily unavailable.</p></div>`;return valid.map(n=>{let stamp=n.datetime?fmtDateTime(n.datetime*1000):'Date not provided';let src=escapeHtml(n.source||'Unspecified source'),headline=escapeHtml(n.headline),link=escapeHtml(validHttpLink(n.url));const badge=newsModeBadge(n);const badgeHtml=`<span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span>`;return mini?`<div class="news-mini-item">${badgeHtml}<small>${src}  ·  ${stamp}</small><a href="${link}" target="_blank" rel="noopener noreferrer">${headline} ↗</a></div>`:`<article class="news-card"><div class="news-meta">${badgeHtml} ${src}  ·  ${stamp}</div><h3>${headline}</h3><p>${escapeHtml((n.summary||'').slice(0,230))}</p><a href="${link}" target="_blank" rel="noopener noreferrer">Open linked source ↗</a></article>`}).join('')}
 async function loadNews(force=false){
   const id=++newsReq,sym=safeSymbol(E.selected)?E.selected:'';
   const saved='/api/saved-news'+(sym?'?symbol='+encodeURIComponent(sym):'');

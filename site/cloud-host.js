@@ -620,8 +620,15 @@
   }
 
   function newsItems(sym) {
-    if (sym && snapshot?.newsBySymbol?.[sym]) return snapshot.newsBySymbol[sym];
-    return snapshot?.news || [];
+    const raw = sym && snapshot?.newsBySymbol?.[sym] ? snapshot.newsBySymbol[sym] : snapshot?.news || [];
+    // Always stamp DEMO provenance on the public snapshot path — never imply LIVE wire.
+    return (raw || []).map((item, index) => ({
+      ...item,
+      demo: true,
+      label: item?.label || 'DEMO DATA',
+      source: item?.source || 'Bundled demo headline · DEMO DATA',
+      id: item?.id || `demo-${String(sym || 'general').toLowerCase()}-${index}`,
+    }));
   }
 
   function shiftCryptoPacket(packet) {
@@ -847,7 +854,15 @@
     }
     if (p === '/api/news' || p === '/api/saved-news') {
       const sym = qs.get('symbol');
-      return { items: newsItems(sym), demoMode: true };
+      return {
+        items: newsItems(sym),
+        demoMode: true,
+        live: false,
+        mode: 'snapshot',
+        label: 'DEMO DATA',
+        notice: 'Bundled DEMO DATA headlines · contextual evidence only · not a live Finnhub wire.',
+        symbol: sym || null,
+      };
     }
     if (p === '/api/intelligence') {
       const sym = qs.get('symbol') || 'AAPL';
