@@ -357,3 +357,150 @@ html[data-demo-mode='true'] .heat-periods button:focus-visible {
     transition: none !important;
   }
 }
+
+/* MLS-79 / Wave D2 — admissions visual clean-up (no new features; keep LIVE/DEMO honesty). */
+
+/* Hide leftover Mac-only affordances still visible on the public host. */
+html[data-demo-mode='true'] #heat-refresh,
+html[data-demo-mode='true'] #heat-pause,
+html[data-demo-mode='true'] #chart-refresh-saved,
+html[data-demo-mode='true'] #history-import-panel,
+html[data-demo-mode='true'] #desk-history-manager,
+html[data-demo-mode='true'] #desk-open-import,
+html[data-demo-mode='true'] #desk-history-link,
+html[data-demo-mode='true'] #desk-download-import,
+html[data-demo-mode='true'] .demo-mac-only,
+html[data-demo-mode='true'] #command-launch kbd {
+  display: none !important;
+}
+
+html[data-demo-mode='true'] #view-heatmap .heat-loader progress,
+html[data-demo-mode='true'] #view-heatmap .heat-loader > div,
+html[data-demo-mode='true'] #heat-progress-text {
+  display: none !important;
+}
+html[data-demo-mode='true'] #view-heatmap .heat-loader {
+  padding: 14px 18px;
+}
+
+
+/* Soft-hide Mac-shaped Detailed workspace on public Overview — keep briefing + company. */
+html[data-demo-mode='true'] [data-desk-mode='advanced'] {
+  display: none !important;
+}
+
+/* Calm Overview hierarchy: one masthead story, less competing chrome. */
+html[data-demo-mode='true'] #view-overview .overview-masthead {
+  margin-bottom: 8px;
+}
+html[data-demo-mode='true'] #view-overview .desk-intro {
+  padding-bottom: 12px;
+}
+html[data-demo-mode='true'] #view-overview .desk-status {
+  max-width: 42rem;
+  font-size: 12px;
+  line-height: 1.55;
+}
+html[data-demo-mode='true'] #view-overview .desk-mode-bar {
+  margin-bottom: 4px;
+}
+html[data-demo-mode='true'] #view-overview .pro-console {
+  display: none !important;
+}
+
+/* Consistent DEMO / LIVE ribbon — readable contrast, single honesty strip. */
+html[data-demo-mode='true'] .desk-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  background: rgba(16, 25, 37, 0.92);
+}
+html[data-demo-mode='true'][data-quote-source='live'] .desk-ribbon {
+  border-color: rgba(61, 122, 88, 0.55);
+  background: rgba(21, 53, 40, 0.35);
+}
+html[data-demo-mode='true'][data-quote-source='snapshot'] .desk-ribbon,
+html[data-demo-mode='true']:not([data-quote-source='live']) .desk-ribbon {
+  border-color: rgba(213, 250, 106, 0.28);
+}
+html[data-demo-mode='true'] .desk-ribbon-left,
+html[data-demo-mode='true'] .desk-ribbon-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #c5d4e4;
+}
+html[data-demo-mode='true'][data-quote-source='live'] #desk-edition-label,
+html[data-demo-mode='true'][data-quote-source='live'] #desk-session-label {
+  color: #9eecc0;
+}
+html[data-demo-mode='true']:not([data-quote-source='live']) #desk-edition-label,
+html[data-demo-mode='true']:not([data-quote-source='live']) #desk-session-label {
+  color: var(--demo-accent, #d5fa6a);
+}
+
+/* Mobile focus-nav: sticky, thumb-friendly, no horizontal dead-ends. */
+@media (max-width: 760px) {
+  html[data-demo-mode='true'] body[data-focus-shell='focus'] .focus-top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: 12px 14px;
+    gap: 10px;
+    background: color-mix(in srgb, var(--bg, #080c13) 94%, transparent);
+    backdrop-filter: blur(10px);
+  }
+  html[data-demo-mode='true'] body[data-focus-shell='focus'] .focus-nav {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+  }
+  html[data-demo-mode='true'] body[data-focus-shell='focus'] .focus-nav button {
+    flex: none;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  html[data-demo-mode='true'] body[data-focus-shell='focus'] .focus-actions button {
+    min-height: 40px;
+  }
+  html[data-demo-mode='true'] #view-overview .desk-modes {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 16px;
+  }
+  html[data-demo-mode='true'] #view-overview .desk-modes button {
+    min-height: 40px;
+    font-size: 11px;
+  }
+  html[data-demo-mode='true'] .heat-grid {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Focus shell normally hides Mac topbar/ticker/ribbon — keep a calm honesty ribbon on public host. */
+html[data-demo-mode='true'] body[data-focus-shell='focus'] .desk-ribbon {
+  display: flex !important;
+  margin: 0;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+}
+html[data-demo-mode='true'] body[data-focus-shell='focus'] .topbar,
+html[data-demo-mode='true'] body[data-focus-shell='focus'] .ticker-viewport {
+  display: none !important;
+}
+

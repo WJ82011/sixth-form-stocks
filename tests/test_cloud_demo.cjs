@@ -311,6 +311,21 @@ assert.ok(
   fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8').includes('/projects32.js'),
   'research lazy bundle loads projects32'
 );
+
+// MLS-79 / Wave D2 — admissions visual clean-up
+const demoChrome = fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8');
+const demoWiring = fs.readFileSync(path.join(root, 'site/demo-wiring.js'), 'utf8');
+assert.ok(demoChrome.includes('MLS-79') || demoChrome.includes('admissions visual clean-up'), 'D2 chrome section present');
+assert.ok(demoChrome.includes('#heat-refresh') && demoChrome.includes('display: none'), 'Mac heatmap load control hidden on public host');
+assert.ok(demoChrome.includes('#history-import-panel'), 'Mac history import hidden on public host');
+assert.ok(demoChrome.includes("[data-desk-mode='advanced']") || demoChrome.includes('[data-desk-mode="advanced"]'), 'Detailed workspace soft-hidden on public Overview');
+assert.ok(demoChrome.includes("focus-shell='focus'] .desk-ribbon") || demoChrome.includes('honesty ribbon'), 'focus shell keeps honesty ribbon on public host');
+assert.ok(demoChrome.includes('grid-template-columns: repeat(4') || demoChrome.includes('min-height: 44px'), 'mobile focus-nav thumb targets');
+assert.ok(demoWiring.includes('syncHonestyRibbon'), 'wiring syncs LIVE/DEMO ribbon');
+assert.ok(demoWiring.includes('LIVE QUOTES · CACHED PROXY') || demoWiring.includes('LABELLED SNAPSHOT · NOT LIVE MARKET DATA'), 'ribbon honesty copy present');
+assert.ok(demoWiring.includes("dataset.focusShell = 'focus'") || demoWiring.includes("focusShell = 'focus'"), 'public host prefers focus shell');
+assert.ok(demoWiring.includes('LIVE QUOTES (CACHED)') && demoWiring.includes('SNAPSHOT · DEMO DATA'), 'D2 keeps LIVE and DEMO honesty labels');
+
 require(path.join(__dirname, 'test_public_host_mode.cjs'));
 console.log(
   `Public demo bundle OK · v${snapshot.version} · ${snapshot.heatmap.rows.length} directory rows · ${(fs.statSync(path.join(root, 'site/demo/snapshot.json')).size / 1024).toFixed(0)} KB · ${snapshot.workspace.v3Calc.portfolio.holdings.length} demo holdings`
