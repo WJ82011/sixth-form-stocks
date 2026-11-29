@@ -247,6 +247,23 @@
       const el = document.getElementById(id);
       el?.closest('.settings-card')?.classList.add('demo-mac-only');
     }
+    // Leftover Mac studio controls still mounted in the DOM — hide on public host.
+    for (const id of [
+      'heat-refresh',
+      'heat-pause',
+      'chart-refresh-saved',
+      'history-import-panel',
+      'desk-history-manager',
+      'desk-open-import',
+      'desk-history-link',
+      'desk-download-import',
+      'local-audit-run',
+      'diagnostic-refresh',
+      'massive-test',
+    ]) {
+      document.getElementById(id)?.classList.add('demo-mac-only');
+    }
+    document.querySelectorAll('[data-desk-mode="advanced"]').forEach((el) => el.classList.add('demo-mac-only'));
     const settingsTitle = document.querySelector('#view-settings .page-title > div > p');
     if (settingsTitle && !settingsTitle.dataset.demoWiring) {
       settingsTitle.dataset.demoWiring = '1';
@@ -267,6 +284,38 @@
     return fromStatus ? fromStatus[1] : '';
   }
 
+  function syncHonestyRibbon(live, stamp) {
+    const left = document.querySelector('.desk-ribbon-left');
+    const right = document.querySelector('.desk-ribbon-right');
+    const edition = document.getElementById('desk-edition-label');
+    if (edition) edition.textContent = live ? 'LIVE / 01' : 'DEMO / 01';
+    if (left) {
+      left.innerHTML =
+        '<span class="ribbon-edition" id="desk-edition-label">' +
+        (live ? 'LIVE / 01' : 'DEMO / 01') +
+        '</span><span class="ribbon-divider"></span><span>PUBLIC <b>PORTFOLIO</b></span><span class="ribbon-divider"></span><span>' +
+        (live ? 'LIVE QUOTES <b>CACHED</b>' : 'BUNDLED <b>SNAPSHOT</b>') +
+        '</span>';
+    }
+    const sessionText = live
+      ? 'LIVE QUOTES · CACHED'
+      : stamp
+        ? 'SNAPSHOT · ' + stamp
+        : 'SNAPSHOT · DEMO DATA';
+    if (right) {
+      right.innerHTML =
+        '<span class="ribbon-diamond">◆</span> ' +
+        (live ? 'LIVE QUOTES · CACHED PROXY' : 'LABELLED SNAPSHOT · NOT LIVE MARKET DATA') +
+        ' <span class="ribbon-divider"></span><span id="desk-session-label">' +
+        sessionText +
+        '</span>';
+    } else {
+      const session = document.getElementById('desk-session-label');
+      if (session) session.textContent = sessionText;
+    }
+    document.documentElement.dataset.quoteSource = live ? 'live' : 'snapshot';
+  }
+
   function assertDemoChrome() {
     const bind = (id, text) => {
       const el = document.getElementById(id);
@@ -274,6 +323,7 @@
     };
     const live = window.MarketDeskHost?.quoteSource === 'live';
     const stamp = snapshotStamp();
+    syncHonestyRibbon(live, stamp);
     if (live) {
       bind('connection-sub', 'Live quotes via host proxy · short cache · snapshot fallback ready');
       bind('connection-label', 'Live quotes (cached)');
@@ -292,7 +342,6 @@
       bind('side-identity-tagline', 'PUBLIC PORTFOLIO · SNAPSHOT');
       bind('desk-session-label', stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
     }
-    bind('desk-edition-label', 'DEMO / 01');
     bind('preferences-state', 'DEMO · BROWSER ONLY');
     const foot = document.querySelector('.side-footer');
     if (foot && !/PUBLIC PORTFOLIO|PORTFOLIO DEMO/.test(foot.textContent)) {
@@ -307,6 +356,12 @@
       marketsEye.textContent = live
         ? 'PUBLIC PORTFOLIO / LIVE QUOTES (CACHED)'
         : 'PUBLIC PORTFOLIO / SNAPSHOT QUOTES';
+    }
+    const overline = document.querySelector('.top-location-overline');
+    if (overline) overline.innerHTML = 'PUBLIC PORTFOLIO <i>◆</i> RESEARCH DESK';
+    // Prefer calm focus shell on the public admissions desk.
+    if (document.body.dataset.focusShell !== 'focus') {
+      document.body.dataset.focusShell = 'focus';
     }
     document.querySelectorAll('#api-key, #massive-api-key, #save-key, #massive-save-key').forEach((el) => {
       if (!el) return;
@@ -378,7 +433,11 @@
     cue.innerHTML =
       '<div class="demo-first-run-copy">' +
       '<strong>Optional walkthrough</strong>' +
-      '<p>SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. Open Settings for the guided demo (Overview → Heatmap → Stock Browser → Forecast Lab).</p>' +
+      '<p>' +
+      (window.MarketDeskHost?.quoteSource === 'live'
+        ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
+        : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ') +
+      'Open Settings for the guided demo (Overview → Heatmap → Stock Browser → Forecast Lab).</p>' +
       '</div>' +
       '<div class="demo-first-run-actions">' +
       '<button type="button" class="primary-btn" id="demo-first-run-start">Start guided demo</button>' +
@@ -455,6 +514,7 @@
     DEMO_TOOLS,
     trimAllTools,
     assertDemoChrome,
+    syncHonestyRibbon,
     firstRunCta,
     markGuidedSeen,
     FIRST_RUN_KEY,
