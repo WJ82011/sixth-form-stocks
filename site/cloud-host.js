@@ -631,6 +631,33 @@
     }));
   }
 
+  function markNewsSource(data) {
+    const host = window.MarketDeskHost;
+    if (!host) return;
+    const live =
+      data &&
+      data.live === true &&
+      data.demoMode !== true &&
+      Array.isArray(data.items) &&
+      data.items.some((it) => it && it.headline && it.live !== false && !it.demo);
+    host.newsSource = live ? 'live' : 'snapshot';
+    document.documentElement.dataset.newsSource = host.newsSource;
+  }
+
+  async function tryLiveNewsApi(pathname, options) {
+    try {
+      const res = await nativeFetch(pathname, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data || !Array.isArray(data.items) || !data.items.length) return null;
+      if (!data.items.some((it) => it && it.headline && /^https:\/\//i.test(String(it.url || '')))) return null;
+      markNewsSource(data);
+      return jsonFetchResponse(data, 200);
+    } catch {
+      return null;
+    }
+  }
+
   function shiftCryptoPacket(packet) {
     if (!packet) return packet;
     const cloned = { ...packet, fetchedAt: start };
@@ -1431,13 +1458,24 @@
     }
     if (!pathname.startsWith('/api/')) return nativeFetch(url, options);
 
-    // Prefer serverless /api/quote(s) on deployed public hosts; skip the probe on
-    // loopback static demos so the console is not filled with expected 404s.
+    // Prefer serverless /api/quote(s) and /api/news on deployed public hosts; skip
+    // the probe on loopback static demos so the console is not filled with expected 404s.
+    const hostName = location.hostname;
+    const loopback = hostName === 'localhost' || hostName === '127.0.0.1' || hostName === '::1';
     if (pathOnly === '/api/quotes' || pathOnly === '/api/quote') {
-      const host = location.hostname;
-      const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
       if (!loopback) {
         const live = await tryLiveQuoteApi(pathname, options);
+        if (live) return live;
+      }
+    }
+    if (pathOnly === '/api/news' || pathOnly === '/api/saved-news') {
+      if (!loopback) {
+        // saved-news on public host still probes /api/news so LIVE keys work without force-refresh.
+        const newsPath =
+          pathOnly === '/api/saved-news'
+            ? pathname.replace('/api/saved-news', '/api/news')
+            : pathname;
+        const live = await tryLiveNewsApi(newsPath, options);
         if (live) return live;
       }
     }
@@ -1447,6 +1485,9 @@
     const payload = route(pathname, options);
     if (pathOnly === '/api/quotes' || pathOnly === '/api/quote') {
       markQuoteSource({ ...payload, demoMode: true, live: false });
+    }
+    if (pathOnly === '/api/news' || pathOnly === '/api/saved-news') {
+      markNewsSource({ ...payload, demoMode: true, live: false });
     }
     const ok = !payload.error;
     return jsonFetchResponse(payload, ok ? 200 : 503);
@@ -1509,6 +1550,7 @@
     demoMode: true,
     publicHost: Boolean(mode.publicHost),
     quoteSource: 'snapshot',
+    newsSource: 'snapshot',
     liveMarks: {},
     snapshotGenerated: '',
     bundleLabel: '',

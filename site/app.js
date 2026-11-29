@@ -24,7 +24,7 @@ function loadStockDirectory() {
   return stockDirectoryReady;
 }
 
-const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),chartHover:null, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),chartHover:null, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
 // Company aliases identify the listed parent; they are not separate securities.
 const STOCK_ALIASES = {TTWO:['Take Two','Take-Two','Take Two Interactive','Rockstar','Rockstar Games','GTA','GTA VI','GTA 6','Grand Theft Auto','Grand Theft Auto VI','Grand Theft Auto 6']};
 function localStockMatches(query){
@@ -703,20 +703,17 @@ async function searchStocks(q){
  catch(e){if(seq===marketSearchRequest)render(local,'More search results are unavailable: '+e.message);}
 }
 
-function newsModeBadge(n){
-  if(n?.live&&!n?.demo&&!n?.demoMode)return {text:'LIVE',cls:'is-live'};
-  if(n?.label==='LIVE'||n?.mode==='live')return {text:'LIVE · CACHED',cls:'is-live'};
-  return {text:n?.label||'DEMO DATA',cls:'is-demo'};
-}
-function newsCards(items,mini=false){const valid=(items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,mini?4:30);if(!valid.length)return `<div class="empty-state"><span>▤</span><h3>No verified headlines available</h3><p>News may be restricted by your plan or temporarily unavailable.</p></div>`;return valid.map(n=>{let stamp=n.datetime?fmtDateTime(n.datetime*1000):'Date not provided';let src=escapeHtml(n.source||'Unspecified source'),headline=escapeHtml(n.headline),link=escapeHtml(validHttpLink(n.url));const badge=newsModeBadge(n);const badgeHtml=`<span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span>`;return mini?`<div class="news-mini-item">${badgeHtml}<small>${src}  ·  ${stamp}</small><a href="${link}" target="_blank" rel="noopener noreferrer">${headline} ↗</a></div>`:`<article class="news-card"><div class="news-meta">${badgeHtml} ${src}  ·  ${stamp}</div><h3>${headline}</h3><p>${escapeHtml((n.summary||'').slice(0,230))}</p><a href="${link}" target="_blank" rel="noopener noreferrer">Open linked source ↗</a></article>`}).join('')}
 async function loadNews(force=false){
   const id=++newsReq,sym=safeSymbol(E.selected)?E.selected:'';
   const saved='/api/saved-news'+(sym?'?symbol='+encodeURIComponent(sym):'');
-  const live=force&&E.configured?(sym?'/api/news?symbol='+encodeURIComponent(sym):'/api/news'):saved;
+  // Public portfolio + configured Mac: prefer /api/news (serverless Finnhub or snapshot fallback).
+  const preferLive=force||E.configured||E.demoMode;
+  const live=preferLive?(sym?'/api/news?symbol='+encodeURIComponent(sym):'/api/news'):saved;
   try{
     let result=await api(live).catch(()=>id===newsReq?api(saved):{items:[]});
     if(id!==newsReq||sym!==(safeSymbol(E.selected)?E.selected:''))return;
     E.news=result.items||[];
+    E.newsMeta={live:Boolean(result.live&&!result.demoMode),mode:result.mode||(result.demoMode?'snapshot':'live'),notice:result.notice||'',label:result.label||''};
     if(!E.news.length)$('news-content').innerHTML='<div class="empty-state"><h3>No saved headlines'+(sym?' for '+escapeHtml(sym):'')+'</h3><p>'+(sym?'This company has no headlines saved on this Mac. ':'')+'Refresh news asks the free Finnhub feed for the last 7 days. If the plan does not include that company, nothing is invented.</p></div>';
     else renderNews();
   }catch(error){
@@ -724,6 +721,12 @@ async function loadNews(force=false){
     else $('news-content').innerHTML='<p>Saved news could not be read. '+escapeHtml(error.message)+'</p>';
   }
 }
+function newsModeBadge(n){
+  if(n?.live&&!n?.demo&&!n?.demoMode)return {text:n?.label==='LIVE · CACHED'?'LIVE · CACHED':'LIVE',cls:'is-live'};
+  if(n?.label==='LIVE'||n?.mode==='live')return {text:'LIVE · CACHED',cls:'is-live'};
+  return {text:n?.label||'DEMO DATA',cls:'is-demo'};
+}
+function newsCards(items,mini=false){const valid=(items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,mini?4:30);if(!valid.length)return `<div class="empty-state"><span>▤</span><h3>No verified headlines available</h3><p>News may be restricted by your plan or temporarily unavailable.</p></div>`;return valid.map(n=>{let stamp=n.datetime?fmtDateTime(n.datetime*1000):'Date not provided';let src=escapeHtml(n.source||'Unspecified source'),headline=escapeHtml(n.headline),link=escapeHtml(validHttpLink(n.url));const badge=newsModeBadge(n);const badgeHtml=`<span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span>`;return mini?`<div class="news-mini-item">${badgeHtml}<small>${src}  ·  ${stamp}</small><a href="${link}" target="_blank" rel="noopener noreferrer">${headline} ↗</a></div>`:`<article class="news-card"><div class="news-meta">${badgeHtml} ${src}  ·  ${stamp}</div><h3>${headline}</h3><p>${escapeHtml((n.summary||'').slice(0,230))}</p><a href="${link}" target="_blank" rel="noopener noreferrer">Open linked source ↗</a></article>`}).join('')}
 function renderNews(){if(E.news){$('news-content').innerHTML=newsCards(E.news);$('overview-news').innerHTML=newsCards(E.news,true)}}
 async function loadCompany(){const id=++companyReq;let sym=$('company-select').value||E.selected;if(!sym){$('company-content').textContent='Add a stock to your watchlist to see company details.';return}if(!E.configured){$('company-content').innerHTML='<div class="empty-state"><h3>Connect Finnhub first</h3></div>';return}if(E.fundamentals.has(sym)){if(id===companyReq)showCompany(sym,E.fundamentals.get(sym));return}$('company-content').innerHTML='<div class="empty-state"><h3>Loading genuine company information…</h3></div>';try{const data=await api('/api/company?symbol='+encodeURIComponent(sym));if(id!==companyReq||($('company-select').value||E.selected)!==sym)return;data.retrievedAt=Number(data.retrieved_at)||Date.now();data.clientReceivedAt=Date.now();E.fundamentals.set(sym,data);showCompany(sym,data)}catch(e){if(id===companyReq&&$('company-select').value===sym)$('company-content').innerHTML=`<div class="empty-state"><h3>Company data unavailable</h3><p>${escapeHtml(e.message)}</p></div>`}}
 function showCompany(sym,data){if($('company-select').value!==sym)return;const p=data.profile||{},metrics=data.metrics?.metric||{},name=p.name||safeName(sym),q=quoteFor(sym);if(p.name)E.names[sym]=p.name;let kv=[['Exchange',p.exchange],['Industry',p.finnhubIndustry],['Website',p.weburl],['IPO date',p.ipo],['Currency',p.currency],['Headquarters',p.country]];let metricValues=[['Market cap',p.marketCapitalization?('$'+fmtNum(p.marketCapitalization/1000,2)+'bn'):'Unavailable'],['P/E ratio',metrics.peBasicExclExtraTTM??metrics.peTTM],['52-week high',metrics['52WeekHigh']],['52-week low',metrics['52WeekLow']],['Dividend yield',metrics.dividendYieldIndicatedAnnual]];const logo=validHttpLink(p.logo);$('company-content').innerHTML=`<div class="surface company-hero">${logo?`<img class="company-logo" alt="" src="${escapeHtml(logo)}">`:'<span class="symbol-avatar" style="width:60px;height:60px;font-size:18px">'+escapeHtml(sym.slice(0,2))+'</span>'}<div><h2>${escapeHtml(name)}</h2><p>${escapeHtml(sym)}  ·  ${escapeHtml(p.exchange||'Exchange unreported')}  ·  ${escapeHtml(p.finnhubIndustry||'Sector not provided')}</p><p>Latest quote: ${q?fmtUnit(sym,q.p)+' · '+fmtDateTime(q.t):'Not received'}</p></div></div><div class="company-metrics">${metricValues.slice(0,4).map(([label,value])=>`<div class="metric-card"><span>${escapeHtml(label)}</span><strong>${value===undefined||value===null||value===''?'Unavailable':escapeHtml(value)}</strong></div>`).join('')}</div><div class="surface company-about"><h3>Company profile</h3><div class="kv">${kv.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${value?escapeHtml(value):'Not available'}</strong></div>`).join('')}</div><p>Company market value and financial ratios may have different dates from the price quote. Company details may be old or missing from your plan. ${data.metrics_error?'Metrics provider note: '+escapeHtml(data.metrics_error):''}</p><p>Primary source: Finnhub /stock/profile2 and /stock/metric. Missing figures are not guessed.</p></div>`}
@@ -838,14 +841,17 @@ async function historicalFor(sym,range=E.range,useImported=true,refreshDaily=fal
   pendingHistory.set(cacheKey,request);return request;
 }
 async function forecastHeadlines(sym){
-  if(!E.configured)return {items:[],available:false};
+  // Public portfolio reports configured:true via cloud-host; also allow demoMode so snapshot/serverless news works.
+  if(!E.configured&&!E.demoMode)return {items:[],available:false,live:false};
   const hit=E.forecastNews.get(sym);
   if(hit&&nowMs()-hit.savedAt<420000)return hit;
   try{
     const response=await api('/api/news?symbol='+encodeURIComponent(sym));
-    const entry={savedAt:nowMs(),items:(response.items||[]).slice(0,36),message:'',available:true};
+    const items=(response.items||[]).slice(0,36);
+    const live=Boolean(response.live&&!response.demoMode);
+    const entry={savedAt:nowMs(),items,message:response.notice||'',available:items.length>0,live,mode:response.mode||(live?'live':'snapshot'),label:response.label||(live?'LIVE':'DEMO DATA')};
     E.forecastNews.set(sym,entry);return entry;
-  }catch(e){const entry={savedAt:nowMs(),items:[],message:e.message,available:false};E.forecastNews.set(sym,entry);return entry}
+  }catch(e){const entry={savedAt:nowMs(),items:[],message:e.message,available:false,live:false};E.forecastNews.set(sym,entry);return entry}
 }
 function forecastStatus(note,active=false){const el=$('chart-forecast-legend');if(el){el.textContent=note;el.classList.toggle('active',active)}}
 function coverageStatus(points,cutoff,end,rawCount){
