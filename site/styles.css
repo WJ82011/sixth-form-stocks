@@ -52,3 +52,5 @@ body.chart-modal-open{overflow:hidden}
 .forecast-validation-card p{font-size:11px;color:#9ca5b3;margin:5px 0}
 .forecast-validation-card em{font-size:11px;font-style:normal;color:#c8c0d4}
 @media(max-width:730px){.forecast-validation-head{flex-direction:column;gap:3px}.forecast-validation-grid{grid-template-columns:1fr}}
+
+.quotes-refresh-status{margin:10px 0 0;max-width:42rem;color:var(--muted);font:500 11px/1.55 var(--font)}

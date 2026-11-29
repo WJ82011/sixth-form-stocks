@@ -172,6 +172,21 @@ const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 assert.ok(appJs.includes('quoteModeBadge'), 'overview/watch show LIVE/SNAPSHOT/STale badges');
 assert.ok(appJs.includes('PUBLIC_QUOTE_MAX'), 'client caps public quote floods');
 assert.ok(appJs.includes('QUOTE_BATCH_SIZE'), 'client batches within Finnhub budget');
+assert.ok(appJs.includes('manualRefreshQuotes'), 'admissions Refresh quotes affordance');
+assert.ok(appJs.includes('syncQuoteRefreshStatus'), 'last-refreshed + mixed LIVE/SNAPSHOT status');
+assert.ok(appJs.includes('watchQuoteMix'), 'mixed live+snapshot counts for honesty');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/index.html'), 'utf8').includes('quotes-refresh-status'),
+  'Overview exposes one quote refresh status region'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/index.html'), 'utf8').includes('heat-refresh-quotes'),
+  'Heatmap has Refresh quotes without claiming WS ticks'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'docs/DEPLOY-VERCEL.md'), 'utf8').includes('Admissions tip: after export'),
+  'deploy doc notes snapshot refresh for tutors'
+);
 assert.ok(fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8').includes('MAX_SYMBOLS = 16'), 'serverless admits full 16-symbol watch');
 assert.ok(fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8').includes('LIVE_FETCH_CAP'), 'serverless live fetch budget cap');
 assert.ok(fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('quote-mode-badge'), 'demo chrome styles mode badges');
