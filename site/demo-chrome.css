@@ -168,3 +168,37 @@ html[data-demo-mode='true'] .demo-first-run-actions {
     margin-bottom: 12px;
   }
 }
+/* LIVE / SNAPSHOT / STALE honesty badges (Overview + watchlist). */
+html[data-demo-mode='true'] .quote-mode-badge {
+  display: inline-block;
+  font: 700 8px/1.2 var(--font);
+  letter-spacing: 0.04em;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid #3a536f;
+  color: #a8c0dc;
+  background: #142338;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+html[data-demo-mode='true'] .quote-mode-badge.is-live {
+  color: #9eecc0;
+  border-color: #3d7a58;
+  background: #153528;
+}
+html[data-demo-mode='true'] .quote-mode-badge.is-stale {
+  color: #e8c98a;
+  border-color: #7a6540;
+  background: #2c2416;
+}
+html[data-demo-mode='true'] .quote-mode-badge.is-snapshot {
+  color: #b7cbe4;
+  border-color: #45607f;
+  background: #18283c;
+}
+html[data-demo-mode='true'] .hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

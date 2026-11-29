@@ -144,6 +144,20 @@ assert.ok(cloud.includes('live quotes (cached)'), 'live proxy upgrades Look43 de
 assert.ok(polish.includes('LIVE FINNHUB QUOTES (CACHED)'), 'demo polish keeps LIVE chart source when quoteSource=live');
 assert.ok(polish.includes('liveQuotes'), 'demo polish branches on live quoteSource');
 assert.ok(cloud.includes('liveMarks'), 'heatmap can overlay live marks from allowlisted quotes');
+assert.ok(cloud.includes('not a WebSocket tick feed') || cloud.includes('not a WebSocket'), 'heatmap live marks deny WS ticks');
+assert.ok(cloud.includes('item.demoMode') || cloud.includes("item.mode === 'snapshot'"), 'liveMarks skip snapshot fills');
+const heat = fs.readFileSync(path.join(root, 'site/heatmap.js'), 'utf8');
+assert.ok(heat.includes('LIVE · CACHED'), 'heatmap tiles show LIVE · CACHED badge');
+assert.ok(heat.includes('liveDepthSymbols'), 'heatmap exposes bounded live depth allowlist');
+assert.ok(heat.includes('not a WebSocket tick'), 'heatmap aria copy denies WS ticks');
+assert.ok(!heat.includes('221 curated'), 'heatmap uses actual curated count, not stale 221');
+const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
+assert.ok(appJs.includes('quoteModeBadge'), 'overview/watch show LIVE/SNAPSHOT/STale badges');
+assert.ok(appJs.includes('PUBLIC_QUOTE_MAX'), 'client caps public quote floods');
+assert.ok(appJs.includes('QUOTE_BATCH_SIZE'), 'client batches within Finnhub budget');
+assert.ok(fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8').includes('MAX_SYMBOLS = 16'), 'serverless admits full 16-symbol watch');
+assert.ok(fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8').includes('LIVE_FETCH_CAP'), 'serverless live fetch budget cap');
+assert.ok(fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('quote-mode-badge'), 'demo chrome styles mode badges');
 assert.ok(
   !fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('const api={open'),
   'desk.js must not shadow global api() (briefing "api is not a function")'
