@@ -147,7 +147,38 @@ let syncing=false;
   document.getElementById('focus-tools').addEventListener('click',()=>{opener=document.activeElement;fillTools();tools.showModal();document.getElementById('focus-tools-close').focus();AppDesign.detailOpen(tools)});
   document.getElementById('focus-tools-close').addEventListener('click',close);
   tools.addEventListener('click',e=>{if(e.target===tools)close()});
-  document.querySelectorAll('[data-focus-view]').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.focusView)));
+  const focusButtons=[...document.querySelectorAll('[data-focus-view]')];
+  const focusViews=['home','markets','company','research'];
+  function syncFocusButtons(){
+    const active=(typeof window.MarketDeskDemo?.FOCUS_FOR==='object'?window.MarketDeskDemo.FOCUS_FOR[E.view]||E.view:E.view);
+    focusButtons.forEach((button,index)=>{
+      const current=button.dataset.focusView===active;
+      button.setAttribute('aria-pressed',String(current));
+      button.tabIndex=current?0:-1;
+      if(current)button.dataset.focusIndex=String(index);
+      else delete button.dataset.focusIndex;
+    });
+  }
+  function moveFocus(next){
+    const target=focusButtons.find(button=>button.dataset.focusView===next);
+    if(!target)return;
+    target.focus({preventScroll:true});
+    changeView(next);
+  }
+  focusButtons.forEach(button=>{
+    button.addEventListener('click',()=>changeView(button.dataset.focusView));
+    button.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const current=focusViews.includes(button.dataset.focusView)?button.dataset.focusView:'home';
+      const index=focusViews.indexOf(current);
+      const next=
+        event.key==='Home' ? focusViews[0] :
+        event.key==='End' ? focusViews.at(-1) :
+        focusViews[(index+(event.key==='ArrowRight'?1:-1)+focusViews.length)%focusViews.length];
+      moveFocus(next);
+    });
+  });
   document.getElementById('focus-home').addEventListener('click',e=>{e.preventDefault();changeView('home')});
   const stock=document.getElementById('desk-stock'),company=stock.querySelector('.desk-company'),mount=document.getElementById('desk-chart-mount');
   const layout=document.createElement('div');layout.className='focus-chart-layout';mount.before(layout);layout.append(mount);
@@ -157,7 +188,10 @@ let syncing=false;
   const entries=document.createElement('div');entries.className='focus-entries';
   for(const [view,title,desc] of [['news','The latest context','Read publisher headlines and their dates.'],['heatmap','Your market, in colour','Explore the moves across your watchlist.'],['research','Make it your own','Keep your notes and build your research.']]){const b=document.createElement('button');b.type='button';b.className='focus-entry';const h=document.createElement('strong');h.textContent=title;const p=document.createElement('span');p.textContent=desc;b.append(h,p);b.addEventListener('click',()=>changeView(view));entries.append(b)}
   stock.append(entries);
-  const sync=()=>{if(typeof window.MarketDeskDemo?.syncFocusNav==='function')window.MarketDeskDemo.syncFocusNav(E.view);else document.querySelectorAll('[data-focus-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focusView===E.view)));};
+  const sync=()=>{
+    if(typeof window.MarketDeskDemo?.syncFocusNav==='function')window.MarketDeskDemo.syncFocusNav(E.view);
+    syncFocusButtons();
+  };
   new MutationObserver(sync).observe(document.getElementById('nav'),{subtree:true,attributes:true,attributeFilter:['class']});sync();
   document.getElementById('overview-ranges')?.addEventListener('click',()=>AppDesign.chart());
  };
