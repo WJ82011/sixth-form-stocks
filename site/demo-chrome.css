@@ -331,3 +331,29 @@ html[data-demo-mode='true'] .quotes-refresh-status {
 html[data-demo-mode='true'] #heat-refresh-quotes {
   border-color: rgba(61, 122, 88, 0.45);
 }
+
+/* MLS-78 / Wave D1 — admissions-path accessibility chrome (does not strip LIVE/DEMO). */
+html[data-demo-mode='true'] .skip-link {
+  background: #101925;
+  border-color: var(--demo-accent, #d5fa6a);
+  color: #f2f5f9;
+}
+html[data-demo-mode='true'] .nav-btn:focus-visible,
+html[data-demo-mode='true'] .focus-nav button:focus-visible,
+html[data-demo-mode='true'] .watch-row:focus-visible,
+html[data-demo-mode='true'] .hero-card:focus-visible,
+html[data-demo-mode='true'] .primary-btn:focus-visible,
+html[data-demo-mode='true'] .ghost-btn:focus-visible,
+html[data-demo-mode='true'] [role='button']:focus-visible {
+  outline-color: var(--demo-accent, #d5fa6a) !important;
+}
+html[data-demo-mode='true'] .heat-tile:focus-visible,
+html[data-demo-mode='true'] .heat-periods button:focus-visible {
+  outline: 2px solid var(--demo-accent, #d5fa6a) !important;
+  outline-offset: 3px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-demo-mode='true'] .showcase61-progress > i {
+    transition: none !important;
+  }
+}

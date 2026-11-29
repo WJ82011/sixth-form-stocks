@@ -8,9 +8,14 @@
 .chart-story>summary{color:#bcd3f3;font:600 11px/1.6 var(--font);cursor:pointer;list-style-position:inside}
 .chart-story .mdi-chart{margin-top:13px}
 .chart-story .chart-note{margin-top:12px}
-@media(prefers-reduced-motion:reduce){.page-scroll>.view.active{animation:none!important}.sidebar-chevron,.sidebar-group>summary{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+ .page-scroll>.view.active{animation:none!important}
+ .sidebar-chevron,.sidebar-group>summary,.nav-indicator,.skip-link{transition:none!important}
+ .ticker-track{animation:none!important}
+}
 body[data-motion="off"] .page-scroll>.view.active{animation:none!important}
-body[data-motion="off"] .sidebar-chevron,body[data-motion="off"] .sidebar-group>summary{transition:none!important}
+body[data-motion="off"] .sidebar-chevron,body[data-motion="off"] .sidebar-group>summary,body[data-motion="off"] .nav-indicator,body[data-motion="off"] .skip-link{transition:none!important}
+body[data-motion="off"] .ticker-track{animation:none!important}
 @media print{.page-scroll>.view.active{animation:none!important}}
 
 /* Fixed full-screen charts must never inherit an animated containing block. */
