@@ -105,6 +105,9 @@ python3 tools/export-demo-snapshot.py
 
 Or run Actions → **Refresh demo snapshot**. Mac `server.py` keeps using local `~/.marketdesk-reborn/` keys for live.
 
+Admissions tip: after export, commit `site/demo/snapshot.json` so tutors see a fresh **SNAPSHOT · DEMO DATA** date. Live quote chrome on production still needs `FINNHUB_API_KEY` on the Vercel project (MLS-15) — Cursor secrets alone do not upgrade the public host.
+
+
 ### Vercel project env (required for live public quotes)
 
 Add these on **Vercel → sixth-form-stocks → Settings → Environment Variables** for **Production** (and Preview if you want preview deploys live):
