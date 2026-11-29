@@ -18,4 +18,18 @@
 .lab45-block button,.v3-table-wrap button{border:0;border-radius:999px;background:#1d4ed8;color:#fff;padding:4px 10px}
 
 /* V3.1: keep the forecast action inside narrow screens. */
+.forecast-story-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.85fr);gap:16px;align-items:start}
+.forecast-news-context h3{margin:8px 0 10px;font-size:16px;letter-spacing:-.3px}
+.forecast-news-honesty{margin:0 0 14px;color:#9eb2cc;font-size:12px;line-height:1.65}
+.forecast-news-list{display:flex;flex-direction:column;gap:12px}
+.forecast-news-item{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid #2a3743}
+.forecast-news-item:last-child{border-bottom:0;padding-bottom:0}
+.forecast-news-item-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.forecast-news-item a{color:#f2f5f9;text-decoration:none;font-size:13px;font-weight:650;line-height:1.45}
+.forecast-pin-btn{align-self:flex-start;padding:0}
+.forecast-news-foot,.forecast-news-empty{margin:14px 0 0;color:#8b9db0;font-size:11px;line-height:1.6}
+.forecast-pinned-block{margin-top:14px;padding-top:12px;border-top:1px dashed #3a4d60}
+.forecast-pin-heading{margin:0 0 8px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+.forecast-pinned-block ul{margin:0;padding-left:1.1rem;color:#c5d4e4;font-size:12px;line-height:1.7}
+@media(max-width:900px){.forecast-story-grid{grid-template-columns:1fr}}
 @media(max-width:760px){#view-forecast .instrument-picker{flex-wrap:wrap;gap:12px}#view-forecast .instrument-picker select{min-width:0;max-width:100%;flex:1 1 180px}#view-forecast #forecast-calculate{max-width:100%;white-space:normal}}

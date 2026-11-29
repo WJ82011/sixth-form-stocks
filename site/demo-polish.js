@@ -24,7 +24,7 @@
     ['#view-tape .page-title .eyebrow', 'PUBLIC PORTFOLIO / BUNDLED TRADES'],
     ['#view-tape .page-title > div > p', 'Replay labelled sample trades from the demo bundle. Live Finnhub sockets run on your Mac.'],
     ['#view-forecast .page-title .eyebrow', 'PRICE ESTIMATES / DEMO DATA'],
-    ['#view-forecast .forecast-banner p', 'This public portfolio uses bundled daily closes. Calculate shows a labelled learned or withheld path — no Massive key on this host.'],
+    ['#view-forecast .forecast-banner p', 'Bundled daily closes only on this host. Calculate shows a labelled learned or withheld path, with DEMO news context beside it — headlines never nudge the purple line.'],
     ['#view-reports .page-title .eyebrow', 'INVESTMENT RESEARCH / DEMO BROWSER'],
     ['#view-research .page-title .eyebrow', 'YOUR RESEARCH / PUBLIC PORTFOLIO'],
     ['#view-portfolio .page-title .eyebrow', 'PRACTICE / PUBLIC PORTFOLIO'],

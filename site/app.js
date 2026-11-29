@@ -24,7 +24,7 @@ function loadStockDirectory() {
   return stockDirectoryReady;
 }
 
-const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),chartHover:null, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
 // Company aliases identify the listed parent; they are not separate securities.
 const STOCK_ALIASES = {TTWO:['Take Two','Take-Two','Take Two Interactive','Rockstar','Rockstar Games','GTA','GTA VI','GTA 6','Grand Theft Auto','Grand Theft Auto VI','Grand Theft Auto 6']};
 function localStockMatches(query){
@@ -1136,21 +1136,94 @@ let forecastRunId=0;
 function forecastDemoEmptyCopy(sym){
   return `<div class="empty-state"><span>⌁</span><h3>DEMO DATA · bundled forecast sample</h3><p>Choose a stock, then Calculate. Try TTWO for a shown learned path or AMD / AAPL for an honest withheld example. No Massive or Finnhub key is used on this public host.</p>${sym?`<p>Selected: <strong>${escapeHtml(sym)}</strong></p>`:''}</div>`;
 }
+function forecastNewsBadge(packet){
+  if(packet?.live)return {text:'LIVE',cls:'is-live'};
+  if(E.demoMode||packet?.mode==='snapshot'||!packet?.live)return {text:packet?.label||'DEMO DATA',cls:'is-demo'};
+  return {text:'DEMO DATA',cls:'is-demo'};
+}
+function renderForecastPinnedExplain(){
+  const box=$('forecast-pinned-block');
+  if(!box)return;
+  const pins=(E.forecastPinned||[]).filter(p=>p&&p.symbol===$('forecast-select')?.value);
+  if(!pins.length){
+    box.innerHTML='';
+    box.hidden=true;
+    return;
+  }
+  box.hidden=false;
+  box.innerHTML=`<p class="forecast-pin-heading">Pinned student context (explicit — does not change the path)</p><ul>${pins.map(p=>`<li><a href="${escapeHtml(validHttpLink(p.url)||'#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.headline)}</a></li>`).join('')}</ul>`;
+}
+function bindForecastNewsPins(sym){
+  const pane=$('forecast-content');
+  if(!pane)return;
+  pane.querySelectorAll('[data-forecast-pin]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const headline=btn.getAttribute('data-headline')||'';
+      const url=btn.getAttribute('data-url')||'';
+      if(!headline)return;
+      E.forecastPinned=Array.isArray(E.forecastPinned)?E.forecastPinned:[];
+      const existing=E.forecastPinned.findIndex(p=>p.symbol===sym&&p.headline===headline);
+      if(existing>=0){
+        E.forecastPinned.splice(existing,1);
+        btn.textContent='Pin into explain';
+        btn.setAttribute('aria-pressed','false');
+      }else{
+        const forSym=E.forecastPinned.filter(p=>p.symbol===sym);
+        if(forSym.length>=2){
+          toast('Pin at most two headlines into the explain block.');
+          return;
+        }
+        E.forecastPinned.push({symbol:sym,headline,url});
+        btn.textContent='Unpin';
+        btn.setAttribute('aria-pressed','true');
+      }
+      renderForecastPinnedExplain();
+    });
+  });
+}
+function forecastNewsContextHtml(sym,newsPacket){
+  const badge=forecastNewsBadge(newsPacket);
+  const items=(newsPacket?.items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,6);
+  const list=items.length
+    ?items.map((n,i)=>{
+      const pinned=(E.forecastPinned||[]).some(p=>p.symbol===sym&&p.headline===n.headline);
+      const link=escapeHtml(validHttpLink(n.url));
+      return `<article class="forecast-news-item"><div class="forecast-news-item-meta"><span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span><small>${escapeHtml(n.source||'Source')}</small></div><a href="${link}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a><button type="button" class="link-btn forecast-pin-btn" data-forecast-pin="${i}" data-headline="${escapeHtml(n.headline)}" data-url="${link}" aria-pressed="${pinned?'true':'false'}">${pinned?'Unpin':'Pin into explain'}</button></article>`;
+    }).join('')
+    :`<p class="forecast-news-empty">No headlines available for ${escapeHtml(sym)} yet. Snapshot DEMO cards or LIVE /api/news will appear here when present.</p>`;
+  return `<aside class="surface forecast-news-context" aria-label="News context for forecast">
+      <div class="section-tag">NEWS CONTEXT · ${escapeHtml(badge.text)}</div>
+      <h3>Headlines beside the path</h3>
+      <p class="forecast-news-honesty">Headlines are <strong>contextual evidence for the student</strong>. They are <strong>not</strong> silent inputs that retrain or nudge the purple line. Pinning only adds visible notes to the explain block.</p>
+      <div class="forecast-news-list">${list}</div>
+      <p class="forecast-news-foot">${escapeHtml(newsPacket?.message||'Policy: Finnhub headline keywords are a contextual signal only — never used to calculate target prices.')}</p>
+    </aside>`;
+}
 async function runForecast(){
   const id=++forecastRunId,sym=$('forecast-select').value;
   if(!sym)return;
   const pane=$('forecast-content');
   pane.innerHTML='<div class="empty-state"><h3>Checking the saved daily closes…</h3></div>';
   try{
-    const packet=await api('/api/v3/forecast61?symbol='+encodeURIComponent(sym));
+    const [packet,newsPacket]=await Promise.all([
+      api('/api/v3/forecast61?symbol='+encodeURIComponent(sym)),
+      forecastHeadlines(sym).catch(()=>({items:[],available:false,live:false})),
+    ]);
     if(id!==forecastRunId||sym!==$('forecast-select').value)return;
     if(packet.error)throw new Error(packet.error);
     const cards=(packet.horizons||[]).map(row=>`<div class="forecast-validation-card"><span>${row.horizon}-SESSION</span><strong>${escapeHtml(row.status)}</strong><p>${row.modelErrorPP!=null?`Model ${row.modelErrorPP.toFixed(2)} pp · unchanged ${row.baselineErrorPP.toFixed(2)} pp · ${row.testCases} later tests`:'Not enough separate later tests.'}</p></div>`).join('');
     const path=(packet.rows||[]).filter(row=>row.day>0).map(row=>`<div class="forecast-tile"><small>+${row.day} SESSIONS · EVALUATED</small><strong>${fmtUnit(sym,row.price)}</strong><p>Band ${fmtUnit(sym,row.low)} – ${fmtUnit(sym,row.high)}</p></div>`).join('')||'<div class="forecast-tile"><small>LEARNED PATH</small><strong>Withheld</strong><p>No horizon beat an unchanged price on the later tests.</p></div>';
-    pane.innerHTML=`<div class="section-heading"><div><div class="section-tag">${escapeHtml(packet.method||'')} / ${escapeHtml(sym)}${E.demoMode?' · DEMO DATA':''}</div><h2>${packet.status==='learned'?'Evaluated forecast path':'Learned path withheld'}</h2></div></div>
-      <div class="forecast-tiles">${path}</div>
-      <div class="forecast-validation-grid">${cards}</div>
-      <div class="surface forecast-explain"><p>${escapeHtml(packet.inputs||'')}</p><p>${escapeHtml(packet.trainingNote||'')} Observations ${packet.observations||0}, ${escapeHtml(packet.first||'—')} to ${escapeHtml(packet.anchorDate||'—')}.</p><p>${escapeHtml(packet.notice||'')}</p><p>${(packet.interpolation||[]).map(escapeHtml).join(' ')}</p><p>A typed company scenario stays separate from this price model. Issued forecast records are not replaced by this check. Count already saved: ${packet.issuedCount||0}.</p></div>`;
+    pane.innerHTML=`<div class="forecast-story-grid">
+      <div class="forecast-story-main">
+        <div class="section-heading"><div><div class="section-tag">${escapeHtml(packet.method||'')} / ${escapeHtml(sym)}${E.demoMode?' · DEMO DATA':''}</div><h2>${packet.status==='learned'?'Evaluated forecast path':'Learned path withheld'}</h2></div></div>
+        <div class="forecast-tiles">${path}</div>
+        <div class="forecast-validation-grid">${cards}</div>
+        <div class="surface forecast-explain"><p>${escapeHtml(packet.inputs||'')}</p><p>${escapeHtml(packet.trainingNote||'')} Observations ${packet.observations||0}, ${escapeHtml(packet.first||'—')} to ${escapeHtml(packet.anchorDate||'—')}.</p><p>${escapeHtml(packet.notice||'')}</p><p>${(packet.interpolation||[]).map(escapeHtml).join(' ')}</p><p>A typed company scenario stays separate from this price model. Issued forecast records are not replaced by this check. Count already saved: ${packet.issuedCount||0}.</p><div id="forecast-pinned-block" class="forecast-pinned-block" hidden></div></div>
+      </div>
+      ${forecastNewsContextHtml(sym,newsPacket)}
+    </div>`;
+    renderForecastPinnedExplain();
+    bindForecastNewsPins(sym);
   }catch(e){
     if(id!==forecastRunId||sym!==$('forecast-select').value)return;
     pane.innerHTML=E.demoMode
@@ -1174,7 +1247,7 @@ async function hydrateDemoForecast(){
   if(!$('forecast-content').dataset.demoHydrated){
     $('forecast-content').dataset.demoHydrated='1';
     await runForecast();
-  }else if(!$('forecast-content').querySelector('.forecast-tiles, .forecast-validation-card')){
+  }else if(!$('forecast-content').querySelector('.forecast-tiles, .forecast-validation-card, .forecast-news-context')){
     $('forecast-content').innerHTML=forecastDemoEmptyCopy(sym);
   }
 }

@@ -234,6 +234,93 @@ html[data-demo-mode='true'] .hero-top {
   gap: 6px;
 }
 
+/* Forecast Lab — News context beside learned/withheld path (MLS-68 C3). */
+html[data-demo-mode='true'] .forecast-story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+html[data-demo-mode='true'] .forecast-news-context h3 {
+  margin: 8px 0 10px;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+html[data-demo-mode='true'] .forecast-news-honesty {
+  margin: 0 0 14px;
+  color: var(--muted, #9eb2cc);
+  font-size: 12px;
+  line-height: 1.65;
+}
+html[data-demo-mode='true'] .forecast-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html[data-demo-mode='true'] .forecast-news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(69, 96, 127, 0.35);
+}
+html[data-demo-mode='true'] .forecast-news-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+html[data-demo-mode='true'] .forecast-news-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html[data-demo-mode='true'] .forecast-news-item a {
+  color: var(--text, #f2f5f9);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+html[data-demo-mode='true'] .forecast-news-item a:hover {
+  color: var(--demo-accent, #d5fa6a);
+}
+html[data-demo-mode='true'] .forecast-pin-btn {
+  align-self: flex-start;
+  padding: 0;
+}
+html[data-demo-mode='true'] .forecast-news-foot,
+html[data-demo-mode='true'] .forecast-news-empty {
+  margin: 14px 0 0;
+  color: #8b9db0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+html[data-demo-mode='true'] .forecast-pinned-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(69, 96, 127, 0.45);
+}
+html[data-demo-mode='true'] .forecast-pin-heading {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--demo-accent, #d5fa6a);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html[data-demo-mode='true'] .forecast-pinned-block ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #c5d4e4;
+  font-size: 12px;
+  line-height: 1.7;
+}
+@media (max-width: 900px) {
+  html[data-demo-mode='true'] .forecast-story-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Single admissions quote-refresh status region (Overview). */
 html[data-demo-mode='true'] .quotes-refresh-status {
   margin: 10px 0 0;
