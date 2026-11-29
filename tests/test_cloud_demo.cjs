@@ -188,6 +188,10 @@ assert.ok(heat.includes('not a WebSocket tick'), 'heatmap aria copy denies WS ti
 assert.ok(!heat.includes('221 curated'), 'heatmap uses actual curated count, not stale 221');
 const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 assert.ok(appJs.includes('preferLive') || appJs.includes("E.demoMode"), 'loadNews prefers /api/news on public host');
+assert.ok(appJs.includes('forecast-news-context'), 'Forecast Lab renders News context panel');
+assert.ok(appJs.includes('contextual evidence for the student'), 'forecast news honesty copy present');
+assert.ok(appJs.includes('do not') && appJs.includes('nudge the purple line') || appJs.includes('retrain or nudge the purple line'), 'copy denies silent retrain/nudge');
+assert.ok(appJs.includes('bindForecastNewsPins') && appJs.includes('forecast-pinned-block'), 'optional pin into explain block');
 assert.ok(appJs.includes('forecastHeadlines'), 'forecast headlines helper present');
 assert.match(appJs, /forecastHeadlines[\s\S]{0,400}E\.demoMode/, 'forecastHeadlines works when demoMode even without Mac key');
 assert.ok(appJs.includes('newsModeBadge'), 'news cards show DEMO/LIVE badge');
