@@ -44,7 +44,14 @@ CRYPTO_USD_FALLBACK = {
 }
 QUOTE_TS = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
 BASE_TS_SEC = QUOTE_TS // 1000
-TAPE_SYMBOLS = ['AAPL', 'NVDA', 'TSLA', 'AMD', 'TTWO', 'MSFT']
+# Full admissions watch gets demo tape depth (still labelled DEMO DATA, not WS ticks).
+TAPE_SYMBOLS = list(WATCHLIST)
+# Extra news depth beyond the watch — sector anchors tutors often open from Heatmap/Browser.
+NEWS_DEPTH_EXTRA = [
+    'JNJ', 'XOM', 'UNH', 'V', 'MA', 'WMT', 'PG', 'HD', 'COST', 'CRM',
+    'ORCL', 'INTC', 'QCOM', 'AMAT', 'MU', 'SHOP', 'UBER', 'PYPL', 'COIN', 'MCD',
+    'NKE', 'SBUX', 'GS', 'BAC', 'WFC', 'C', 'GE', 'CAT', 'HON', 'LMT',
+]
 
 # Filled in main() from fixtures / live providers.
 EQUITY: dict = {}
@@ -850,7 +857,17 @@ def workspace_bundle(catalog: list[dict]) -> dict:
     }
 
 
-def news_bundle() -> tuple[list[dict], dict]:
+def news_symbols(catalog_symbols: list[str]) -> list[str]:
+    allow = set(catalog_symbols)
+    ordered: list[str] = []
+    for sym in [*WATCHLIST, *NEWS_DEPTH_EXTRA]:
+        if sym in allow and sym not in ordered:
+            ordered.append(sym)
+    return ordered
+
+
+def news_bundle(catalog_symbols: list[str] | None = None) -> tuple[list[dict], dict]:
+    catalog_symbols = catalog_symbols or list(WATCHLIST)
     global_news = [
         {
             'headline': 'Portfolio demo: Market Desk overview for sixth-form admissions',
@@ -866,17 +883,44 @@ def news_bundle() -> tuple[list[dict], dict]:
             'datetime': BASE_TS_SEC - 7200,
             'summary': 'Directory tile colours come from bundled historical close/prevClose pairs, not a live Massive sync.',
         },
+        {
+            'headline': 'Curated shortlist depth — not a whole-market live feed',
+            'source': 'Demo bundle',
+            'url': 'https://example.com/market-desk-breadth',
+            'datetime': BASE_TS_SEC - 3600,
+            'summary': 'Heatmap and Stock Browser price tiles stay on a curated directory. Wider Nasdaq discovery is listing-search only.',
+        },
     ]
     by_symbol = {}
-    for sym in WATCHLIST:
-        by_symbol[sym] = [{
-            'headline': f'{sym} · bundled company headline',
-            'source': 'Portfolio demo',
-            'url': f'https://example.com/news/{sym.lower()}',
-            'datetime': BASE_TS_SEC - seed(sym) % 50000,
-            'summary': f'Sample headline for {sym} on the public demo host.',
-        }]
+    for sym in news_symbols(catalog_symbols):
+        by_symbol[sym] = [
+            {
+                'headline': f'{sym} · bundled company headline',
+                'source': 'Portfolio demo',
+                'url': f'https://example.com/news/{sym.lower()}',
+                'datetime': BASE_TS_SEC - seed(sym) % 50000,
+                'summary': f'Sample headline for {sym} on the public demo host.',
+            },
+            {
+                'headline': f'{sym} · second bundled context card',
+                'source': 'Portfolio demo',
+                'url': f'https://example.com/news/{sym.lower()}-context',
+                'datetime': BASE_TS_SEC - 86000 - (seed(sym, 'n2') % 40000),
+                'summary': f'Second labelled DEMO DATA headline so News is not a single thin card for {sym}.',
+            },
+        ]
     return global_news, by_symbol
+
+
+def daily_bars_map(catalog_symbols: list[str]) -> dict:
+    """Deepen-first: full fixture/live bars for the watch; honest session pairs for the rest of the curated directory."""
+    out = {}
+    for sym in catalog_symbols:
+        try:
+            out[sym] = daily_bars(sym)
+        except ValueError:
+            continue
+    return out
 
 
 def learning_bundle() -> dict:
@@ -1077,13 +1121,14 @@ def main() -> None:
     BASE_TS_SEC = QUOTE_TS // 1000
     stamp = QUOTE_TS
     rows = heatmap_rows(catalog, stamp)
-    global_news, news_by_symbol = news_bundle()
+    global_news, news_by_symbol = news_bundle(catalog_symbols)
     ends = sorted({r.get('end') for r in rows if r.get('end')})
     starts = sorted({r.get('start') for r in rows if r.get('start')})
     session_end = ends[-1] if ends else EQUITY.get('asOf')
     session_start = starts[0] if starts else session_end
 
     quotes = build_quotes_map(WATCHLIST, catalog_symbols)
+    bars_map = daily_bars_map(catalog_symbols)
     # Sanity: refuse to ship a flat book % across the watchlist.
     pcts = []
     for sym, q in quotes.items():
@@ -1123,25 +1168,43 @@ def main() -> None:
             'asOf': stamp,
             'source': ' · '.join(PROVENANCE) or 'Portfolio demo historical closes',
             'notice': (
+                f'Curated shortlist of {len(rows)} equities (not the whole market). '
                 'Close-to-close changes use distinct historical session pairs per symbol. '
-                'Static host is not a live Finnhub/Massive feed.'
+                'Static host is not a live Finnhub/Massive feed. Wider discovery uses listings-index.json (no prices).'
             ),
         },
-        'dailyBars': {sym: daily_bars(sym) for sym in WATCHLIST},
+        'breadth': {
+            'strategy': 'deepen-first',
+            'curatedDirectory': len(catalog),
+            'heatmapRows': len(rows),
+            'dailyBarsSymbols': len(bars_map),
+            'fullHistoryWatch': list(WATCHLIST),
+            'tapeSymbols': list(TAPE_SYMBOLS),
+            'newsBySymbolCount': len(news_by_symbol),
+            'listingsIndexNote': 'site/listings-index.json remains discovery-only (~6k Nasdaq rows; no prices implied).',
+            'notice': (
+                'Admissions breadth deepens bars/tape/news for the existing curated directory before any count expand. '
+                'New equities stay DEMO DATA until live quotes succeed.'
+            ),
+        },
+        'dailyBars': bars_map,
         'news': global_news,
         'newsBySymbol': news_by_symbol,
         'screener': {
             'asOf': stamp,
             'directoryCount': len(catalog),
             'rows': [screener_row(e, stamp) for e in catalog],
-            'notice': 'Bundled screener rows use the same historical close/prevClose pairs as quotes.',
+            'notice': (
+                f'Curated screener shortlist ({len(catalog)} names) — not a whole-market flood. '
+                'Rows use the same historical close/prevClose pairs as quotes.'
+            ),
         },
         'overview60': overview60_packet(rows),
         'crypto': crypto_bundle(),
         'tape': {
             sym: {
-                'events': tape_events(sym),
-                'recordingDays': [{'date': session_end or 'bundled', 'count': 120}],
+                'events': tape_events(sym, n=90),
+                'recordingDays': [{'date': session_end or 'bundled', 'count': 90}],
             }
             for sym in TAPE_SYMBOLS
         },
@@ -1168,6 +1231,7 @@ def main() -> None:
     sample = {sym: quotes[sym] for sym in ('AAPL', 'NVDA', 'TTWO') if sym in quotes}
     print(
         f'Wrote {OUT} ({len(rows)} heatmap rows, {len(snapshot["screener"]["rows"])} screener rows, '
+        f'{len(bars_map)} dailyBars, {len(TAPE_SYMBOLS)} tape, {len(news_by_symbol)} newsBySymbol, '
         f'{OUT.stat().st_size} bytes)'
     )
     print(f'Wrote {QUOTES_FALLBACK} ({len(fallback["quotes"])} core quotes, {QUOTES_FALLBACK.stat().st_size} bytes)')

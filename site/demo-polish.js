@@ -86,7 +86,9 @@
     ['Finnhub market feed', 'Public portfolio · bundled snapshot · not a live Finnhub feed'],
     ['Waiting for Finnhub trades. Prices are never made up.', 'Bundled demo trades · not a live Finnhub socket.'],
     ['Watchlist prices will appear here when Finnhub supplies them.', 'Sample watchlist quotes from the bundled snapshot.'],
-    ['search for a stock on Finnhub', 'search the bundled demo directory'],
+    ['search for a stock on Finnhub', 'search the curated shortlist and Nasdaq listings index'],
+    ['FINNHUB SEARCH', 'LISTINGS · CURATED + DISCOVERY'],
+    ['LISTINGS SEARCH', 'LISTINGS · CURATED + DISCOVERY'],
     ['with the same Finnhub data and research tools', 'with the same bundled demo tools'],
     ['Your browser needs this key to receive Finnhub’s live feed.', 'Provider keys are not used on this public portfolio host.'],
     [

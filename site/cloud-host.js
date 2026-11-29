@@ -38,6 +38,14 @@
     };
 
   let snapshot = null;
+  let listingsIndex = null;
+  const listingsReady = fetch('/listings-index.json', { credentials: 'same-origin', cache: 'force-cache' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      listingsIndex = data;
+      return data;
+    })
+    .catch(() => null);
   const snapshotReady = fetch('/demo/snapshot.json', { credentials: 'same-origin' })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
@@ -775,13 +783,46 @@
       return tapePacket(sym, review, since || undefined);
     }
     if (p === '/api/search') {
-      const q = String(qs.get('q') || '').toUpperCase();
+      const q = String(qs.get('q') || '')
+        .trim()
+        .toUpperCase();
       const names = catalogNames();
-      const result = Object.keys(names)
-        .filter((sym) => !q || sym.includes(q) || names[sym].toUpperCase().includes(q))
-        .slice(0, 12)
-        .map((sym) => ({ symbol: sym, description: names[sym], type: 'Common Stock' }));
-      return { result, demoMode: true };
+      const curated = Object.keys(names)
+        .filter((sym) => !q || sym.includes(q) || String(names[sym] || '').toUpperCase().includes(q))
+        .slice(0, 10)
+        .map((sym) => ({
+          symbol: sym,
+          description: names[sym],
+          type: 'Curated directory · DEMO DATA chart available',
+          displaySymbol: sym,
+        }));
+      const seen = new Set(curated.map((row) => row.symbol));
+      const listingRows = Array.isArray(listingsIndex?.rows) ? listingsIndex.rows : [];
+      const discovery = [];
+      if (q.length >= 1) {
+        for (const row of listingRows) {
+          const sym = String(row?.symbol || '').toUpperCase();
+          const name = String(row?.name || '');
+          if (!sym || seen.has(sym)) continue;
+          if (!(sym.includes(q) || name.toUpperCase().includes(q))) continue;
+          seen.add(sym);
+          discovery.push({
+            symbol: sym,
+            description: name || sym,
+            type: 'Listings index · discovery only (no prices implied)',
+            displaySymbol: sym,
+          });
+          if (discovery.length >= 12) break;
+        }
+      }
+      return {
+        result: [...curated, ...discovery].slice(0, 18),
+        demoMode: true,
+        curatedCount: curated.length,
+        discoveryCount: discovery.length,
+        notice:
+          'Curated shortlist first; wider Nasdaq listings are discovery-only and do not imply live quotes or DEMO DATA bars.',
+      };
     }
     if (p === '/api/company') {
       const sym = qs.get('symbol') || 'AAPL';
@@ -1387,6 +1428,7 @@
     }
 
     await snapshotReady;
+    if (pathOnly === '/api/search') await listingsReady;
     const payload = route(pathname, options);
     if (pathOnly === '/api/quotes' || pathOnly === '/api/quote') {
       markQuoteSource({ ...payload, demoMode: true, live: false });

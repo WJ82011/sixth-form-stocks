@@ -641,10 +641,13 @@ async function searchStocks(q){
  const seq=++marketSearchRequest,pane=$('search-results');q=q.trim();if(!q){pane.classList.add('hidden');return}
  pane.classList.remove('hidden');const local=localStockMatches(q);
  const render=(rows,note='')=>{pane.innerHTML=rows.map(x=>{const sym=String(x.symbol).toUpperCase();return `<div class="search-result"><div><strong>${escapeHtml(sym)} · ${escapeHtml(x.description||sym)}</strong><small>${escapeHtml(x.type||'Stock')} · ${escapeHtml(x.displaySymbol||sym)}</small></div><button data-add="${escapeHtml(sym)}" data-name="${escapeHtml(x.description||sym)}">${E.watch.includes(sym)?'OPEN':'+ ADD'}</button></div>`}).join('')+(note?`<p>${escapeHtml(note)}</p>`:'');};
- render(local,E.configured?'Searching Finnhub for more stocks…':'Add a Finnhub key in Settings for more search results and prices.');
- if(!E.configured)return;
+ const waiting=E.demoMode
+  ?'Searching the curated shortlist and Nasdaq listings index…'
+  :(E.configured?'Searching Finnhub for more stocks…':'Add a Finnhub key in Settings for more search results and prices.');
+ render(local,waiting);
+ if(!E.configured&&!E.demoMode)return;
  const alias=local.some(x=>x.symbol==='TTWO')&&(STOCK_ALIASES.TTWO||[]).some(x=>x.toUpperCase()===q.toUpperCase());
- try{const data=await api('/api/search?q='+encodeURIComponent(alias?'TTWO':q));if(seq!==marketSearchRequest)return;const seen=new Set(local.map(x=>x.symbol));const remote=(data.result||[]).filter(x=>{const sym=String(x.symbol||'').toUpperCase();if(!safeSymbol(sym)||seen.has(sym))return false;seen.add(sym);return true;});const list=[...local,...remote].slice(0,18);render(list,list.length?'':'No matching stocks. Check the name or stock symbol.');}
+ try{const data=await api('/api/search?q='+encodeURIComponent(alias?'TTWO':q));if(seq!==marketSearchRequest)return;const seen=new Set(local.map(x=>x.symbol));const remote=(data.result||[]).filter(x=>{const sym=String(x.symbol||'').toUpperCase();if(!safeSymbol(sym)||seen.has(sym))return false;seen.add(sym);return true;});const list=[...local,...remote].slice(0,18);const note=list.length?(data.notice||(E.demoMode?'Curated shortlist first · wider listings are discovery-only.':'')):'No matching stocks. Check the name or stock symbol.';render(list,note);}
  catch(e){if(seq===marketSearchRequest)render(local,'More search results are unavailable: '+e.message);}
 }
 

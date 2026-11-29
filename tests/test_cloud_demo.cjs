@@ -16,6 +16,23 @@ assert.ok(snapshot.heatmap.rows.length >= 200, 'directory heatmap rows');
 const coloured = snapshot.heatmap.rows.filter((r) => Number.isFinite(r.change));
 assert.ok(coloured.length >= 180, 'most tiles should have a period change');
 assert.ok(snapshot.dailyBars.AAPL.c.length > 100, 'AAPL daily chart series');
+assert.ok(Object.keys(snapshot.dailyBars).length >= 300, 'deepen-first: dailyBars cover curated directory');
+assert.ok(Object.keys(snapshot.tape || {}).length >= 16, 'demo tape covers full admissions watch');
+assert.ok(Object.keys(snapshot.newsBySymbol || {}).length >= 40, 'news depth beyond thin 16-symbol pack');
+assert.ok((snapshot.newsBySymbol.AAPL || []).length >= 2, 'watch symbols get multiple DEMO headlines');
+assert.equal(snapshot.breadth?.strategy, 'deepen-first', 'breadth metadata records deepen-first choice');
+assert.match(String(snapshot.heatmap?.notice || ''), /not the whole market|Curated shortlist/i, 'heatmap copy denies whole-market claim');
+assert.ok(fs.statSync(path.join(root, 'site/demo/snapshot.json')).size < 1_800_000, 'snapshot stays practical for Vercel cold load');
+assert.ok(shim.includes('listings-index.json') || shim.includes('listingsIndex'), 'cloud search uses listings index');
+assert.ok(shim.includes('discovery only'), 'search labels listing hits as discovery-only');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/index.html'), 'utf8').includes('curated shortlist of 316'),
+  'Stock Browser states curated shortlist'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'tools/export-demo-snapshot.py'), 'utf8').includes('daily_bars_map'),
+  'export deepens dailyBars across catalog'
+);
 assert.ok(snapshot.overview60.equity.included > 50, 'overview60 equity included');
 assert.ok(snapshot.crypto.board.rows.length >= 6, 'crypto board rows');
 // Quotes must be distinct session moves — never a flat ~+1.01% book.
