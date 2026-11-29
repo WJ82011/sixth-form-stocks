@@ -205,6 +205,31 @@ assert.ok(
   fs.readFileSync(path.join(root, 'site/index.html'), 'utf8').includes('quotes-refresh-status'),
   'Overview exposes one quote refresh status region'
 );
+// MLS-78 / Wave D1 — accessibility foundation on admissions path
+assert.ok(indexHtml.includes('skip-link') && indexHtml.includes('Skip to main content'), 'skip-to-content link present');
+assert.ok(indexHtml.includes('id="main-content"'), 'main content landmark for skip target');
+assert.ok(indexHtml.includes('role="status" aria-live="polite"') || /feed-indicator"[^>]*aria-live="polite"/.test(indexHtml), 'mode badge live region is polite');
+assert.ok(indexHtml.includes('overview-chart') && /id="overview-chart"[^>]*aria-label=/.test(indexHtml), 'overview chart has accessible name');
+assert.ok(indexHtml.includes('role="img"') && indexHtml.includes('overview-chart'), 'overview chart exposes role=img');
+assert.ok(appJs.includes('moveFocusAfterViewChange'), 'view change keeps keyboard focus out of chrome traps');
+assert.ok(appJs.includes('syncOverviewChartLabel'), 'overview chart aria-label stays in sync with selection');
+assert.ok(appJs.includes('[role="button"]') && appJs.includes("e.key==='Enter'"), 'Enter/Space activates role=button controls');
+assert.ok(appJs.includes('aria-label="Open ${escapeHtml(safeName(sym))}') || appJs.includes('aria-label="Open'), 'watch/hero rows expose aria-labels');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/modern.css'), 'utf8').includes('.skip-link') &&
+    fs.readFileSync(path.join(root, 'site/modern.css'), 'utf8').includes('[role="button"]:focus-visible'),
+  'visible focus-visible covers skip link and role=button'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/motion.css'), 'utf8').includes('prefers-reduced-motion') &&
+    fs.readFileSync(path.join(root, 'site/motion.css'), 'utf8').includes('ticker-track'),
+  'reduced-motion disables admissions motion including ticker'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('MLS-78') ||
+    fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('admissions-path accessibility'),
+  'demo chrome keeps admissions a11y focus rings without stripping LIVE/DEMO'
+);
 assert.ok(
   fs.readFileSync(path.join(root, 'site/index.html'), 'utf8').includes('heat-refresh-quotes'),
   'Heatmap has Refresh quotes without claiming WS ticks'
