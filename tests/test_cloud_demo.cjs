@@ -19,7 +19,20 @@ assert.ok(snapshot.dailyBars.AAPL.c.length > 100, 'AAPL daily chart series');
 assert.ok(Object.keys(snapshot.dailyBars).length >= 300, 'deepen-first: dailyBars cover curated directory');
 assert.ok(Object.keys(snapshot.tape || {}).length >= 16, 'demo tape covers full admissions watch');
 assert.ok(Object.keys(snapshot.newsBySymbol || {}).length >= 40, 'news depth beyond thin 16-symbol pack');
-assert.ok((snapshot.newsBySymbol.AAPL || []).length >= 2, 'watch symbols get multiple DEMO headlines');
+assert.ok((snapshot.news || []).length >= 5, 'global DEMO news pack feels full on Overview');
+assert.ok((snapshot.newsBySymbol.AAPL || []).length >= 4, 'watch/forecast symbols get several DEMO headlines');
+assert.ok((snapshot.newsBySymbol.TTWO || []).length >= 4, 'Forecast Lab TTWO has dense DEMO news');
+assert.ok((snapshot.newsBySymbol.AMD || []).length >= 4, 'Forecast Lab AMD has dense DEMO news');
+assert.ok(
+  (snapshot.newsBySymbol.AAPL || []).every((n) => /DEMO/i.test(String(n.source || n.label || '')) && /^https:\/\//.test(String(n.url || ''))),
+  'AAPL news stays DEMO-labelled with real HTTPS URLs'
+);
+assert.ok(
+  !(snapshot.newsBySymbol.AAPL || []).some((n) => /example\.com/i.test(String(n.url || ''))),
+  'prefer public IR/EDGAR/newsroom URLs over example.com placeholders'
+);
+assert.match(shim, /Bundled DEMO DATA headlines/, 'cloud-host news route labels snapshot DEMO');
+assert.match(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8'), /newsModeBadge|news-mode-badge/, 'news cards show DEMO/LIVE badge');
 assert.equal(snapshot.breadth?.strategy, 'deepen-first', 'breadth metadata records deepen-first choice');
 assert.match(String(snapshot.heatmap?.notice || ''), /not the whole market|Curated shortlist/i, 'heatmap copy denies whole-market claim');
 assert.ok(fs.statSync(path.join(root, 'site/demo/snapshot.json')).size < 1_800_000, 'snapshot stays practical for Vercel cold load');

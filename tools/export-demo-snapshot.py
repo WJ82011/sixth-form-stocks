@@ -857,13 +857,332 @@ def workspace_bundle(catalog: list[dict]) -> dict:
     }
 
 
+# Forecast Lab admissions symbols get the densest DEMO news pack.
+FORECAST_NEWS_FOCUS = ['AAPL', 'NVDA', 'TSLA', 'AMD', 'TTWO']
+
+# Curated DEMO headlines with real public company/IR/newsroom URLs where possible.
+# These are contextual evidence cards for students — never silent training inputs.
+# Every item is labelled DEMO DATA / Bundled demo headline (not live breaking news).
+CURATED_DEMO_NEWS: dict[str, list[dict]] = {
+    'AAPL': [
+        {
+            'headline': 'Apple investor relations hub — labelled DEMO context for Forecast Lab',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://investor.apple.com/',
+            'summary': 'Public IR landing page used as a DEMO context link. Not a live Finnhub feed; headlines never retrain the purple path.',
+        },
+        {
+            'headline': 'Apple Newsroom — product and corporate releases (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.apple.com/newsroom/',
+            'summary': 'Student-facing pointer to Apple’s public newsroom. Snapshot provenance only on this host.',
+        },
+        {
+            'headline': 'SEC EDGAR company filings search for AAPL (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=AAPL',
+            'summary': 'Filings are primary-source homework, not a price forecast input. Labelled DEMO DATA in the portfolio bundle.',
+        },
+        {
+            'headline': 'Apple — Wikipedia company overview for sixth-form research (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Apple_Inc.',
+            'summary': 'Encyclopaedic background only. Market Desk does not scrape this page into the learned path.',
+        },
+        {
+            'headline': 'AAPL · bundled demo card — earnings calendar is separate from the model',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': 'https://investor.apple.com/investor-relations/default.aspx',
+            'summary': 'Reminder card: news is contextual evidence beside Forecast Lab, never a silent nudge to the line.',
+        },
+    ],
+    'NVDA': [
+        {
+            'headline': 'NVIDIA investor relations — DEMO context for admissions watch',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://investor.nvidia.com/',
+            'summary': 'Public IR page linked as labelled DEMO DATA. Live company-news needs Finnhub on a configured host.',
+        },
+        {
+            'headline': 'NVIDIA Newsroom — corporate releases (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://nvidianews.nvidia.com/',
+            'summary': 'Student context only. Snapshot news never claims to be a live wire.',
+        },
+        {
+            'headline': 'SEC EDGAR search for NVIDIA (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=NVDA',
+            'summary': 'Filings homework link. Not used to calculate target prices.',
+        },
+        {
+            'headline': 'NVIDIA — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Nvidia',
+            'summary': 'Background reading for the desk. Headlines stay visible context, not model weights.',
+        },
+        {
+            'headline': 'NVDA · bundled demo card — GPU cycle talk is not a forecast input',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': 'https://investor.nvidia.com/home/default.aspx',
+            'summary': 'Explicit DEMO DATA card so Overview mini-news and News view feel full without inventing ticks.',
+        },
+    ],
+    'TSLA': [
+        {
+            'headline': 'Tesla investor relations — DEMO context card',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://ir.tesla.com/',
+            'summary': 'Public IR link bundled for the admissions watch. Labelled DEMO DATA on the portfolio host.',
+        },
+        {
+            'headline': 'Tesla News — company blog (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.tesla.com/blog',
+            'summary': 'Company-owned blog used as a DEMO context URL, not a breaking wire.',
+        },
+        {
+            'headline': 'SEC EDGAR search for TSLA (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=TSLA',
+            'summary': 'Primary filings for student research. Never a silent training feature.',
+        },
+        {
+            'headline': 'Tesla, Inc. — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Tesla,_Inc.',
+            'summary': 'Encyclopaedic background. Forecast Lab still withholds or shows paths from closes only.',
+        },
+        {
+            'headline': 'TSLA · bundled demo card — delivery chatter stays outside the purple line',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': 'https://ir.tesla.com/#quarterly-disclosure',
+            'summary': 'DEMO DATA reminder: contextual headlines sit beside the path; they do not move it.',
+        },
+    ],
+    'AMD': [
+        {
+            'headline': 'AMD investor relations — DEMO context (honest withheld forecast peer)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://ir.amd.com/',
+            'summary': 'Public IR page for AMD. Forecast Lab may withhold a path; news still shows as labelled DEMO context.',
+        },
+        {
+            'headline': 'AMD Newsroom — corporate releases (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.amd.com/en/newsroom.html',
+            'summary': 'Company newsroom bookmark. Snapshot provenance only until a LIVE /api/news host is configured.',
+        },
+        {
+            'headline': 'SEC EDGAR search for AMD (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=AMD',
+            'summary': 'Filings for homework. Not used to nudge withheld or learned paths.',
+        },
+        {
+            'headline': 'Advanced Micro Devices — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/AMD',
+            'summary': 'Background only. Withheld examples still work with full news context beside them.',
+        },
+        {
+            'headline': 'AMD · bundled demo card — news context ≠ model input',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': 'https://ir.amd.com/news-events',
+            'summary': 'Explicit honesty card for tutors: headlines are student evidence, not silent retrain signals.',
+        },
+    ],
+    'TTWO': [
+        {
+            'headline': 'Take-Two Interactive investor relations — DEMO context (shown path peer)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://ir.take2games.com/',
+            'summary': 'Public IR for TTWO. Pair with the bundled learned-path sample; news stays contextual.',
+        },
+        {
+            'headline': 'Take-Two News — corporate releases (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.take2games.com/news/',
+            'summary': 'Company news page used as a DEMO URL. Not a live Finnhub article stream.',
+        },
+        {
+            'headline': 'SEC EDGAR search for TTWO (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=TTWO',
+            'summary': 'Filings homework. Forecast path still comes from labelled daily closes only.',
+        },
+        {
+            'headline': 'Take-Two Interactive — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Take-Two_Interactive',
+            'summary': 'Encyclopaedic background for the shown-path demo symbol.',
+        },
+        {
+            'headline': 'TTWO · bundled demo card — release cycles are context, not weights',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': 'https://ir.take2games.com/news-events',
+            'summary': 'DEMO DATA card so News view and Overview mini-news feel full for Forecast Lab tutors.',
+        },
+    ],
+    'MSFT': [
+        {
+            'headline': 'Microsoft investor relations — DEMO context',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.microsoft.com/en-us/investor',
+            'summary': 'Public IR link for the admissions watch. Labelled DEMO DATA.',
+        },
+        {
+            'headline': 'Microsoft News Center (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://news.microsoft.com/',
+            'summary': 'Corporate newsroom bookmark for student context.',
+        },
+        {
+            'headline': 'SEC EDGAR search for MSFT (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=MSFT',
+            'summary': 'Filings link. Not a forecast training feature.',
+        },
+        {
+            'headline': 'Microsoft — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Microsoft',
+            'summary': 'Background reading only on the public portfolio host.',
+        },
+    ],
+    'GOOGL': [
+        {
+            'headline': 'Alphabet investor relations — DEMO context',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://abc.xyz/investor/',
+            'summary': 'Public IR for GOOGL. Labelled DEMO DATA in the snapshot.',
+        },
+        {
+            'headline': 'Google Blog — company posts (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://blog.google/',
+            'summary': 'Company blog used as a DEMO context URL.',
+        },
+        {
+            'headline': 'SEC EDGAR search for GOOGL (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=GOOGL',
+            'summary': 'Filings homework link for the watchlist.',
+        },
+        {
+            'headline': 'Alphabet Inc. — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Alphabet_Inc.',
+            'summary': 'Encyclopaedic background. Snapshot provenance only.',
+        },
+    ],
+    'AMZN': [
+        {
+            'headline': 'Amazon investor relations — DEMO context',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://ir.aboutamazon.com/',
+            'summary': 'Public IR page bundled as DEMO DATA.',
+        },
+        {
+            'headline': 'About Amazon — news and updates (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.aboutamazon.com/news',
+            'summary': 'Company news bookmark for student context.',
+        },
+        {
+            'headline': 'SEC EDGAR search for AMZN (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=AMZN',
+            'summary': 'Filings link. Not used as a silent model input.',
+        },
+        {
+            'headline': 'Amazon (company) — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Amazon_(company)',
+            'summary': 'Background only on the public demo host.',
+        },
+    ],
+    'META': [
+        {
+            'headline': 'Meta investor relations — DEMO context',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://investor.atmeta.com/',
+            'summary': 'Public IR for META. Labelled DEMO DATA.',
+        },
+        {
+            'headline': 'Meta Newsroom (DEMO bookmark)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://about.fb.com/news/',
+            'summary': 'Corporate newsroom bookmark for Overview mini-news depth.',
+        },
+        {
+            'headline': 'SEC EDGAR search for META (DEMO context)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://www.sec.gov/edgar/search/#/category=custom&entityName=META',
+            'summary': 'Filings homework. Contextual evidence only.',
+        },
+        {
+            'headline': 'Meta Platforms — Wikipedia overview (DEMO)',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Meta_Platforms',
+            'summary': 'Encyclopaedic background for the admissions watch.',
+        },
+    ],
+}
+
+
 def news_symbols(catalog_symbols: list[str]) -> list[str]:
     allow = set(catalog_symbols)
     ordered: list[str] = []
-    for sym in [*WATCHLIST, *NEWS_DEPTH_EXTRA]:
+    for sym in [*WATCHLIST, *NEWS_DEPTH_EXTRA, *FORECAST_NEWS_FOCUS]:
         if sym in allow and sym not in ordered:
             ordered.append(sym)
     return ordered
+
+
+def _stamp_news_item(sym: str, item: dict, index: int) -> dict:
+    """Attach honest DEMO fields + staggered datetime without inventing breaking claims."""
+    offset = 1800 + (seed(sym, f'news{index}') % 200000) + index * 3700
+    return {
+        'headline': item['headline'],
+        'source': item.get('source') or 'Bundled demo headline · DEMO DATA',
+        'url': item['url'],
+        'datetime': BASE_TS_SEC - offset,
+        'summary': item.get('summary') or f'Labelled DEMO DATA context for {sym}.',
+        'demo': True,
+        'label': 'DEMO DATA',
+        'id': f'demo-{sym.lower()}-{index}',
+    }
+
+
+def _generic_demo_headlines(sym: str, count: int = 3) -> list[dict]:
+    templates = [
+        {
+            'headline': f'{sym} · bundled DEMO company context card',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': f'https://www.sec.gov/edgar/search/#/category=custom&entityName={sym}',
+            'summary': f'SEC EDGAR search bookmark for {sym}. Labelled DEMO DATA — not a live Finnhub headline.',
+        },
+        {
+            'headline': f'{sym} · second DEMO context card for News view depth',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': f'https://finance.yahoo.com/quote/{sym}/',
+            'summary': f'Public quote page used as a DEMO context URL for {sym}. Does not imply live news coverage.',
+        },
+        {
+            'headline': f'{sym} · third DEMO card — headlines are student evidence only',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': f'https://www.google.com/finance/quote/{sym}:NASDAQ',
+            'summary': f'DEMO DATA reminder for {sym}: visible context beside charts/forecasts, never a silent retrain.',
+        },
+        {
+            'headline': f'{sym} · fourth DEMO card — snapshot provenance',
+            'source': 'Portfolio demo · DEMO DATA',
+            'url': f'https://www.nasdaq.com/market-activity/stocks/{sym.lower()}',
+            'summary': f'Exchange activity page bookmark for {sym}. Bundled for admissions News density.',
+        },
+    ]
+    return templates[:count]
 
 
 def news_bundle(catalog_symbols: list[str] | None = None) -> tuple[list[dict], dict]:
@@ -871,45 +1190,79 @@ def news_bundle(catalog_symbols: list[str] | None = None) -> tuple[list[dict], d
     global_news = [
         {
             'headline': 'Portfolio demo: Market Desk overview for sixth-form admissions',
-            'source': 'Bundled demo headline',
-            'url': 'https://example.com/market-desk-demo',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://github.com/wj82011/sixth-form-stocks',
             'datetime': BASE_TS_SEC,
-            'summary': 'Bundled headline for the public demo. Live Finnhub news needs the Mac app.',
+            'summary': 'Bundled DEMO DATA headline for the public host. Live Finnhub news needs a configured serverless or Mac path.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-0',
         },
         {
             'headline': 'Heatmap directory uses distinct historical session closes',
-            'source': 'Demo bundle',
-            'url': 'https://example.com/market-desk-heatmap',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Stock_market',
             'datetime': BASE_TS_SEC - 7200,
             'summary': 'Directory tile colours come from bundled historical close/prevClose pairs, not a live Massive sync.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-1',
         },
         {
             'headline': 'Curated shortlist depth — not a whole-market live feed',
-            'source': 'Demo bundle',
-            'url': 'https://example.com/market-desk-breadth',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Nasdaq',
             'datetime': BASE_TS_SEC - 3600,
             'summary': 'Heatmap and Stock Browser price tiles stay on a curated directory. Wider Nasdaq discovery is listing-search only.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-2',
+        },
+        {
+            'headline': 'News into Forecast Lab — contextual evidence, not silent training',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://en.wikipedia.org/wiki/Technical_analysis',
+            'datetime': BASE_TS_SEC - 5400,
+            'summary': 'Admissions policy: headlines sit beside the learned or withheld path. They do not retrain or nudge the purple line.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-3',
+        },
+        {
+            'headline': 'DEMO vs LIVE honesty — snapshot news stays labelled on this host',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://finnhub.io/docs/api/company-news',
+            'datetime': BASE_TS_SEC - 9000,
+            'summary': 'When Finnhub is configured server-side, /api/news can return LIVE/cached items. Without a key, this DEMO pack remains.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-4',
+        },
+        {
+            'headline': 'Free-tier posture — Finnhub + Massive only; keys never in the client',
+            'source': 'Bundled demo headline · DEMO DATA',
+            'url': 'https://finnhub.io/',
+            'datetime': BASE_TS_SEC - 10800,
+            'summary': 'Public portfolio uses hybrid Vercel + snapshot fallback. No paid news APIs for admissions.',
+            'demo': True,
+            'label': 'DEMO DATA',
+            'id': 'demo-global-5',
         },
     ]
-    by_symbol = {}
+    by_symbol: dict[str, list] = {}
+    watch_set = set(WATCHLIST)
+    focus_set = set(FORECAST_NEWS_FOCUS)
     for sym in news_symbols(catalog_symbols):
-        by_symbol[sym] = [
-            {
-                'headline': f'{sym} · bundled company headline',
-                'source': 'Portfolio demo',
-                'url': f'https://example.com/news/{sym.lower()}',
-                'datetime': BASE_TS_SEC - seed(sym) % 50000,
-                'summary': f'Sample headline for {sym} on the public demo host.',
-            },
-            {
-                'headline': f'{sym} · second bundled context card',
-                'source': 'Portfolio demo',
-                'url': f'https://example.com/news/{sym.lower()}-context',
-                'datetime': BASE_TS_SEC - 86000 - (seed(sym, 'n2') % 40000),
-                'summary': f'Second labelled DEMO DATA headline so News is not a single thin card for {sym}.',
-            },
-        ]
+        curated = CURATED_DEMO_NEWS.get(sym)
+        if curated:
+            rows = curated
+        elif sym in watch_set or sym in focus_set:
+            rows = _generic_demo_headlines(sym, 4)
+        else:
+            rows = _generic_demo_headlines(sym, 3)
+        by_symbol[sym] = [_stamp_news_item(sym, row, i) for i, row in enumerate(rows)]
     return global_news, by_symbol
+
 
 
 def daily_bars_map(catalog_symbols: list[str]) -> dict:
