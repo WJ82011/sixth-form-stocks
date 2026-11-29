@@ -164,8 +164,13 @@ assert.ok(cloud.includes('PUBLIC PORTFOLIO'), 'cloud-host chrome says public por
 assert.ok(cloud.includes('DEMO DATA') || cloud.includes('SNAPSHOT'), 'status stays honestly labelled SNAPSHOT/DEMO DATA on fallback');
 assert.ok(cloud.includes('SNAPSHOT ·'), 'snapshot chrome uses SNAPSHOT label');
 assert.ok(cloud.includes('tryLiveQuoteApi'), 'public host prefers serverless /api/quotes when available');
+assert.ok(cloud.includes('tryLiveNewsApi'), 'public host prefers serverless /api/news when available');
+assert.ok(cloud.includes('markNewsSource'), 'news LIVE vs DEMO source tracked like quotes');
 assert.ok(cloud.includes('usableQuoteItem'), 'rejects empty serverless quote payloads before blanking UI');
 assert.ok(cloud.includes('loopback'), 'live quote probe skipped on loopback static demos');
+assert.ok(fs.existsSync(path.join(root, 'api/news.js')), 'serverless /api/news route present');
+assert.ok(fs.existsSync(path.join(root, 'lib/news-api.js')), 'shared news-api helper present');
+assert.match(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'), /api\/news\.js/, 'vercel packs /api/news');
 assert.ok(fs.existsSync(path.join(root, 'lib/demo-quotes-fallback.json')), 'serverless DEMO DATA quote fallback present');
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('setSeries'), 'look43 exports candle series control');
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('/api/candles'), 'look43 falls back to /api/candles for OHLC');
@@ -182,6 +187,10 @@ assert.ok(heat.includes('liveDepthSymbols'), 'heatmap exposes bounded live depth
 assert.ok(heat.includes('not a WebSocket tick'), 'heatmap aria copy denies WS ticks');
 assert.ok(!heat.includes('221 curated'), 'heatmap uses actual curated count, not stale 221');
 const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
+assert.ok(appJs.includes('preferLive') || appJs.includes("E.demoMode"), 'loadNews prefers /api/news on public host');
+assert.ok(appJs.includes('forecastHeadlines'), 'forecast headlines helper present');
+assert.match(appJs, /forecastHeadlines[\s\S]{0,400}E\.demoMode/, 'forecastHeadlines works when demoMode even without Mac key');
+assert.ok(appJs.includes('newsModeBadge'), 'news cards show DEMO/LIVE badge');
 assert.ok(appJs.includes('quoteModeBadge'), 'overview/watch show LIVE/SNAPSHOT/STale badges');
 assert.ok(appJs.includes('PUBLIC_QUOTE_MAX'), 'client caps public quote floods');
 assert.ok(appJs.includes('QUOTE_BATCH_SIZE'), 'client batches within Finnhub budget');
