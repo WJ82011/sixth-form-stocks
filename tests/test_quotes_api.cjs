@@ -12,6 +12,9 @@ const {
   createVercelHandler,
   CACHE_TTL_MS,
   MAX_SYMBOLS,
+  LIVE_FETCH_CAP,
+  prioritizeSymbols,
+  DEFAULT_WATCH,
   validSymbol,
 } = require(path.join(root, 'lib/quotes-api.js'));
 
@@ -37,7 +40,10 @@ async function main() {
   assert.equal(validSymbol('aapl'), 'AAPL');
   assert.equal(validSymbol('../../etc'), '');
   assert.ok(CACHE_TTL_MS >= 30_000);
-  assert.equal(MAX_SYMBOLS, 12);
+  assert.equal(MAX_SYMBOLS, 16);
+  assert.equal(LIVE_FETCH_CAP, 16);
+  assert.equal(DEFAULT_WATCH.length, 16);
+  assert.deepEqual(prioritizeSymbols(['ZZZZ', 'TTWO', 'AAPL', 'MSFT']).slice(0, 3), ['AAPL', 'MSFT', 'TTWO']);
 
   // No keys → snapshot fallback, demo honesty, distinct watchlist moves.
   {
@@ -149,6 +155,11 @@ async function main() {
     assert.equal(result.body.massiveConfigured, true);
     assert.equal(result.body.items.length, 2);
     assert.ok(result.body.items.every((it) => it.status === 'ok' && it.quote.c > 0));
+    assert.ok(result.body.items.every((it) => it.live === true && (it.mode === 'live' || it.mode === 'stale')));
+    assert.equal(result.body.live_fetched, 2);
+    assert.ok(result.body.max_symbols >= 16);
+    assert.ok(result.body.allowlist_size >= 16);
+    assert.match(result.body.notice || '', /not a WebSocket/i);
     const pctA = +(((result.body.items[0].quote.c - result.body.items[0].quote.pc) / result.body.items[0].quote.pc) * 100).toFixed(2);
     const pctB = +(((result.body.items[1].quote.c - result.body.items[1].quote.pc) / result.body.items[1].quote.pc) * 100).toFixed(2);
     assert.notEqual(pctA, pctB, 'live quotes must be distinct');

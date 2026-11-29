@@ -475,9 +475,9 @@
       liveMarks: liveCount,
       quoteSource: window.MarketDeskHost?.quoteSource || 'snapshot',
       notice: liveCount
-        ? 'Live marks (cached) on ' +
+        ? 'Live marks (cached REST quotes) on ' +
           liveCount +
-          ' allowlisted symbols · directory listings stay on the bundled snapshot.'
+          ' allowlisted symbols · not a WebSocket tick feed · directory listings stay on the bundled snapshot.'
         : 'Bundled snapshot' +
           (generated ? ' · refreshed ' + String(generated).slice(0, 10) : '') +
           ' · not live Massive downloads. Grey tiles mean missing period data in the bundle.',
@@ -1233,13 +1233,18 @@
     host.liveMarks = host.liveMarks || {};
     for (const item of data?.items || []) {
       const q = item?.quote;
+      // Only genuine live (or stale live) marks — never promote snapshot/DEMO fills as live heatmap marks.
       if (!item?.symbol || item.status !== 'ok' || !q) continue;
+      if (item.demoMode || item.mixed || item.live === false || item.mode === 'snapshot') continue;
       if (!(Number.isFinite(q.c) && Number.isFinite(q.pc) && q.pc > 0)) continue;
       host.liveMarks[item.symbol] = {
         c: q.c,
         pc: q.pc,
         dp: Number.isFinite(q.dp) ? q.dp : ((q.c - q.pc) / q.pc) * 100,
         t: Number.isInteger(q.t) ? q.t : Math.floor(Date.now() / 1000),
+        stale: Boolean(item.stale || item.mode === 'stale'),
+        mode: item.stale || item.mode === 'stale' ? 'stale' : 'live',
+        cached: Boolean(item.cached),
       };
     }
   }
