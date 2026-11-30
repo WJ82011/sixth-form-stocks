@@ -23,9 +23,19 @@ const Crypto38=(()=>{
   function currentQuote(){
     const last=livePoints.at(-1);
     if(last&&(!quote||last.t>=quote.time)){
-      return {price:last.p,time:last.t,kind:streamHasTrade&&stream?.readyState===1?'stream':'saved'};
+      return {price:last.p,time:last.t,kind:streamHasTrade&&stream?.readyState===1?'stream':'saved',demoMode:false,live:true,source:'Coinbase Exchange trade'};
     }
     return quote;
+  }
+
+  function quoteSourceText(q,age){
+    if(!q)return 'Waiting for a Coinbase Exchange or Finnhub crypto price';
+    const stamp=' · '+date.format(q.time)+' UTC';
+    if(q.demoMode||q.kind==='demo')return 'DEMO DATA · bundled snapshot'+stamp;
+    if(q.kind==='stream'&&age<=30000)return 'LIVE · Coinbase Exchange trade'+stamp;
+    if(q.live&&age<=120000)return 'LIVE · '+(q.source||'Coinbase/Finnhub REST snapshot')+stamp;
+    if(age<=30000&&q.kind==='snapshot')return 'Latest Coinbase snapshot'+stamp;
+    return (q.source||'Saved Coinbase trade')+stamp;
   }
 
   function scheduleDraw(){
@@ -37,10 +47,7 @@ const Crypto38=(()=>{
     const q=currentQuote();
     const age=q?Date.now()-q.time:Infinity;
     byId('crypto38-price').textContent=q?money.format(q.price):'—';
-    byId('crypto38-source').textContent=q
-      ?(q.kind==='stream'&&age<=30000?'Live Coinbase Exchange trade':age<=30000&&q.kind==='snapshot'?'Latest Coinbase snapshot':'Saved Coinbase trade')
-        +' · '+date.format(q.time)+' UTC'
-      :'Waiting for a Coinbase Exchange price';
+    byId('crypto38-source').textContent=quoteSourceText(q,age);
     const closes=chart?.points||[];
     if(closes.length>=2){
       const first=closes[0],last=closes.at(-1);
@@ -113,19 +120,28 @@ const Crypto38=(()=>{
     }
   }
 
+  function publicDemoHost(){
+    return document.documentElement.dataset.demoMode==='true'||document.documentElement.dataset.publicPortfolio==='true';
+  }
+
   async function loadChart(){
     const id=++chartRequest,expectedProduct=product,expectedRange=range;
     try{
       const response=await api('/api/v3/crypto-chart?product='+product+'&range='+range);
       if(id!==chartRequest||!visible()||product!==expectedProduct||range!==expectedRange)return;
       chart=response.points?.length?response:null;
-      const coverageText=chart?.coverage&&typeof ChartResearch!=='undefined'?ChartResearch.describeCoverage(chart.coverage):'';
+      const coverage=chart?.coverage;
+      const coverageText=coverage&&coverage.freshness&&typeof ChartResearch!=='undefined'
+        ?ChartResearch.describeCoverage(coverage)
+        :(coverage?.label||coverage?.notice||'');
+      const honesty=response.demoMode?'DEMO DATA · ':response.live?'LIVE · ':'';
+      const rangeNote=response.servedRange&&response.servedRange!==expectedRange?' · showing '+response.servedRange+' (requested '+expectedRange+')':'';
       byId('crypto38-status').textContent=chart
-        ?chart.points.length+' of '+chart.expected+' completed candles · '+(response.status==='saved'?'Saved copy · checked ':'Checked ')+date.format(chart.fetchedAt)+' UTC'+(coverageText?' · '+coverageText:'')
-        :'Coinbase history is temporarily unavailable. Try again when connected.';
+        ?honesty+chart.points.length+' of '+(chart.expected||chart.points.length)+' completed candles · '+(response.status==='saved'?'Saved copy · checked ':response.notice&&response.demoMode?response.notice+' · ':'Checked ')+date.format(chart.fetchedAt||Date.now())+' UTC'+(coverageText?' · '+coverageText:'')+rangeNote
+        :(response.error||'Coinbase history is temporarily unavailable. Try again when connected.');
     }catch{
       if(id!==chartRequest||!visible())return;
-      byId('crypto38-status').textContent='History could not be updated. Check the local server and connection.';
+      byId('crypto38-status').textContent='History could not be updated. Check the connection or open with DEMO DATA.';
     }
     scheduleDraw();
   }
@@ -136,7 +152,14 @@ const Crypto38=(()=>{
       const response=await api('/api/v3/crypto-quote?product='+expected);
       if(id!==quoteRequest||!visible()||expected!==product)return;
       if(usablePrice(response.price)&&Number.isFinite(response.time)&&(!quote||response.time>=quote.time)){
-        quote={price:response.price,time:response.time,kind:response.status==='saved'?'saved':'snapshot'};
+        quote={
+          price:response.price,
+          time:response.time,
+          kind:response.demoMode?'demo':response.status==='saved'?'saved':'snapshot',
+          demoMode:Boolean(response.demoMode),
+          live:Boolean(response.live)&&!response.demoMode,
+          source:response.source||'',
+        };
       }
     }catch{/* Keep the last dated observation visible. */}
     scheduleDraw();
@@ -149,7 +172,8 @@ const Crypto38=(()=>{
   }
 
   function connect(){
-    if(!visible()||typeof WebSocket==='undefined')return;
+    // Public portfolio stubs WebSocket; REST snapshots already poll. Skip fake sockets.
+    if(!visible()||typeof WebSocket==='undefined'||publicDemoHost())return;
     const expected=product;
     let socket;
     try{socket=new WebSocket('wss://ws-feed.exchange.coinbase.com');}
@@ -243,7 +267,10 @@ const Crypto38=(()=>{
     heat?.querySelectorAll('[data-crypto-tile]').forEach(button=>button.addEventListener('click',()=>{choose(button.dataset.cryptoTile);selectRange(sort==='7d'?'1W':'1D');}));
     const gaps=(board?.rows||[]).reduce((sum,row)=>sum+(row.coverage?.tradingGapCount||0),0);
     const note=byId('crypto38-coverage');
-    if(note)note.textContent='Coinbase Exchange · USD · UTC · 24 hours, seven days'+(gaps?' · '+gaps+' saved gap'+(gaps===1?'':'s')+' still visible':'');
+    if(note){
+      const honesty=board?.demoMode?'DEMO DATA · ':board?.live?'LIVE REST · ':'';
+      note.textContent=honesty+'Coinbase Exchange · USD · UTC · 24 hours, seven days'+(gaps?' · '+gaps+' saved gap'+(gaps===1?'':'s')+' still visible':'')+(board?.notice?' · '+board.notice:'');
+    }
     const follow=byId('crypto38-follow');
     if(follow)follow.textContent=(board?.followed||[]).includes(product)?'Remove from followed':'Follow this market';
     const star=byId('crypto38-star');
@@ -267,10 +294,13 @@ const Crypto38=(()=>{
     const body=await response.json();
     note.textContent=body.error||('Saved a '+product+' alert at '+target+' USD. Evidence stays with the alert record.');
   }
+  let ready=false;
   function setup(){
+    if(ready||typeof document==='undefined')return;
+    ready=true;
     paintBoard();
     document.querySelectorAll('[data-crypto-range]').forEach(button=>button.addEventListener('click',()=>selectRange(button.dataset.cryptoRange)));
-    byId('crypto38-refresh').addEventListener('click',()=>{loadChart();loadQuote();loadBoard();});
+    byId('crypto38-refresh')?.addEventListener('click',()=>{loadChart();loadQuote();loadBoard();});
     byId('crypto38-search')?.addEventListener('input',paintBoard);
     byId('crypto38-sort')?.addEventListener('change',paintBoard);
     byId('crypto38-favourites')?.addEventListener('click',()=>{
@@ -286,12 +316,16 @@ const Crypto38=(()=>{
     });
     byId('crypto38-follow')?.addEventListener('click',()=>{toggleFollow().catch(()=>{});});
     byId('crypto38-alert')?.addEventListener('click',()=>{saveAlert().catch(()=>{byId('crypto38-alert-note').textContent='The alert was not saved.';});});
-    document.addEventListener('visibilitychange',()=>{if(E.view==='crypto'){if(document.hidden)stop();else start();}});
+    document.addEventListener('visibilitychange',()=>{if(typeof E!=='undefined'&&E.view==='crypto'){if(document.hidden)stop();else start();}});
     window.addEventListener('resize',scheduleDraw);
     byId('theme-toggle')?.addEventListener('click',scheduleDraw);
   }
 
-  if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',setup);
-  return {open:start,close:stop,acceptTick};
+  // Lazy view-loader mounts after DOMContentLoaded — run immediately when already ready.
+  if(typeof document!=='undefined'){
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
+    else setup();
+  }
+  return {open:start,close:stop,acceptTick,setup,quoteSourceText};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Crypto38;

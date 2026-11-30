@@ -165,12 +165,27 @@ assert.ok(cloud.includes('DEMO DATA') || cloud.includes('SNAPSHOT'), 'status sta
 assert.ok(cloud.includes('SNAPSHOT ·'), 'snapshot chrome uses SNAPSHOT label');
 assert.ok(cloud.includes('tryLiveQuoteApi'), 'public host prefers serverless /api/quotes when available');
 assert.ok(cloud.includes('tryLiveNewsApi'), 'public host prefers serverless /api/news when available');
+assert.ok(cloud.includes('tryLiveCryptoApi'), 'public host prefers serverless crypto quote/chart/board when available');
 assert.ok(cloud.includes('markNewsSource'), 'news LIVE vs DEMO source tracked like quotes');
 assert.ok(cloud.includes('usableQuoteItem'), 'rejects empty serverless quote payloads before blanking UI');
+assert.ok(cloud.includes('usableCryptoQuote'), 'rejects empty serverless crypto payloads before blanking UI');
 assert.ok(cloud.includes('loopback'), 'live quote probe skipped on loopback static demos');
 assert.ok(fs.existsSync(path.join(root, 'api/news.js')), 'serverless /api/news route present');
 assert.ok(fs.existsSync(path.join(root, 'lib/news-api.js')), 'shared news-api helper present');
+assert.ok(fs.existsSync(path.join(root, 'api/crypto-quote.js')), 'serverless /api/crypto-quote present');
+assert.ok(fs.existsSync(path.join(root, 'api/crypto-chart.js')), 'serverless /api/crypto-chart present');
+assert.ok(fs.existsSync(path.join(root, 'api/crypto-board.js')), 'serverless /api/crypto-board present');
+assert.ok(fs.existsSync(path.join(root, 'lib/crypto-api.js')), 'shared crypto-api helper present');
 assert.match(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'), /api\/news\.js/, 'vercel packs /api/news');
+assert.match(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'), /api\/crypto-quote\.js/, 'vercel packs crypto quote');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/crypto38.js'), 'utf8').includes("readyState==='loading'"),
+  'crypto38 mounts after lazy load (not only DOMContentLoaded)'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/crypto57.js'), 'utf8').includes("readyState==='loading'"),
+  'crypto57 mounts after lazy load (not only DOMContentLoaded)'
+);
 assert.ok(fs.existsSync(path.join(root, 'lib/demo-quotes-fallback.json')), 'serverless DEMO DATA quote fallback present');
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('setSeries'), 'look43 exports candle series control');
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('/api/candles'), 'look43 falls back to /api/candles for OHLC');
