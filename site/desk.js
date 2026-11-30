@@ -42,7 +42,7 @@ const DeskMath=(()=>{
 if(typeof module!=='undefined'&&module.exports)module.exports=DeskMath;
 /* Assign to window.Desk (not a bare const) so terminal/app can resolve during boot
    without hitting a temporal-dead-zone ReferenceError while setup() runs. */
-window.Desk=(()=>{
+if(typeof window!=='undefined')window.Desk=(()=>{
  'use strict';if(typeof document==='undefined')return {};
  const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),DAY=86400000;
  const NOTES={
@@ -63,7 +63,7 @@ window.Desk=(()=>{
   TSM:'Taiwan Semiconductor Manufacturing Company makes semiconductor chips for other companies.',
   TTWO:'Take-Two Interactive publishes video games through businesses including Rockstar Games and 2K. Rockstar is part of Take-Two; it does not have its own separately listed stock.'
  };
- let mode='briefing',data=null,ready=false,sequence=0,busy=false,lastLoad=0,request=null,pickerKey='',watchKey='',watchLoadedKey='',lastRenderKey='',refreshAttempts=new Map();
+ let mode='briefing',data=null,ready=false,sequence=0,busy=false,lastLoad=0,request=null,pickerKey='',pickerFilter='',pickerActive=-1,pickerOpen=false,typeaheadBuf='',typeaheadTimer=0,watchKey='',watchLoadedKey='',lastRenderKey='',refreshAttempts=new Map();
  const date=t=>typeof t==='number'&&Number.isFinite(t)&&t>0?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Not available';
  const time=t=>typeof t==='number'&&Number.isFinite(t)&&t>0?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}):'Not available';
  const signed=n=>(n>0?'+':'')+n.toFixed(2)+'%',tone=n=>n>0?'desk-up':n<0?'desk-down':'desk-flat';
@@ -99,10 +99,129 @@ window.Desk=(()=>{
   $('desk-quote-date').textContent=quote?'Price above: latest recorded '+(quote.type==='live'?'stream trade':'quote')+' · '+time(quote.t)+'. This is separate from the past-price line.':'The large price above needs a valid quote. Historical prices, when available, remain separate below.';
   $('desk-import-target').textContent='Importing for '+(E.selected||'no selected stock')+' · '+(typeof safeName==='function'?safeName(E.selected):'')+'. This replaces only this stock’s imported file.';
  }
- function renderPicker(){
-  const choices=companyChoices(),key=JSON.stringify(choices.map(s=>[s,safeName(s)]));if(key!==pickerKey){pickerKey=key;$('desk-stock-select').replaceChildren();for(const sym of choices){const option=document.createElement('option');option.value=sym;option.textContent=sym+' · '+safeName(sym);$('desk-stock-select').appendChild(option)}}
-  $('desk-stock-select').value=E.selected;$('desk-stock-select').disabled=!choices.length;
+ function pickerLabel(sym){return (sym||'')+' · '+(typeof safeName==='function'?safeName(sym):sym||'');}
+ function pickerChoices(){
+  const all=typeof companyChoices==='function'?companyChoices():(E.watch||[]);
+  const watch=new Set(E.watch||[]);
+  return [...all].sort((a,b)=>{
+   const aw=watch.has(a)?0:1,bw=watch.has(b)?0:1;
+   if(aw!==bw)return aw-bw;
+   return a.localeCompare(b);
+  });
  }
+ function pickerFiltered(){
+  const q=pickerFilter.trim().toUpperCase();
+  const all=pickerChoices();
+  if(!q)return all;
+  return all.filter(sym=>{
+   const name=String(typeof safeName==='function'?safeName(sym):sym).toUpperCase();
+   return sym.includes(q)||name.includes(q);
+  });
+ }
+ function pickerOptionId(index){return 'desk-stock-option-'+index;}
+ function syncPickerActive(options){
+  const list=$('desk-stock-list'),trigger=$('desk-stock-trigger'),filter=$('desk-stock-filter');
+  if(!list||!trigger)return;
+  const rows=[...list.querySelectorAll('[role="option"]')];
+  if(!rows.length){
+   pickerActive=-1;
+   trigger.removeAttribute('aria-activedescendant');
+   filter?.removeAttribute('aria-activedescendant');
+   return;
+  }
+  if(pickerActive<0||pickerActive>=rows.length)pickerActive=Math.max(0,options.findIndex(sym=>sym===E.selected));
+  if(pickerActive<0)pickerActive=0;
+  rows.forEach((row,index)=>{
+   const on=index===pickerActive;
+   row.setAttribute('aria-selected',String(on));
+   row.classList.toggle('is-active',on);
+   if(on){
+    trigger.setAttribute('aria-activedescendant',row.id);
+    filter?.setAttribute('aria-activedescendant',row.id);
+    row.scrollIntoView({block:'nearest'});
+   }
+  });
+ }
+ function paintPickerList(force=false){
+  const list=$('desk-stock-list'),empty=$('desk-stock-empty'),trigger=$('desk-stock-trigger'),value=$('desk-stock-value');
+  if(!list||!trigger||!value)return;
+  const choices=pickerChoices(),options=pickerFiltered();
+  const key=JSON.stringify([choices.map(s=>[s,safeName(s)]),pickerFilter]);
+  if(force||key!==pickerKey){
+   pickerKey=key;
+   list.replaceChildren();
+   options.forEach((sym,index)=>{
+    const li=document.createElement('li');
+    li.id=pickerOptionId(index);
+    li.setAttribute('role','option');
+    li.dataset.symbol=sym;
+    li.setAttribute('aria-selected','false');
+    const mark=document.createElement('strong');mark.textContent=sym;
+    const name=document.createElement('span');name.textContent=typeof safeName==='function'?safeName(sym):sym;
+    const badge=document.createElement('em');
+    if((E.watch||[]).includes(sym)){badge.textContent='Watch';badge.className='desk-stock-watch-mark';}
+    else{badge.textContent='Directory';badge.className='desk-stock-dir-mark';}
+    li.append(mark,name,badge);
+    list.appendChild(li);
+   });
+  }
+  if(empty)empty.hidden=options.length>0;
+  list.hidden=options.length===0;
+  const selected=choices.includes(E.selected)?E.selected:(choices[0]||'');
+  value.textContent=selected?pickerLabel(selected):(choices.length?'Choose a company':'No companies yet');
+  trigger.disabled=!choices.length;
+  if(pickerOpen){
+   if(pickerActive<0||pickerActive>=options.length)pickerActive=Math.max(0,options.findIndex(sym=>sym===selected));
+   syncPickerActive(options);
+  }else trigger.removeAttribute('aria-activedescendant');
+ }
+ function closeStockPicker(restoreFocus=false){
+  const panel=$('desk-stock-panel'),trigger=$('desk-stock-trigger'),filter=$('desk-stock-filter');
+  if(!panel||panel.hidden)return;
+  panel.hidden=true;pickerOpen=false;pickerActive=-1;pickerFilter='';
+  if(filter){filter.value='';filter.removeAttribute('aria-activedescendant');filter.setAttribute('aria-expanded','false');}
+  if(trigger){trigger.setAttribute('aria-expanded','false');trigger.removeAttribute('aria-activedescendant');}
+  paintPickerList(true);
+  if(restoreFocus&&trigger&&!trigger.disabled)trigger.focus({preventScroll:true});
+ }
+ function openStockPicker(){
+  const panel=$('desk-stock-panel'),trigger=$('desk-stock-trigger'),filter=$('desk-stock-filter');
+  if(!panel||!trigger||trigger.disabled)return;
+  panel.hidden=false;pickerOpen=true;trigger.setAttribute('aria-expanded','true');
+  if(filter)filter.setAttribute('aria-expanded','true');
+  const options=pickerFiltered();
+  pickerActive=Math.max(0,options.findIndex(sym=>sym===E.selected));
+  paintPickerList(true);
+  requestAnimationFrame(()=>{filter?.focus({preventScroll:true});filter?.select?.();});
+ }
+ function toggleStockPicker(){if(pickerOpen)closeStockPicker();else openStockPicker();}
+ function commitStockPicker(sym){
+  if(!sym||typeof safeSymbol==='function'&&!safeSymbol(sym))return;
+  closeStockPicker(true);
+  // Stay on Overview Company & chart: setSelected loads quotes/chart without bouncing to Home.
+  if(typeof setSelected==='function')setSelected(sym);
+  else if(typeof openStock==='function')openStock(sym);
+ }
+ function moveStockPicker(delta){
+  const options=pickerFiltered();if(!options.length)return;
+  if(!pickerOpen){openStockPicker();return;}
+  pickerActive=(pickerActive+delta+options.length)%options.length;
+  syncPickerActive(options);
+ }
+ function typeaheadStockPicker(char){
+  const options=pickerChoices();if(!options.length)return;
+  clearTimeout(typeaheadTimer);
+  typeaheadBuf=(typeaheadBuf+char).toUpperCase();
+  typeaheadTimer=setTimeout(()=>{typeaheadBuf='';},700);
+  const match=options.find(sym=>sym.startsWith(typeaheadBuf)||String(typeof safeName==='function'?safeName(sym):'').toUpperCase().startsWith(typeaheadBuf));
+  if(!match)return;
+  if(pickerOpen){
+   const filtered=pickerFiltered();
+   const index=filtered.indexOf(match);
+   if(index>=0){pickerActive=index;syncPickerActive(filtered);}
+  }else commitStockPicker(match);
+ }
+ function renderPicker(){paintPickerList(false);}
  function renderBrief(all,now){
   const b=DeskMath.briefing(all,now);
   $('desk-brief-title').textContent=b.available?`${b.up} rising. ${b.down} falling. ${b.flat} unchanged.`:b.total?'Your briefing is waiting for prices.':'Your next idea starts with a company.';
@@ -185,7 +304,42 @@ window.Desk=(()=>{
   if(!$('desk-start'))return;ready=true;document.body.classList.add('desk-v27');$('desk-today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.querySelectorAll('[data-desk-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.deskMode)));
   const follow=document.createElement('button');follow.id='desk-follow';follow.className='ghost-btn';follow.type='button';follow.textContent='Follow this company';follow.addEventListener('click',()=>{addStock(E.selected,safeName(E.selected));memory()});$('desk-refresh-company').after(follow);
-  $('desk-stock-select').addEventListener('change',event=>openStock(event.target.value));
+  const trigger=$('desk-stock-trigger'),filter=$('desk-stock-filter'),list=$('desk-stock-list');
+  if(trigger){trigger.setAttribute('role','combobox');trigger.setAttribute('aria-autocomplete','list');}
+  trigger?.addEventListener('click',()=>toggleStockPicker());
+  trigger?.addEventListener('keydown',event=>{
+   if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(!pickerOpen)openStockPicker();else moveStockPicker(event.key==='ArrowDown'?1:-1);return;}
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();if(pickerOpen){const options=pickerFiltered();commitStockPicker(options[pickerActive]||options[0]);}else openStockPicker();return;}
+   if(event.key==='Escape'){if(pickerOpen){event.preventDefault();closeStockPicker(true);}return;}
+   if(event.key.length===1&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();typeaheadStockPicker(event.key);}
+  });
+  filter?.addEventListener('input',()=>{pickerFilter=filter.value;pickerActive=0;paintPickerList(true);});
+  filter?.addEventListener('keydown',event=>{
+   if(event.key==='ArrowDown'){event.preventDefault();moveStockPicker(1);return;}
+   if(event.key==='ArrowUp'){event.preventDefault();moveStockPicker(-1);return;}
+   if(event.key==='Enter'){event.preventDefault();const options=pickerFiltered();commitStockPicker(options[pickerActive]||options[0]);return;}
+   if(event.key==='Escape'){event.preventDefault();closeStockPicker(true);return;}
+   if(event.key==='Tab')closeStockPicker(false);
+  });
+  list?.addEventListener('click',event=>{
+   const option=event.target.closest('[role="option"]');if(!option)return;
+   commitStockPicker(option.dataset.symbol);
+  });
+  list?.addEventListener('mousemove',event=>{
+   const option=event.target.closest('[role="option"]');if(!option||!pickerOpen)return;
+   const options=pickerFiltered();const index=options.indexOf(option.dataset.symbol);
+   if(index>=0&&index!==pickerActive){pickerActive=index;syncPickerActive(options);}
+  });
+  document.addEventListener('click',event=>{
+   if(!pickerOpen)return;
+   if(event.target.closest('#desk-stock-picker'))return;
+   closeStockPicker(false);
+  });
+  document.addEventListener('keydown',event=>{
+   if(event.key!=='Escape'||!pickerOpen)return;
+   if(event.target.closest('#desk-stock-picker'))return;
+   closeStockPicker(true);
+  });
   $('desk-refresh-brief').addEventListener('click',()=>refresh('briefing'));$('desk-refresh-company').addEventListener('click',()=>refresh('company'));
   $('desk-open-heat').addEventListener('click',()=>changeView('heatmap'));$('desk-manage-watch').addEventListener('click',()=>{changeView('markets');switchMarketsTab('watch')});$('desk-all-news').addEventListener('click',()=>changeView('news'));
   $('desk-history-link').addEventListener('click',()=>{$('desk-history-manager').open=true;safeScroll($('desk-history-manager'))});$('desk-open-import').addEventListener('click',showImport);$('desk-download-import').addEventListener('click',downloadImport);

@@ -24,7 +24,8 @@ button{transition:background .16s ease,border-color .16s ease,box-shadow .16s ea
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,
 [role="button"]:focus-visible,.nav-btn:focus-visible,.focus-nav button:focus-visible,
 .watch-row:focus-visible,.hero-card:focus-visible,.market-company:focus-visible,
-.primary-btn:focus-visible,.ghost-btn:focus-visible,.link-btn:focus-visible{
+.primary-btn:focus-visible,.ghost-btn:focus-visible,.link-btn:focus-visible,
+.desk-stock-trigger:focus-visible,.desk-stock-filter:focus-visible,.desk-stock-list [role="option"]:focus-visible{
  outline:2px solid #a5c8ff!important;outline-offset:3px!important;
 }
 /* Skip link — visible on keyboard focus only */
