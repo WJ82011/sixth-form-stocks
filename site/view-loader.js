@@ -55,7 +55,7 @@
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
-      scripts: ['/intelligence.js?v=6.9.1', '/ai-research.js', '/ask48.js?v=6.9.1'],
+      scripts: ['/intelligence.js?v=6.9.2', '/ai-research.js', '/ask48.js?v=6.9.2'],
       styles: ['/intelligence.css?v=6.9.1', '/ai-research.css'],
       after: () => {
         if (typeof MDI !== 'undefined' && typeof MDI.setup === 'function') MDI.setup();
@@ -184,7 +184,9 @@
     return new Promise((resolve, reject) => {
       const el = document.createElement('script');
       el.src = src;
-      el.defer = true;
+      // Dynamically inserted scripts default to async; force ordered execution so
+      // bundle.after() runs only after each classic script has finished evaluating.
+      el.async = false;
       el.onload = () => resolve();
       el.onerror = () => reject(new Error('Could not load ' + src));
       document.head.appendChild(el);
