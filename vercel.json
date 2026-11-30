@@ -16,8 +16,28 @@
       "memory": 256,
       "maxDuration": 10,
       "includeFiles": "{site/demo/snapshot.json}"
+    },
+    "api/crypto-quote.js": {
+      "memory": 256,
+      "maxDuration": 10,
+      "includeFiles": "{site/demo/snapshot.json}"
+    },
+    "api/crypto-chart.js": {
+      "memory": 256,
+      "maxDuration": 15,
+      "includeFiles": "{site/demo/snapshot.json}"
+    },
+    "api/crypto-board.js": {
+      "memory": 256,
+      "maxDuration": 15,
+      "includeFiles": "{site/demo/snapshot.json}"
     }
   },
+  "rewrites": [
+    { "source": "/api/v3/crypto-quote", "destination": "/api/crypto-quote" },
+    { "source": "/api/v3/crypto-chart", "destination": "/api/crypto-chart" },
+    { "source": "/api/v3/crypto-board", "destination": "/api/crypto-board" }
+  ],
   "headers": [
     {
       "source": "/index.html",
@@ -30,6 +50,10 @@
     {
       "source": "/api/news",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=600" }]
+    },
+    {
+      "source": "/api/(crypto-quote|crypto-chart|crypto-board)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=10, s-maxage=15" }]
     },
     {
       "source": "/(.*)\\.(js|css|svg|png|json)",

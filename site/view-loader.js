@@ -46,8 +46,8 @@
       styles: ['/screener.css'],
     },
     crypto: {
-      scripts: ['/crypto38.js?v=5.6.0', '/crypto57.js?v=5.7.0'],
-      styles: ['/crypto38.css?v=5.7.0'],
+      scripts: ['/crypto38.js?v=5.6.1', '/crypto57.js?v=5.7.1'],
+      styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
       scripts: ['/tape.js?v=4.3.16'],

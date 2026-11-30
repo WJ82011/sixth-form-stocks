@@ -990,24 +990,71 @@
     if (p === '/api/v3/overview60') {
       return { ...(snapshot?.overview60 || {}), demoMode: true };
     }
-    if (p === '/api/v3/crypto-chart') {
+    if (p === '/api/v3/crypto-chart' || p === '/api/crypto-chart') {
       const product = qs.get('product') || 'BTC-USD';
       const range = qs.get('range') || '1D';
       const chart = snapshot?.crypto?.charts?.[`${product}|${range}`];
-      if (!chart) return { error: 'Crypto chart not in demo bundle.', demoMode: true };
-      return { ...shiftCryptoPacket(chart), demoMode: true };
+      if (chart) {
+        return {
+          ...shiftCryptoPacket(chart),
+          demoMode: true,
+          live: false,
+          source: 'Bundled DEMO DATA crypto candles',
+          notice: 'DEMO DATA · bundled Coinbase-style candles · not a live feed.',
+        };
+      }
+      for (const fallbackRange of ['1W', '1D', '1H']) {
+        const near = snapshot?.crypto?.charts?.[`${product}|${fallbackRange}`];
+        if (near) {
+          return {
+            ...shiftCryptoPacket(near),
+            demoMode: true,
+            live: false,
+            requestedRange: range,
+            servedRange: fallbackRange,
+            source: 'Bundled DEMO DATA crypto candles',
+            notice: `DEMO DATA · ${range} candles are not in the bundle; showing ${fallbackRange} instead.`,
+          };
+        }
+      }
+      return { error: 'Crypto chart not in demo bundle.', demoMode: true, live: false };
     }
-    if (p === '/api/v3/crypto-quote') {
+    if (p === '/api/v3/crypto-quote' || p === '/api/crypto-quote') {
       const product = qs.get('product') || 'BTC-USD';
       const row = snapshot?.crypto?.quotes?.[product];
-      if (!row) return { error: 'Crypto quote not in demo bundle.', demoMode: true };
-      return { ...shiftCryptoPacket(row), demoMode: true };
+      if (!row) return { error: 'Crypto quote not in demo bundle.', demoMode: true, live: false };
+      return {
+        ...shiftCryptoPacket(row),
+        demoMode: true,
+        live: false,
+        source: 'Bundled DEMO DATA crypto mark',
+        notice: 'DEMO DATA · bundled snapshot · not a live Coinbase or Finnhub quote.',
+      };
     }
-    if (p === '/api/v3/crypto-board') {
-      return { ...(snapshot?.crypto?.board || { rows: [] }), demoMode: true };
+    if (p === '/api/v3/crypto-board' || p === '/api/crypto-board') {
+      return {
+        ...(snapshot?.crypto?.board || { rows: [] }),
+        demoMode: true,
+        live: false,
+        source: 'Bundled DEMO DATA crypto board',
+      };
     }
     if (p === '/api/v3/crypto-follow') {
       return { followed: body?.products || snapshot?.crypto?.followed || [], demoMode: true };
+    }
+    if (p === '/api/v3/crypto57') {
+      return {
+        product: qs.get('product') || 'BTC-USD',
+        horizons: [],
+        issued: [],
+        exchange: 'Coinbase Exchange',
+        quote: 'USD',
+        timezone: 'UTC',
+        notice:
+          'Crypto Forecast Lab training needs the Mac server collector. This public host keeps equity Forecast Lab separate and does not invent crypto model scores.',
+        demoMode: true,
+        live: false,
+      };
     }
     if (p === '/api/v3/equity-session') {
       return {
@@ -1500,6 +1547,45 @@
     }
   }
 
+  function usableCryptoQuote(data) {
+    return Boolean(
+      data &&
+        Number.isFinite(Number(data.price)) &&
+        Number(data.price) > 0 &&
+        Number(data.price) <= 1e9 &&
+        Number.isFinite(Number(data.time))
+    );
+  }
+
+  function usableCryptoChart(data) {
+    return Boolean(data && Array.isArray(data.points) && data.points.length >= 2);
+  }
+
+  function usableCryptoBoard(data) {
+    return Boolean(data && Array.isArray(data.rows) && data.rows.some((row) => usableCryptoQuote(row) || Number.isFinite(Number(row?.price))));
+  }
+
+  async function tryLiveCryptoApi(pathname, options) {
+    try {
+      // Map legacy Mac paths onto the Vercel serverless handlers.
+      const livePath = pathname
+        .replace('/api/v3/crypto-quote', '/api/crypto-quote')
+        .replace('/api/v3/crypto-chart', '/api/crypto-chart')
+        .replace('/api/v3/crypto-board', '/api/crypto-board');
+      const res = await nativeFetch(livePath, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data || data.error) return null;
+      if (livePath.includes('/api/crypto-quote') && !usableCryptoQuote(data)) return null;
+      if (livePath.includes('/api/crypto-chart') && !usableCryptoChart(data)) return null;
+      if (livePath.includes('/api/crypto-board') && !usableCryptoBoard(data)) return null;
+      // Prefer live REST; still accept labelled DEMO fallback from the serverless function.
+      return jsonFetchResponse(data, 200);
+    } catch {
+      return null;
+    }
+  }
+
   window.fetch = async function cloudFetch(url, options) {
     const text = String(url);
     if (!text.includes('/api/')) return nativeFetch(url, options);
@@ -1534,6 +1620,19 @@
         const live = await tryLiveNewsApi(newsPath, options);
         if (live) return live;
       }
+    }
+    if (
+      pathOnly === '/api/v3/crypto-quote' ||
+      pathOnly === '/api/v3/crypto-chart' ||
+      pathOnly === '/api/v3/crypto-board' ||
+      pathOnly === '/api/crypto-quote' ||
+      pathOnly === '/api/crypto-chart' ||
+      pathOnly === '/api/crypto-board'
+    ) {
+      // Crypto serverless uses public Coinbase REST (no key). Probe on loopback too so
+      // local verify hosts with /api/crypto-* can show LIVE; failed probes fall through quietly.
+      const live = await tryLiveCryptoApi(pathname, options);
+      if (live) return live;
     }
 
     await snapshotReady;

@@ -58,6 +58,10 @@ const Crypto57=(()=>{
     });
     load(false);
   }
-  document.addEventListener('DOMContentLoaded',setup);
+  // Lazy view-loader mounts after DOMContentLoaded — run immediately when already ready.
+  if(typeof document!=='undefined'){
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
+    else setup();
+  }
   return {load,setup};
 })();
