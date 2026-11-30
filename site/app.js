@@ -1168,6 +1168,26 @@ function forecastNewsBadge(packet){
   if(E.demoMode||packet?.mode==='snapshot'||!packet?.live)return {text:packet?.label||'DEMO DATA',cls:'is-demo'};
   return {text:'DEMO DATA',cls:'is-demo'};
 }
+function forecastHeadlinePathLink(newsPacket,pathStatus){
+  const badge=forecastNewsBadge(newsPacket);
+  const live=Boolean(newsPacket?.live);
+  const pathLabel=pathStatus==='learned'?'evaluated path':'withheld path';
+  return {
+    badge,
+    live,
+    pathLabel,
+    bridgeTitle:live?'LIVE headline → path (honest link)':'DEMO headline → path (honest link)',
+    bridgeBody:live
+      ?`These <strong>LIVE</strong> Finnhub headlines are <strong>student evidence</strong> for reading the ${pathLabel}. They are <strong>not</strong> silent model inputs: daily closes alone shape the path; headlines never retrain or nudge the purple line.`
+      :`These <strong>${escapeHtml(badge.text)}</strong> headlines are <strong>student evidence</strong> for reading the ${pathLabel}. They are <strong>not</strong> silent model inputs: daily closes alone shape the path; headlines never retrain or nudge the purple line.`,
+    contextTitle:live?'LIVE headlines as student evidence':'Headlines as student evidence',
+    honesty:live
+      ?'Link a LIVE headline into Explain so a tutor sees your reasoning beside the path. That pin is explicit student context only — it does not change evaluated sessions or the withheld decision.'
+      :'Link a headline into Explain so a tutor sees your reasoning beside the path. That pin is explicit student context only — it does not change evaluated sessions or the withheld decision.',
+    pinLabel:'Link as student evidence',
+    unpinLabel:'Unlink evidence',
+  };
+}
 function renderForecastPinnedExplain(){
   const box=$('forecast-pinned-block');
   if(!box)return;
@@ -1178,11 +1198,13 @@ function renderForecastPinnedExplain(){
     return;
   }
   box.hidden=false;
-  box.innerHTML=`<p class="forecast-pin-heading">Pinned student context (explicit — does not change the path)</p><ul>${pins.map(p=>`<li><a href="${escapeHtml(validHttpLink(p.url)||'#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.headline)}</a></li>`).join('')}</ul>`;
+  box.innerHTML=`<p class="forecast-pin-heading">Linked student evidence (explicit — does not change the path)</p><ul>${pins.map(p=>`<li><a href="${escapeHtml(validHttpLink(p.url)||'#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.headline)}</a></li>`).join('')}</ul>`;
 }
-function bindForecastNewsPins(sym){
+function bindForecastNewsPins(sym,linkCopy){
   const pane=$('forecast-content');
   if(!pane)return;
+  const pinLabel=linkCopy?.pinLabel||'Link as student evidence';
+  const unpinLabel=linkCopy?.unpinLabel||'Unlink evidence';
   pane.querySelectorAll('[data-forecast-pin]').forEach(btn=>{
     btn.addEventListener('click',()=>{
       const headline=btn.getAttribute('data-headline')||'';
@@ -1192,39 +1214,52 @@ function bindForecastNewsPins(sym){
       const existing=E.forecastPinned.findIndex(p=>p.symbol===sym&&p.headline===headline);
       if(existing>=0){
         E.forecastPinned.splice(existing,1);
-        btn.textContent='Pin into explain';
+        btn.textContent=pinLabel;
         btn.setAttribute('aria-pressed','false');
       }else{
         const forSym=E.forecastPinned.filter(p=>p.symbol===sym);
         if(forSym.length>=2){
-          toast('Pin at most two headlines into the explain block.');
+          toast('Link at most two headlines as student evidence for this path.');
           return;
         }
         E.forecastPinned.push({symbol:sym,headline,url});
-        btn.textContent='Unpin';
+        btn.textContent=unpinLabel;
         btn.setAttribute('aria-pressed','true');
       }
       renderForecastPinnedExplain();
     });
   });
 }
-function forecastNewsContextHtml(sym,newsPacket){
-  const badge=forecastNewsBadge(newsPacket);
+function forecastNewsContextHtml(sym,newsPacket,pathStatus){
+  const link=forecastHeadlinePathLink(newsPacket,pathStatus);
+  const badge=link.badge;
   const items=(newsPacket?.items||[]).filter(n=>n.headline&&validHttpLink(n.url)).slice(0,6);
   const list=items.length
     ?items.map((n,i)=>{
       const pinned=(E.forecastPinned||[]).some(p=>p.symbol===sym&&p.headline===n.headline);
-      const link=escapeHtml(validHttpLink(n.url));
-      return `<article class="forecast-news-item"><div class="forecast-news-item-meta"><span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span><small>${escapeHtml(n.source||'Source')}</small></div><a href="${link}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a><button type="button" class="link-btn forecast-pin-btn" data-forecast-pin="${i}" data-headline="${escapeHtml(n.headline)}" data-url="${link}" aria-pressed="${pinned?'true':'false'}">${pinned?'Unpin':'Pin into explain'}</button></article>`;
+      const linkUrl=escapeHtml(validHttpLink(n.url));
+      return `<article class="forecast-news-item"><div class="forecast-news-item-meta"><span class="news-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span><small>${escapeHtml(n.source||'Source')}</small></div><a href="${linkUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a><button type="button" class="link-btn forecast-pin-btn" data-forecast-pin="${i}" data-headline="${escapeHtml(n.headline)}" data-url="${linkUrl}" aria-pressed="${pinned?'true':'false'}">${pinned?escapeHtml(link.unpinLabel):escapeHtml(link.pinLabel)}</button></article>`;
     }).join('')
-    :`<p class="forecast-news-empty">No headlines available for ${escapeHtml(sym)} yet. Snapshot DEMO cards or LIVE /api/news will appear here when present.</p>`;
-  return `<aside class="surface forecast-news-context" aria-label="News context for forecast">
-      <div class="section-tag">NEWS CONTEXT · ${escapeHtml(badge.text)}</div>
-      <h3>Headlines beside the path</h3>
-      <p class="forecast-news-honesty">Headlines are <strong>contextual evidence for the student</strong>. They are <strong>not</strong> silent inputs that retrain or nudge the purple line. Pinning only adds visible notes to the explain block.</p>
+    :`<p class="forecast-news-empty">No headlines available for ${escapeHtml(sym)} yet. Snapshot DEMO cards or LIVE /api/news will appear here when present — still as student evidence, never as silent path inputs.</p>`;
+  return `<aside class="surface forecast-news-context" aria-label="Student evidence headlines for forecast path">
+      <div class="section-tag">STUDENT EVIDENCE · ${escapeHtml(badge.text)}</div>
+      <h3>${escapeHtml(link.contextTitle)}</h3>
+      <p class="forecast-news-honesty">${link.honesty}</p>
       <div class="forecast-news-list">${list}</div>
       <p class="forecast-news-foot">${escapeHtml(newsPacket?.message||'Policy: Finnhub headline keywords are a contextual signal only — never used to calculate target prices.')}</p>
     </aside>`;
+}
+function forecastPathBridgeHtml(newsPacket,pathStatus){
+  const link=forecastHeadlinePathLink(newsPacket,pathStatus);
+  return `<div class="forecast-path-bridge" role="note" data-news-mode="${link.live?'live':'demo'}">
+      <div class="section-tag">${escapeHtml(link.bridgeTitle)}</div>
+      <p>${link.bridgeBody}</p>
+      <ol class="forecast-path-bridge-steps">
+        <li><span>Path</span> from saved daily closes only</li>
+        <li><span>${escapeHtml(link.badge.text)} headline</span> → your evidence when reading that path</li>
+        <li><span>Link as student evidence</span> makes the link visible in Explain — never a silent retrain</li>
+      </ol>
+    </div>`;
 }
 async function runForecast(){
   const id=++forecastRunId,sym=$('forecast-select').value;
@@ -1240,17 +1275,19 @@ async function runForecast(){
     if(packet.error)throw new Error(packet.error);
     const cards=(packet.horizons||[]).map(row=>`<div class="forecast-validation-card"><span>${row.horizon}-SESSION</span><strong>${escapeHtml(row.status)}</strong><p>${row.modelErrorPP!=null?`Model ${row.modelErrorPP.toFixed(2)} pp · unchanged ${row.baselineErrorPP.toFixed(2)} pp · ${row.testCases} later tests`:'Not enough separate later tests.'}</p></div>`).join('');
     const path=(packet.rows||[]).filter(row=>row.day>0).map(row=>`<div class="forecast-tile"><small>+${row.day} SESSIONS · EVALUATED</small><strong>${fmtUnit(sym,row.price)}</strong><p>Band ${fmtUnit(sym,row.low)} – ${fmtUnit(sym,row.high)}</p></div>`).join('')||'<div class="forecast-tile"><small>LEARNED PATH</small><strong>Withheld</strong><p>No horizon beat an unchanged price on the later tests.</p></div>';
+    const linkCopy=forecastHeadlinePathLink(newsPacket,packet.status);
     pane.innerHTML=`<div class="forecast-story-grid">
       <div class="forecast-story-main">
         <div class="section-heading"><div><div class="section-tag">${escapeHtml(packet.method||'')} / ${escapeHtml(sym)}${E.demoMode?' · DEMO DATA':''}</div><h2>${packet.status==='learned'?'Evaluated forecast path':'Learned path withheld'}</h2></div></div>
+        ${forecastPathBridgeHtml(newsPacket,packet.status)}
         <div class="forecast-tiles">${path}</div>
         <div class="forecast-validation-grid">${cards}</div>
         <div class="surface forecast-explain"><p>${escapeHtml(packet.inputs||'')}</p><p>${escapeHtml(packet.trainingNote||'')} Observations ${packet.observations||0}, ${escapeHtml(packet.first||'—')} to ${escapeHtml(packet.anchorDate||'—')}.</p><p>${escapeHtml(packet.notice||'')}</p><p>${(packet.interpolation||[]).map(escapeHtml).join(' ')}</p><p>A typed company scenario stays separate from this price model. Issued forecast records are not replaced by this check. Count already saved: ${packet.issuedCount||0}.</p><div id="forecast-pinned-block" class="forecast-pinned-block" hidden></div></div>
       </div>
-      ${forecastNewsContextHtml(sym,newsPacket)}
+      ${forecastNewsContextHtml(sym,newsPacket,packet.status)}
     </div>`;
     renderForecastPinnedExplain();
-    bindForecastNewsPins(sym);
+    bindForecastNewsPins(sym,linkCopy);
   }catch(e){
     if(id!==forecastRunId||sym!==$('forecast-select').value)return;
     pane.innerHTML=E.demoMode

@@ -1611,14 +1611,16 @@
       }
     }
     if (pathOnly === '/api/news' || pathOnly === '/api/saved-news') {
-      if (!loopback) {
-        // saved-news on public host still probes /api/news so LIVE keys work without force-refresh.
-        const newsPath =
-          pathOnly === '/api/saved-news'
-            ? pathname.replace('/api/saved-news', '/api/news')
-            : pathname;
-        const live = await tryLiveNewsApi(newsPath, options);
-        if (live) return live;
+      // Probe on loopback too (same quiet fall-through as crypto) so local verify
+      // hosts that proxy /api/news can show LIVE headlines in Forecast Lab.
+      const newsPath =
+        pathOnly === '/api/saved-news'
+          ? pathname.replace('/api/saved-news', '/api/news')
+          : pathname;
+      const live = await tryLiveNewsApi(newsPath, options);
+      if (live) return live;
+      if (loopback) {
+        /* expected 404 on plain static demos — fall through to snapshot */
       }
     }
     if (
