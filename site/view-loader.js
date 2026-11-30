@@ -9,7 +9,7 @@
     '/market-hours.js',
     '/chart-research.js',
     '/shell43.js?v=6.8.0',
-    '/look43.js?v=6.8.12',
+    '/look43.js?v=6.8.13',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',

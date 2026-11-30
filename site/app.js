@@ -1031,9 +1031,19 @@ function drawChart(){
   const focus=Boolean(forecast?.rows?.length&&E.forecastFocus);
   const focusButton=$('chart-forecast-focus');
   if(focusButton){
-    focusButton.disabled=!forecast?.rows?.length;
+    const hasRows=Boolean(forecast?.rows?.length);
+    focusButton.disabled=!hasRows;
     focusButton.setAttribute('aria-pressed',String(focus));
     focusButton.textContent=focus?'Show full chart and range':'Focus on purple line';
+    if(!hasRows){
+      focusButton.title=['1H','1D'].includes(E.range)
+        ?'Forecast focus needs a daily range (1W or longer) with a purple scenario path.'
+        :(!E.forecastEnabled
+          ?'Turn on “Show research forecast” to focus the purple path.'
+          :'No purple scenario path for this company and range yet. Try TTWO on 1Y for a shown demo path.');
+    }else{
+      focusButton.title=focus?'Return to the full price chart and range.':'Zoom the chart to the purple research forecast path.';
+    }
   }
   if(focus&&plottedLabel){
     const first=forecast.rows[0],last=forecast.rows.at(-1);

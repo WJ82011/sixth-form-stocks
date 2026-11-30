@@ -13,11 +13,16 @@ body.look43-on .page-scroll,body.look43-on[data-edition="signal"] .page-scroll,b
 .look43-brand{display:flex;align-items:center;gap:10px;flex:0 0 auto;color:#fff;text-decoration:none;font-size:20px;letter-spacing:-.04em}
 #look43-search{flex:1;min-width:0}
 #look43-query{width:100%;border:0;border-radius:999px;background:#121a2b;color:inherit;padding:12px 16px}
-.look43-top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.look43-top-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 #look43-feed{color:#9eb0c9;font-size:13px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #look43-mode{display:flex;padding:4px;border-radius:999px;background:#121a2b}
 #look43-mode button{border-radius:999px;padding:8px 14px;color:#d5e2f2}
 #look43-mode button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+#look43-mode button.demo-edition-disabled,
+#look43-mode button[aria-disabled='true']{opacity:.45;cursor:not-allowed}
+#look43-customise,#look43-theme{border:1px solid #314864;border-radius:999px;padding:8px 12px;color:#d5e2f2;background:#121a2b}
+#look43-customise:hover,#look43-theme:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+#look43-theme{min-width:40px;padding-inline:10px}
 #look43-board{display:grid;grid-template-columns:minmax(0,1fr) var(--look43-side,minmax(240px,300px));gap:16px;align-items:start;width:100%}
 .look43-chartcard,.look43-card{background:#101827;border:1px solid #24344c;border-radius:22px}
 .look43-chartcard{padding:18px 18px 8px;min-width:0}
