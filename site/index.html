@@ -146,7 +146,7 @@
 <section class="view" id="view-tape" aria-label="Live Tape professional trading workspace">
      <div class="tape-head">
        <div><div class="eyebrow">MARKET DATA / RECORDED FINNHUB TRADES</div><h1>Live <span class="accent">Tape.</span> <span class="tape-version">PRO WORKSPACE / 01</span></h1><p>See the trades Finnhub sends to your app. Prices and trade sizes are never made up. This is only part of the market.</p></div>
-       <div class="tape-top-actions"><span class="tape-feed-pill" id="tape-feed-pill">● CHECKING FEED</span><button class="tape-btn" id="tape-export" title="Export currently displayed observed events as a CSV">↓ Export trades</button><button class="tape-btn tape-btn-accent" id="tape-reconnect" title="Reconnect the Finnhub WebSocket">↻ Reconnect</button></div>
+       <div class="tape-top-actions"><span class="tape-feed-pill" id="tape-feed-pill" role="status" aria-live="polite">● CHECKING FEED</span><button class="tape-btn" id="tape-export" title="Export currently displayed observed events as a CSV">↓ Export trades</button><button class="tape-btn tape-btn-accent" id="tape-reconnect" title="Reconnect the Finnhub WebSocket">↻ Reconnect</button></div>
      </div>
      <div class="tape-switcher" aria-label="Choose the company to inspect">
        <div class="tape-switcher-main">
@@ -162,7 +162,7 @@
        <div class="tape-session-line"><span id="tape-session-summary">Checking market schedule…</span><span>AN OPEN MARKET DOES NOT GUARANTEE LIVE DATA · <a href="https://www.nyse.com/trade/hours-calendars" target="_blank" rel="noopener noreferrer">NYSE SCHEDULE ↗</a></span></div>
      </div>
      <section class="pro-only pro-tape" id="pro-tape" aria-label="Professional stream diagnostics"><div class="pro-kicker">TRADES RECORDED BY YOUR APP</div><div class="pro-tape-stats" id="pro-tape-metrics"></div><div class="pro-footnote">Trade count, total shares and average price use only trades this app recorded with a reported size above zero. They do not cover the whole market.</div></section>
-     <div class="tape-marquee-shell" aria-label="Finnhub market pulse"><div class="tape-marquee-track" id="tape-marquee"><div class="tape-marquee-empty">Watchlist prices will appear here when Finnhub supplies them.</div></div></div>
+     <div class="tape-marquee-shell" aria-label="Watchlist quote tape"><div class="tape-marquee-track" id="tape-marquee" role="region" aria-label="Scrolling watchlist quotes"><div class="tape-marquee-empty">Watchlist prices will appear here when Finnhub supplies them.</div></div></div>
      <div class="tape-metrics">
        <div class="tape-metric tape-metric-featured"><span>LAST CONFIRMED TRADE</span><div id="tape-metric-price" class="tape-metric-value">—</div><small id="tape-metric-price-note">Waiting for confirmed trades</small></div>
        <div class="tape-metric"><span>OBSERVED MOVE <abbr title="Percentage price change between first and last delivered trades within this selected window; not a session return">ⓘ</abbr></span><div id="tape-metric-move" class="tape-metric-value">—</div><small id="tape-metric-move-note">Only trades in the selected period</small></div>

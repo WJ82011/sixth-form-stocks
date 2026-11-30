@@ -51,4 +51,20 @@ vm.runInContext('tapeTogglePause();const frozenCount=tapeVisible().length;T.even
 assert.equal(vm.runInContext('tapeVisible().length===frozenCount',context),true);
 vm.runInContext('tapeTogglePause();T.minSize=150;tapeRenderTrades(tapeVisible());',context);
 assert.equal(dom('tape-record-count').textContent,'1');
+vm.runInContext(`if(typeof applyStockDirectory==='function')applyStockDirectory([{symbol:'TTWO',name:'Take-Two',category:'Games',exchange:'NASDAQ',currency:'USD'}]); else {DIRECTORY_BY_SYMBOL=Object.freeze({TTWO:{symbol:'TTWO'}});STOCK_DIRECTORY=Object.freeze([{symbol:'TTWO'}]);}`,context);
 assert.equal(vm.runInContext("tapeCanOpen('TTWO') && !E.watch.includes('TTWO')",context),true);
+
+// Marquee must rebuild when the DOM was wiped even if the symbol signature matches.
+vm.runInContext(`E.demoMode=true;E.view='tape';E.quotes.set('AAPL',{quote:{c:100,pc:99,t:Math.floor(Date.now()/1000)},receivedAt:Date.now(),demoMode:true});E.quotes.set('NVDA',{quote:{c:200,pc:190,t:Math.floor(Date.now()/1000)},receivedAt:Date.now(),demoMode:true});`,context);
+dom('tape-marquee').innerHTML='<div class="tape-marquee-empty">wiped</div>';
+vm.runInContext('T.lastMarqueeSymbols="AAPL|NVDA";tapeRenderMarquee();',context);
+assert(dom('tape-marquee').innerHTML.includes('tape-mq-set'),'marquee rebuilds after wiped DOM');
+assert(dom('tape-marquee').innerHTML.includes('data-mq="AAPL"'),'marquee includes AAPL');
+assert(dom('tape-marquee').innerHTML.includes('mq-sym'),'marquee uses symbol hierarchy class');
+assert(dom('tape-marquee').innerHTML.includes('SNAPSHOT')||dom('tape-marquee').innerHTML.includes('mq-demo'),'marquee stamps honest DEMO/SNAPSHOT badge');
+vm.runInContext(`T.minSize=0;T.events=[{t:${t-20000},p:110,v:100,id:1},{t:${t-5000},p:111,v:50,id:2}];tapeRenderHealth();tapeRenderMetrics(tapeVisible());tapeRenderTrades(tapeVisible());`,context);
+assert(dom('tape-feed-pill').textContent.includes('DEMO TAPE'),'demo feed pill stays DEMO TAPE');
+assert(dom('tape-feed-pill').className.includes('tape-pill-demo'),'demo feed pill uses demo class');
+assert(dom('tape-metric-price-note').textContent.includes('DEMO REPLAY'),'metric note names DEMO replay');
+assert(dom('tape-trades-body').innerHTML.includes('DEMO'),'trade rows label DEMO feed');
+console.log('Live Tape marquee rebuild + DEMO honesty assertions passed');

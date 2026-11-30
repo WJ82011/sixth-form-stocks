@@ -72,6 +72,16 @@ assert.ok(fs.existsSync(path.join(root, 'tools/demo_data_sources.py')), 'free-pr
 assert.ok(snapshot.tape.AAPL.events.length > 20, 'tape events');
 assert.ok(shim.includes('STALE_MS'), 'demo tape remaps stale bundled trades for the default 1H window');
 assert.ok(!shim.includes('86400000 * 7'), 'demo tape must not wait 7 days before remapping');
+assert.ok(shim.includes('const now = Date.now()'), 'demo tape remaps against wall-clock now each request');
+assert.ok(shim.includes('remapped DEMO replay'), 'demo tape notice denies live Finnhub socket');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/tape.js'), 'utf8').includes('DEMO TAPE · BUNDLED REPLAY'),
+  'tape.js owns a single honest DEMO TAPE pill'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/tape.js'), 'utf8').includes('needsBuild'),
+  'tape marquee rebuilds when DOM was wiped'
+);
 assert.ok(snapshot.intelligence.TTWO.hour.count > 0, 'intelligence hour points');
 assert.equal(snapshot.forecasts.TTWO.status, 'learned', 'TTWO shown forecast');
 assert.equal(snapshot.forecasts.AMD.status, 'withheld', 'AMD withheld forecast');
@@ -147,6 +157,9 @@ assert.ok(cloud.includes("querySelector('.desk-local')"));
 const wiring = fs.readFileSync(path.join(root, 'site/demo-wiring.js'), 'utf8');
 const polish = fs.readFileSync(path.join(root, 'site/demo-polish.js'), 'utf8');
 const hostMode = fs.readFileSync(path.join(root, 'site/public-host-mode.js'), 'utf8');
+assert.ok(polish.includes('DEMO TAPE'), 'demo polish titles Demo Tape honestly');
+assert.ok(polish.includes('tape-head .eyebrow') || polish.includes('#view-tape .tape-head'), 'demo polish targets tape-head, not missing page-title');
+assert.ok(!polish.includes('DEMO RECORDING · BUNDLED TRADES'), 'polish must not fight tapeRenderHealth pill');
 assert.ok(wiring.includes('SOFT_HIDE'), 'demo wiring soft-hides thin nav');
 assert.ok(wiring.includes("'indicators'"), 'demo wiring soft-hides chart indicators');
 assert.ok(wiring.includes("'home'"), 'demo wiring demotes Home behind Overview');

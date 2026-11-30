@@ -895,16 +895,19 @@
 
   function tapePacket(sym, review, sinceMs) {
     const saved = snapshot?.tape?.[sym];
+    // Remap against wall-clock now on every request so a long-lived tab does not
+    // leave the default 1H window empty while quotes stay fresh.
+    const now = Date.now();
     let events = saved?.events || [
-      { t: start - 3000, p: quote(sym).c, v: 12, receivedAt: start - 3000, id: 1, s: sym },
+      { t: now - 3000, p: quote(sym).c, v: 12, receivedAt: now - 3000, id: 1, s: sym },
     ];
     // Bundled trades keep absolute export stamps. Remap whenever the last tick
     // is older than a minute so the default 1H follow window is never empty on
     // same-day / few-hour-old snapshots (previously only remapped after 7 days).
     const STALE_MS = 60 * 1000;
-    if (events.length && start - events[events.length - 1].t > STALE_MS) {
+    if (events.length && now - events[events.length - 1].t > STALE_MS) {
       const span = Math.max(1000, events[events.length - 1].t - events[0].t);
-      const anchor = start - Math.min(span, 6 * 3600000);
+      const anchor = now - Math.min(span, 6 * 3600000);
       const origin = events[0].t;
       events = events.map((e, index) => {
         const offset = e.t - origin;
@@ -912,14 +915,14 @@
         return { ...e, t, receivedAt: t + 12, id: index + 1, s: sym };
       });
     }
-    const floor = Number.isFinite(sinceMs) ? sinceMs : start - 86400000;
+    const floor = Number.isFinite(sinceMs) ? sinceMs : now - 86400000;
     return {
       symbol: sym,
       events: review ? events : events.filter((e) => e.t >= floor),
       recordingDays: saved?.recordingDays || [{ date: '2025-11-12', count: events.length }],
       source: 'Portfolio demo · synthetic tape',
       complete_market_tape: false,
-      notice: 'Illustrative captured trades on the public demo.',
+      notice: 'Illustrative captured trades on the public demo · remapped DEMO replay, not a live Finnhub socket.',
       coverage: { label: 'Demo partial tape', gaps: 0 },
       demoMode: true,
     };

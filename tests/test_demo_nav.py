@@ -183,6 +183,10 @@ def main():
             page.wait_for_timeout(2500)
             pill = page.locator('#tape-feed-pill').inner_text(timeout=5000)
             assert 'DEMO TAPE' in pill, f'tape pill ({pill!r})'
+            assert 'LIVE' not in pill or 'DEMO' in pill, f'tape pill must not claim live stream ({pill!r})'
+            title = page.locator('#view-tape .tape-head h1').inner_text(timeout=5000)
+            assert 'Demo' in title and 'Tape' in title, f'tape title ({title!r})'
+            assert 'Live Tape' not in title, f'tape title still Live ({title!r})'
             # Default 1H follow window must show remapped bundled trades (not empty).
             range_label = page.evaluate('() => T.range')
             assert range_label == '1h', f'default tape range ({range_label!r})'
@@ -192,6 +196,39 @@ def main():
             assert visible > 0 and rows > 0 and empty == 0, (
                 f'demo tape empty under default 1H (visible={visible}, rows={rows}, empty={empty})'
             )
+            mq = page.evaluate(
+                '''() => {
+                  const track = document.getElementById('tape-marquee');
+                  const items = track ? track.querySelectorAll('[data-mq]') : [];
+                  const anim = track ? getComputedStyle(track).animationName : '';
+                  const sample = items[0];
+                  return {
+                    count: items.length,
+                    anim,
+                    hasSets: Boolean(track && track.querySelector('.tape-mq-set')),
+                    badge: sample ? (sample.querySelector('.mq-type') || {}).textContent || '' : '',
+                    price: sample ? (sample.querySelector('.mq-price') || {}).textContent || '' : '',
+                  };
+                }'''
+            )
+            assert mq['hasSets'] and mq['count'] >= 2, f'tape marquee empty ({mq})'
+            assert mq['anim'] and mq['anim'] != 'none', f'tape marquee animation ({mq})'
+            assert mq['price'] and mq['price'] != '—', f'tape marquee price ({mq})'
+            assert any(tok in mq['badge'] for tok in ('SNAPSHOT', 'LIVE', 'STALE', 'DEMO')), f'tape marquee badge ({mq})'
+            # Wiped DOM + matching signature must still rebuild (stuck empty regression).
+            page.evaluate(
+                '''() => {
+                  const track = document.getElementById('tape-marquee');
+                  track.innerHTML = '<div class="tape-marquee-empty">Sample watchlist quotes from the bundled snapshot.</div>';
+                  if (typeof tapeRenderMarquee === 'function') tapeRenderMarquee();
+                }'''
+            )
+            rebuilt = page.locator('#tape-marquee .tape-mq-set [data-mq]').count()
+            assert rebuilt >= 2, f'tape marquee failed to rebuild after wipe ({rebuilt})'
+            page.wait_for_timeout(1200)
+            pill2 = page.locator('#tape-feed-pill').inner_text(timeout=5000)
+            assert 'DEMO TAPE' in pill2, f'tape pill drifted after polish ({pill2!r})'
+            assert 'DEMO RECORDING' not in pill2, f'tape pill flickered to DEMO RECORDING ({pill2!r})'
             page.evaluate('() => changeView("alerts")')
             page.wait_for_timeout(1500)
             armed = page.locator('#alerts-summary strong').first.inner_text(timeout=5000)

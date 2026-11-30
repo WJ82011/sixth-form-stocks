@@ -8,6 +8,8 @@
 #view-tape .tape-top-actions{padding-top:25px;justify-content:flex-end}
 #view-tape .tape-feed-pill{font-size:9px;letter-spacing:1px;white-space:nowrap;font-weight:850;border:1px solid #495444;background:#242c22;color:#e5c77b;padding:10px 13px;border-radius:7px}
 #view-tape .tape-pill-live{color:#8af0b5;border-color:#38714e;background:#153026}
+#view-tape .tape-pill-demo{color:#e8d08a;border-color:#5a5132;background:#2a2618}
+#view-tape .tape-pill-idle{color:#d7c48a;border-color:#4a4634;background:#242218}
 #view-tape .tape-pill-offline{color:#f7a1a1;border-color:#623c44;background:#281a20}
 #view-tape .tape-btn{border-radius:7px;background:#17222b;color:#b9c9d6;border:1px solid #344554;padding:10px 12px;min-height:35px;font-size:10px;font-weight:780;letter-spacing:.05px;transition:background .18s,border-color .18s,color .18s;white-space:nowrap}
 #view-tape .tape-btn:hover{background:#28373c;color:white;border-color:#718e83}
@@ -15,20 +17,26 @@
 #view-tape .tape-btn-accent{color:#101c16;background:#d7fa78;border-color:#d7fa78}
 #view-tape .tape-btn-accent:hover{background:#e6ff9e;color:#0b1910}
 #view-tape .tape-btn[aria-pressed="true"]{background:#233e35;color:#a8f5c6;border-color:#53886d}
-#view-tape .tape-marquee-shell{position:relative;overflow:hidden;border:1px solid #2c3d43;background:linear-gradient(95deg,#121e23,#14201d 50%,#111b26);border-radius:10px;height:46px;margin-bottom:15px;box-shadow:inset 0 1px 0 #ffffff08}
-#view-tape .tape-marquee-shell:before,#view-tape .tape-marquee-shell:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:60px;pointer-events:none}
-#view-tape .tape-marquee-shell:before{left:0;background:linear-gradient(90deg,#121e23,transparent)}
-#view-tape .tape-marquee-shell:after{right:0;background:linear-gradient(270deg,#111b26,transparent)}
-#view-tape .tape-marquee-track{display:flex;align-items:stretch;width:max-content;min-width:100%;height:100%;will-change:transform;animation:tapeMarquee 46s linear infinite}
+#view-tape .tape-marquee-shell{position:relative;overflow:hidden;border:1px solid #2f4248;background:linear-gradient(100deg,#101a20 0%,#13241f 42%,#101922 100%);border-radius:10px;height:52px;margin-bottom:15px;box-shadow:inset 0 1px 0 #ffffff0a}
+#view-tape .tape-marquee-shell:before,#view-tape .tape-marquee-shell:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:72px;pointer-events:none}
+#view-tape .tape-marquee-shell:before{left:0;background:linear-gradient(90deg,#101a20,transparent)}
+#view-tape .tape-marquee-shell:after{right:0;background:linear-gradient(270deg,#101922,transparent)}
+#view-tape .tape-marquee-track{display:flex;align-items:stretch;width:max-content;min-width:100%;height:100%;will-change:transform;animation:tapeMarquee 38s linear infinite}
 #view-tape .tape-marquee-shell:hover .tape-marquee-track,#view-tape .tape-marquee-shell:focus-within .tape-marquee-track{animation-play-state:paused}
-#view-tape .tape-mq-set{display:flex;align-items:center;gap:0;flex:none}
-#view-tape .tape-mq-item{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:0 23px;border-right:1px solid #34434b50;font-size:11px;font-variant-numeric:tabular-nums}
-#view-tape .tape-mq-item strong{color:#ebf5f6;letter-spacing:.5px;font-size:11px}
-#view-tape .tape-mq-item .mq-price{font-weight:750;color:#b9ced1}
-#view-tape .tape-mq-item .mq-pct{font-size:10px}
-#view-tape .tape-mq-item .mq-type{font-size:8px;font-style:normal;color:#a79b70;border:1px solid #4b4934;padding:2px 5px;border-radius:3px;letter-spacing:.5px}
-#view-tape .tape-mq-item .mq-type.mq-live{color:#7cdeb2;border-color:#326850}
-#view-tape .tape-marquee-empty{color:#a2b6c7;padding:13px 25px;font-size:11px}
+#view-tape .tape-mq-set{display:flex;align-items:center;gap:0;flex:none;height:100%}
+#view-tape .tape-mq-item{display:grid;grid-template-columns:auto auto auto auto;align-items:center;column-gap:12px;white-space:nowrap;padding:0 22px;height:100%;border-right:1px solid #34434b55;font-variant-numeric:tabular-nums}
+#view-tape .tape-mq-item.mq-up{background:linear-gradient(180deg,#16302822,transparent 70%)}
+#view-tape .tape-mq-item.mq-down{background:linear-gradient(180deg,#30181e22,transparent 70%)}
+#view-tape .tape-mq-item .mq-sym{color:#f2f8f7;letter-spacing:.6px;font-size:12px;font-weight:780;min-width:3.2em}
+#view-tape .tape-mq-item .mq-price{font-weight:760;color:#d7e6e8;font-size:13px;letter-spacing:-.2px}
+#view-tape .tape-mq-item .mq-pct{font-size:11px;font-weight:720;min-width:4.5em}
+#view-tape .tape-mq-item .mq-pct.positive{color:#73e8ac}
+#view-tape .tape-mq-item .mq-pct.negative{color:#ff8d98}
+#view-tape .tape-mq-item .mq-type{font-size:8px;font-style:normal;font-weight:800;color:#b7a874;border:1px solid #524a32;padding:3px 6px;border-radius:3px;letter-spacing:.55px;line-height:1}
+#view-tape .tape-mq-item .mq-type.mq-live{color:#7cdeb2;border-color:#326850;background:#153026}
+#view-tape .tape-mq-item .mq-type.mq-demo{color:#e5c77b;border-color:#5a5132;background:#2a2618}
+#view-tape .tape-mq-item .mq-type.mq-stale{color:#f0b090;border-color:#5a4034;background:#2a1e18}
+#view-tape .tape-marquee-empty{color:#a2b6c7;padding:16px 25px;font-size:11px;display:flex;align-items:center;height:100%}
 @keyframes tapeMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #view-tape .tape-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:15px}
 #view-tape .tape-metric{border-radius:10px;border:1px solid #2a3846;background:linear-gradient(125deg,#141e28,#0f161e);padding:17px 19px;min-width:0;overflow:hidden}
@@ -81,6 +89,7 @@
 #view-tape .tape-trades-table .tape-empty-row{text-align:center;padding:55px 16px;color:#8fa0b1;font-size:12px}
 #view-tape .tape-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace}
 #view-tape .tape-executed{font-size:9px;color:#76daa3;border:1px solid #305b48;border-radius:4px;padding:4px 6px;white-space:nowrap}
+#view-tape .tape-executed-demo{color:#e5c77b;border-color:#5a5132;background:#2a2618}
 #view-tape .tape-table-foot{font-size:10px;color:#7b909c;border-top:1px solid #283744;padding-top:13px;margin-top:8px;line-height:1.7}
 #view-tape .tape-minor-badge{font-size:9px;font-weight:800;letter-spacing:1px;color:#a5cdb2;background:#21312a;border:1px solid #385745;padding:5px 8px;border-radius:4px;white-space:nowrap}
 #view-tape .tape-filter-label{font-size:9px;font-weight:800;color:#8098a8;letter-spacing:1px;display:block;margin:18px 0 7px}
