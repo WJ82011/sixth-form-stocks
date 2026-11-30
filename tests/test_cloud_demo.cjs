@@ -111,6 +111,7 @@ for (const needle of [
   '/api/v3/overview60',
   '/api/v3/crypto-chart',
   '/api/intelligence',
+  '/api/v3/ask48',
   '/api/v3/forecast61',
   '/api/v3/learning',
   '/api/v3/desk50',

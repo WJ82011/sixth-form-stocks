@@ -399,6 +399,287 @@
     };
   }
 
+  const ASK48_ALIASES = {
+    apple: 'AAPL',
+    nvidia: 'NVDA',
+    microsoft: 'MSFT',
+    google: 'GOOGL',
+    alphabet: 'GOOGL',
+    amazon: 'AMZN',
+    meta: 'META',
+    facebook: 'META',
+    tesla: 'TSLA',
+    amd: 'AMD',
+    'take-two': 'TTWO',
+    netflix: 'NFLX',
+    disney: 'DIS',
+    boeing: 'BA',
+    jpmorgan: 'JPM',
+    'coca-cola': 'KO',
+  };
+  const ASK48_ESTIMATE =
+    'This is a labelled model estimate from saved daily closes, not a promise, tip or personal advice. Markets can move differently from any past test.';
+
+  function ask48Mentioned(question) {
+    const text = String(question || '');
+    const upper = text.toUpperCase();
+    const lower = text.toLowerCase();
+    const names = snapshot?.workspace?.names || {};
+    const found = [];
+    for (const [alias, sym] of Object.entries(ASK48_ALIASES).sort((a, b) => b[0].length - a[0].length)) {
+      if (found.includes(sym)) continue;
+      if (new RegExp('\\b' + alias.replace(/-/g, '\\-') + '\\b', 'i').test(lower)) found.push(sym);
+    }
+    for (const sym of Object.keys(names).sort((a, b) => b.length - a.length)) {
+      if (found.includes(sym) || sym.length < 2) continue;
+      if (new RegExp('\\b' + sym + '\\b').test(upper)) {
+        found.push(sym);
+        continue;
+      }
+      const name = String(names[sym] || '').toLowerCase();
+      if (name.length > 4 && lower.includes(name)) found.push(sym);
+    }
+    return found;
+  }
+
+  function ask48Move(sym, startDay, endDay) {
+    const closes = barCloses(sym);
+    let dates = Object.keys(closes).sort();
+    if (startDay) dates = dates.filter((day) => day >= String(startDay).slice(0, 10));
+    if (endDay) dates = dates.filter((day) => day <= String(endDay).slice(0, 10));
+    if (dates.length < 2) {
+      dates = Object.keys(closes).sort().slice(-21);
+    }
+    if (dates.length < 2) {
+      return {
+        status: 'insufficient',
+        reason: 'At least two bundled closes are needed for ' + sym + '. DEMO DATA only — missing stays missing.',
+      };
+    }
+    const start = dates[0];
+    const end = dates.at(-1);
+    const startPrice = closes[start];
+    const endPrice = closes[end];
+    const returnPct = (endPrice / startPrice - 1) * 100;
+    return { status: 'ready', symbol: sym, start, end, startPrice, endPrice, returnPct };
+  }
+
+  function answerAsk48(question, context) {
+    const text = String(question || '').trim();
+    const ctx = context || {};
+    const live = window.MarketDeskHost?.quoteSource === 'live';
+    const mode = live
+      ? {
+          demoMode: false,
+          live: true,
+          mode: 'live',
+          label: 'LIVE QUOTES (CACHED)',
+          honesty: 'Answers use bundled chart history plus LIVE cached quotes when available. Estimates stay labelled — never promises.',
+        }
+      : {
+          demoMode: true,
+          live: false,
+          mode: 'snapshot',
+          label: 'DEMO DATA',
+          honesty: 'Answers use labelled DEMO DATA from the portfolio snapshot. Not live market data and not personal advice.',
+        };
+    if (!text) {
+      return { error: 'Enter a question.', ...mode };
+    }
+    const mentioned = ask48Mentioned(text);
+    const peers = mentioned.filter((sym) => sym !== 'SPY');
+    let symbol = String(ctx.symbol || peers[0] || 'AAPL')
+      .trim()
+      .toUpperCase();
+    const lower = text.toLowerCase();
+    let kind = 'unsupported';
+    let compareSymbols = String(ctx.compareSymbols || '');
+    if (/\b(should i buy|should i sell|buy now|sell now|guaranteed)\b/i.test(lower)) kind = 'advice';
+    else if (peers.length >= 2 && /(compare|versus| vs |against|better|best|which company|outperform)/i.test(lower)) {
+      kind = 'best';
+      compareSymbols = peers.join(',');
+      symbol = peers[0];
+    } else if (/(accurate|accuracy|scorecard|beaten its baseline|forecast chosen)/i.test(lower)) kind = 'forecast';
+    else if (/(predict|prediction|estimate|tomorrow|next close|next day|will it|going to|price target|what happens next|\bforecast\b)/i.test(lower))
+      kind = 'estimate';
+    else if (/(announcement|headline|news|filing)/i.test(lower)) kind = 'announcements';
+    else if (/\bspy\b|s&p|benchmark/i.test(lower) || (/(compare|versus| vs )/i.test(lower) && !peers.length)) kind = 'compare';
+    else if (/(move|moved|change|return|week|month|price|chart|graph|analys|trend|happened|show)/i.test(lower)) kind = 'move';
+    // A company named in the question wins over the STOCK field for desk answers.
+    if (peers.length >= 1 && ['estimate', 'move', 'announcements', 'forecast', 'compare'].includes(kind)) {
+      symbol = peers[0];
+    }
+    const packet = {
+      question: text,
+      kind,
+      offline: true,
+      supported: kind !== 'unsupported' && kind !== 'advice',
+      context: {
+        symbol,
+        range: ctx.range || '',
+        start: ctx.start || '',
+        end: ctx.end || '',
+        kind,
+        compareSymbols,
+      },
+      supportedQuestions: [
+        'Compare Apple to Nvidia',
+        'What does the chart show for this stock?',
+        'Estimate the next close for this stock',
+        'How did it compare with SPY?',
+        'What announcements were published during this move?',
+      ],
+      ...mode,
+    };
+    if (kind === 'advice') {
+      packet.answer =
+        'Market Desk does not give personal buy or sell advice. Ask about a chart move, a company comparison, a labelled estimate, or DEMO/LIVE news context instead.';
+      packet.evidence = { gaps: ['Personal trade recommendations are outside this assistant.'], qualification: ASK48_ESTIMATE };
+      return packet;
+    }
+    if (kind === 'best') {
+      const built = buildCompare52(compareSymbols || symbol, ctx.start || '', ctx.end || '');
+      if (built.status !== 'ok') {
+        packet.answer = built.notice || 'Comparison could not be calculated from the DEMO bundle.';
+        packet.evidence = { sampleSize: 0, gaps: [packet.answer], qualification: mode.honesty };
+        return packet;
+      }
+      const ranked = [...built.rows].sort((a, b) => b.indexEnd - a.indexEnd);
+      const leader = ranked[0];
+      packet.answer =
+        leader.symbol +
+        ' finished highest at ' +
+        leader.indexEnd.toFixed(2) +
+        ' from ' +
+        built.start +
+        ' to ' +
+        built.end +
+        ', a saved-close change of ' +
+        leader.returnPct.toFixed(2) +
+        '%. Every company uses the same ' +
+        built.dates.length +
+        ' completed sessions, starting at 100. ' +
+        mode.honesty;
+      packet.context.start = built.start;
+      packet.context.end = built.end;
+      packet.context.symbol = leader.symbol;
+      packet.evidence = {
+        sampleSize: built.dates.length,
+        start: built.start,
+        end: built.end,
+        startPrice: 100,
+        endPrice: leader.indexEnd,
+        symbols: built.symbols,
+        qualification: built.notice,
+        source: 'Portfolio demo bundle · labelled synthetic closes',
+        figures: ranked.slice(0, 4).map((row) => ({
+          label: row.symbol,
+          value: Number(row.returnPct.toFixed(2)),
+          unit: 'percent',
+        })),
+      };
+      return packet;
+    }
+    if (kind === 'estimate' || kind === 'forecast') {
+      const forecast = snapshot?.forecasts?.[symbol] || snapshot?.forecasts?.TTWO;
+      const status = forecast?.status || 'withheld';
+      if (kind === 'estimate' && status === 'learned') {
+        const horizons = (forecast.horizons || forecast.rows || []).filter((row) => row.status === 'learned' || row.kind === 'evaluated');
+        const bits = horizons.slice(0, 3).map((row) => {
+          const horizon = row.horizon || row.day;
+          const change = row.returnPct;
+          if (Number.isFinite(change)) {
+            return `After ${horizon} sessions the labelled estimate is ${change >= 0 ? '+' : ''}${Number(change).toFixed(2)}%.`;
+          }
+          return `A ${horizon}-session labelled estimate is drawn when later tests keep it ahead of an unchanged price.`;
+        });
+        packet.answer = `${symbol}: Forecast Lab kept a learned path. ${bits.join(' ')} ${ASK48_ESTIMATE} ${mode.honesty}`;
+        packet.evidence = {
+          kind: 'model output',
+          sampleSize: forecast.observations || 0,
+          status,
+          qualification: ASK48_ESTIMATE,
+          source: 'Bundled Forecast Lab packet · DEMO or LIVE chrome above',
+          figures: [{ label: 'Status', value: status, unit: '' }],
+        };
+        return packet;
+      }
+      packet.answer =
+        `${symbol}: no next-close estimate is shown (${status}). ` +
+        (forecast?.notice || 'An unchanged price stays the working method when the learned path is withheld.') +
+        ` ${ASK48_ESTIMATE} ${mode.honesty}`;
+      packet.evidence = {
+        kind: 'model output',
+        sampleSize: forecast?.observations || 0,
+        status,
+        gaps: [forecast?.notice || 'Learned path withheld.'],
+        qualification: ASK48_ESTIMATE,
+        source: 'Bundled Forecast Lab packet',
+      };
+      return packet;
+    }
+    if (kind === 'announcements') {
+      const items = newsItems(symbol).slice(0, 6);
+      packet.answer = items.length
+        ? `${items.length} labelled headline${items.length === 1 ? '' : 's'} are available for ${symbol}. Headlines are contextual evidence only — they do not prove why a price moved. ${mode.honesty}`
+        : `No bundled headlines are saved for ${symbol}. ${mode.honesty}`;
+      packet.evidence = {
+        sampleSize: items.length,
+        items: items.map((item) => ({
+          title: item.headline || item.title,
+          source: item.url || item.source,
+          kindLabel: mode.label,
+          timeLabel: item.datetime ? new Date(item.datetime * 1000).toISOString().slice(0, 10) : '',
+        })),
+        qualification: 'A headline is not a cause.',
+        source: mode.label,
+      };
+      return packet;
+    }
+    if (kind === 'move' || kind === 'compare') {
+      const review = ask48Move(symbol, ctx.start, ctx.end);
+      if (review.status !== 'ready') {
+        packet.answer = review.reason;
+        packet.evidence = { gaps: [review.reason], sampleSize: 0 };
+        return packet;
+      }
+      let answer = `${review.symbol} moved ${review.returnPct.toFixed(2)}% from ${review.startPrice} on ${review.start} to ${review.endPrice} on ${review.end}.`;
+      if (kind === 'compare') {
+        const spy = ask48Move('SPY', review.start, review.end);
+        if (spy.status === 'ready') {
+          const diff = review.returnPct - spy.returnPct;
+          answer += ` SPY moved ${spy.returnPct.toFixed(2)}% over the same dates. The difference is ${diff.toFixed(2)} percentage points.`;
+        } else {
+          answer += ' SPY comparison is unavailable in this DEMO bundle window.';
+        }
+      }
+      answer += ` This is the change between two saved closes. It does not show why the price moved. ${mode.honesty}`;
+      packet.context.start = review.start;
+      packet.context.end = review.end;
+      packet.evidence = {
+        startPrice: review.startPrice,
+        endPrice: review.endPrice,
+        start: review.start,
+        end: review.end,
+        returnPct: review.returnPct,
+        sampleSize: 2,
+        qualification: 'Saved-close change only · not a causal explanation.',
+        source: 'Portfolio demo bundle · labelled synthetic closes',
+        figures: [
+          { label: 'Start', value: review.startPrice, unit: 'close' },
+          { label: 'End', value: review.endPrice, unit: 'close' },
+          { label: 'Change', value: Number(review.returnPct.toFixed(2)), unit: 'percent' },
+        ],
+      };
+      packet.answer = answer;
+      return packet;
+    }
+    packet.answer =
+      'This question needs information Market Desk does not calculate here. Try comparing two companies (for example Apple and Nvidia), asking what the chart shows, requesting a labelled next-close estimate, or reading DEMO/LIVE news context.';
+    packet.evidence = { gaps: ['No price, event or forecast calculation was run for this wording.'] };
+    return packet;
+  }
+
   function demoCalendarEvents() {
     const bundled =
       snapshot?.calendar?.events ||
@@ -1176,6 +1457,29 @@
     }
     if (p === '/api/v3/chart-compare') {
       return buildChartCompare(qs.get('symbols') || 'AAPL,MSFT,NVDA');
+    }
+    if (p === '/api/v3/ask48') {
+      if (qs.get('saved') === '1') {
+        return { saved: [], notice: 'Saved assistant answers stay in this browser on the public host.', demoMode: true };
+      }
+      return answerAsk48(qs.get('question') || body?.question || '', {
+        symbol: qs.get('symbol') || body?.symbol || '',
+        range: qs.get('range') || body?.range || '',
+        start: qs.get('start') || body?.start || '',
+        end: qs.get('end') || body?.end || '',
+        kind: qs.get('kind') || body?.kind || '',
+        compareSymbols: qs.get('compareSymbols') || body?.compareSymbols || '',
+        scenarioId: qs.get('scenarioId') || '',
+        scanId: qs.get('scanId') || '',
+        product: qs.get('product') || '',
+        stressId: qs.get('stressId') || '',
+        packId: qs.get('packId') || '',
+        investigationId: qs.get('investigationId') || '',
+        journalStatus: qs.get('journalStatus') || '',
+        expectation: qs.get('expectation') || '',
+        capturedAt: qs.get('capturedAt') || '',
+        originalPrice: qs.get('originalPrice') || '',
+      });
     }
     if (p === '/api/v3/compare52') {
       if (qs.get('part') === 'list') {

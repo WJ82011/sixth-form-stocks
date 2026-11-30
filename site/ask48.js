@@ -65,12 +65,12 @@ function describe(ctx){
  return bits.join(' · ')||'no record attached';
 }
 const SUGGEST={
- chart:['What happened during this move?','How reliable is this forecast?','What announcements were published during this move?'],
- heatmap:['How much did the stock move in the dates shown?'],
- comparison:['Which company performed best over these dates?','How did it compare with SPY?'],
+ chart:['What does the chart show for this stock?','Compare Apple to Nvidia','Estimate the next close for this stock','What announcements were published during this move?'],
+ heatmap:['How much did the stock move in the dates shown?','Compare Apple to Nvidia'],
+ comparison:['Which company performed best over these dates?','Compare Apple to Nvidia','How did it compare with SPY?'],
  events:['What announcements were published during this move?'],
  financials:['What changed in these results?','How does this compare with last year?'],
- forecast:['Has this forecast model beaten its baseline?'],
+ forecast:['Estimate the next close for this stock','Has this forecast model beaten its baseline?','How was this forecast chosen?'],
  alerts:['What announcements were published during this move?'],
  scan:['Why did this company match my scan?'],
  portfolio:['Which holding contributed most to this portfolio change?'],
@@ -80,6 +80,12 @@ const SUGGEST={
  report:['What changed since I saved this investigation?'],
  crypto:['How has this crypto model performed?']
 };
+function honestyLabel(data){
+ if(data?.label)return data.label;
+ if(window.MarketDeskHost?.quoteSource==='live'||document.documentElement.dataset.quoteSource==='live')return 'LIVE QUOTES (CACHED)';
+ if(document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode)return 'DEMO DATA';
+ return 'SAVED RECORDS';
+}
 function chip(label,field){
  const button=document.createElement('button');button.type='button';button.textContent=label+' ×';button.setAttribute('aria-label','Remove '+label);
  button.onclick=()=>{current[field]='';if(field==='start')current.end='';show();noteDifference();};
@@ -223,7 +229,10 @@ function render(data){
  }
  detail.append(actions);
  if(scroller)scroller.scrollTop=kept;
- $('intel64-status').textContent=data.supported?'Answered from saved records on this Mac.':'This question is outside the calculations saved on this Mac.';
+ const label=honestyLabel(data);
+ $('intel64-status').textContent=data.supported
+  ?('Answered from saved records · '+label+(data.honesty?' · Estimates are labelled, not promises.':''))
+  :('Outside saved calculations · '+label);
  if($('intel64-progress'))$('intel64-progress').hidden=true;
 }
 async function ask(question){
@@ -268,7 +277,7 @@ async function loadSaved(){
 function setup(){
  if($('intel64')||typeof window.changeView!=='function')return;
  const panel=document.createElement('aside');panel.id='intel64';panel.hidden=true;panel.setAttribute('aria-label','Intelligence');
- panel.innerHTML='<button type="button" id="intel64-resize" aria-label="Resize Intelligence" role="separator" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="520" aria-valuenow="360" tabindex="0"></button><header><h2>Intelligence</h2><button type="button" id="intel64-close">Close</button></header><p id="intel64-screen"></p><div id="intel64-chips"></div><form><label for="intel64-question">Question<textarea id="intel64-question" rows="2" maxlength="400"></textarea></label><div id="intel64-actions"><button type="submit">Answer</button><button type="button" id="intel64-retry">Retry</button><button type="button" id="intel64-cancel">Cancel</button><button type="button" data-journal="answer">Save to research</button></div></form><div id="intel64-attach"><input id="intel64-record" maxlength="16" placeholder="Attach a company" aria-label="Attach a company"><button type="button" id="intel64-attach-btn">Attach</button><button type="button" id="intel64-use-page">Use this page</button></div><div id="intel64-suggestions"></div><p id="intel64-progress" hidden>Reading saved records.</p><p id="intel64-status" role="status"></p><div id="intel64-scroll"><p id="intel64-kind"></p><p id="intel64-answer"></p><div id="intel64-figures"></div><details id="intel64-evidence" hidden></details><div id="intel64-saved"></div></div>';
+ panel.innerHTML='<button type="button" id="intel64-resize" aria-label="Resize Intelligence" role="separator" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="520" aria-valuenow="360" tabindex="0"></button><header><h2>Personal assistant</h2><button type="button" id="intel64-close">Close</button></header><p id="intel64-screen"></p><div id="intel64-chips"></div><form><label for="intel64-question">Free-form question<textarea id="intel64-question" rows="3" maxlength="800" placeholder="Compare Apple to Nvidia · Analyse this chart · Estimate the next close"></textarea></label><div id="intel64-actions"><button type="submit">Ask</button><button type="button" id="intel64-retry">Retry</button><button type="button" id="intel64-cancel">Cancel</button><button type="button" data-journal="answer">Save to research</button></div></form><div id="intel64-attach"><input id="intel64-record" maxlength="16" placeholder="Attach a company" aria-label="Attach a company"><button type="button" id="intel64-attach-btn">Attach</button><button type="button" id="intel64-use-page">Use this page</button></div><div id="intel64-suggestions"></div><p id="intel64-progress" hidden>Reading saved records.</p><p id="intel64-status" role="status"></p><div id="intel64-scroll"><p id="intel64-kind"></p><p id="intel64-answer"></p><div id="intel64-figures"></div><details id="intel64-evidence" hidden></details><div id="intel64-saved"></div></div>';
  document.body.append(panel);
  const back=document.createElement('button');back.id='intel64-return';back.hidden=true;back.type='button';back.textContent='Back to investigation';document.body.append(back);
  panel.querySelector('form').onsubmit=event=>{event.preventDefault();ask($('intel64-question').value);};
@@ -323,7 +332,8 @@ function setup(){
   button.addEventListener('click',()=>openFrom({area}));
  });
 }
-document.addEventListener('DOMContentLoaded',setup);
-return {openFrom,sync,ask,latest:()=>latest};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);
+else setup();
+return {openFrom,sync,ask,latest:()=>latest,setup};
 })();
 window.Ask48=Ask48;

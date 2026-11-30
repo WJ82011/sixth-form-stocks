@@ -55,8 +55,12 @@
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
-      scripts: ['/intelligence.js', '/ai-research.js', '/ask48.js?v=6.8.0'],
-      styles: ['/intelligence.css?v=6.7.0', '/ai-research.css'],
+      scripts: ['/intelligence.js?v=6.9.1', '/ai-research.js', '/ask48.js?v=6.9.1'],
+      styles: ['/intelligence.css?v=6.9.1', '/ai-research.css'],
+      after: () => {
+        if (typeof MDI !== 'undefined' && typeof MDI.setup === 'function') MDI.setup();
+        if (window.Ask48 && typeof Ask48.setup === 'function') Ask48.setup();
+      },
     },
     alerts: {
       scripts: ['/alerts.js?v=4.8.0'],
