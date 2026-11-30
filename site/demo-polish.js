@@ -140,8 +140,19 @@
         continue;
       }
       if (selector === '#overview-chart-source') {
-        // Intraday chart history may still be bundled; the latest mark is live when upgraded.
-        const next = live ? 'LIVE FINNHUB QUOTES (CACHED)' : 'BUNDLED DEMO OBSERVATIONS';
+        // Honour the series loadChart already named. Live quotes upgrade the mark, not a fake path.
+        const series =
+          (typeof E !== 'undefined' && E.chartSource) || el.textContent || '';
+        const daily = /DAILY CLOSES|BUNDLED DEMO DAILY/i.test(series);
+        const bundled =
+          daily ||
+          /BUNDLED DEMO OBSERVATIONS|demo_tape|demo_daily|demo_fixture/i.test(series) ||
+          (typeof E !== 'undefined' && ['1H', '1D'].includes(E.range));
+        let next;
+        if (daily) next = live ? 'LIVE QUOTE · BUNDLED DEMO DAILY CLOSES' : 'BUNDLED DEMO DAILY CLOSES';
+        else if (bundled)
+          next = live ? 'LIVE QUOTE · BUNDLED DEMO OBSERVATIONS' : 'BUNDLED DEMO OBSERVATIONS';
+        else next = live ? 'LIVE FINNHUB QUOTES (CACHED)' : 'BUNDLED DEMO OBSERVATIONS';
         if (el.textContent !== next) el.textContent = next;
         continue;
       }

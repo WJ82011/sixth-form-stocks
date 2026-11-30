@@ -496,7 +496,10 @@ async function autoQuoteCycle(){
  E.refreshStep=(start+Math.min(QUOTE_BATCH_SIZE,visible.length))%Math.max(visible.length,1);await loadQuotes(batch);
 }
 
-async function setupTokenStatus(){try{if(E.demoMode){const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);$('diag-budget').textContent='0 / 48';syncConnectionUI();await autoQuoteCycle();loadNews();loadChart();return}if(location.port&&location.port!=='8765')alertBanner('Market Desk is on a different local port ('+location.port+'). If earlier notes appear missing, close older Market Desk Terminal windows and relaunch on port 8765 before importing/migrating.');const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);if(E.massiveConfigured&&E.forecastEnabled&&['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}$('diag-budget').textContent=status.api_used_last_60s+' / '+status.api_budget;E.backgroundCollector=Boolean(status.backgroundCollector);syncConnectionUI();if(E.configured){connectWS();await autoQuoteCycle();loadNews();loadChart();}else if(E.massiveConfigured){loadChart();toast('Massive history is ready; Finnhub live quotes are not connected.');}else{alertBanner('Welcome to Market Desk Reborn. Use All tools → Settings to connect market prices. Local research, SEC accounts and practice tools can be used separately.')}}catch(e){alertBanner('Local server error: '+e.message)}}
+async function setupTokenStatus(){try{if(E.demoMode){const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);$('diag-budget').textContent='0 / 48';
+    // Public host has no Mac intraday collector — land on bundled daily closes so Overview charts are real.
+    if(['1H','1D'].includes(E.range)){E.range='1M';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1M'));}
+    syncConnectionUI();await autoQuoteCycle();loadNews();loadChart();return}if(location.port&&location.port!=='8765')alertBanner('Market Desk is on a different local port ('+location.port+'). If earlier notes appear missing, close older Market Desk Terminal windows and relaunch on port 8765 before importing/migrating.');const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);if(E.massiveConfigured&&E.forecastEnabled&&['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}$('diag-budget').textContent=status.api_used_last_60s+' / '+status.api_budget;E.backgroundCollector=Boolean(status.backgroundCollector);syncConnectionUI();if(E.configured){connectWS();await autoQuoteCycle();loadNews();loadChart();}else if(E.massiveConfigured){loadChart();toast('Massive history is ready; Finnhub live quotes are not connected.');}else{alertBanner('Welcome to Market Desk Reborn. Use All tools → Settings to connect market prices. Local research, SEC accounts and practice tools can be used separately.')}}catch(e){alertBanner('Local server error: '+e.message)}}
 let tradeDisplayTimer=null, tradeChartTimer=null;
 function appendRecordedTrade(){
   if(!['1H','1D'].includes(E.range))return;
@@ -907,10 +910,8 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
       if(past.length){end=past.at(-1).t;cutoff=end-timeWindow(range);actual=past.filter(valid);local=past;savedSession=true;E.chartDomain={from:cutoff,to:end,range};}
     }catch(error){console.warn('Saved session unavailable:',error.message)}
   }
-  let source=E.demoMode
-    ?(window.MarketDeskHost?.quoteSource==='live'?'LIVE FINNHUB QUOTES (CACHED)':'BUNDLED DEMO OBSERVATIONS')
-    :'LOCALLY RECORDED FINNHUB OBSERVATIONS';
   const haveDaily=!['1H','1D'].includes(range)&&historical?.status==='ok'&&historical.points?.length;
+  let source=E.demoMode?'BUNDLED DEMO OBSERVATIONS':'LOCALLY RECORDED FINNHUB OBSERVATIONS';
   if(haveDaily){
     // Never splice locally recorded minute-level observations into historical DAILY
     // candles. When the computer sleeps, the local record has gaps; blending the
@@ -931,6 +932,13 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     if(lastTrade&&lastTrade.t>=cutoff)actual.push({t:lastTrade.t,p:lastTrade.p,source:'finnhub_websocket'});
     const quote=E.quotes.get(sym)?.quote;
     if(quote&&quote.t*1000>=cutoff)actual.push({t:quote.t*1000,p:quote.c,source:'finnhub_quote'});
+    if(E.demoMode){
+      const demoSeries=actual.some(pt=>['demo_fixture','demo_tape','demo_daily'].includes(pt.source));
+      // Live quote mark ≠ live intraday path. Keep series honesty on the public host.
+      source=demoSeries||!actual.some(pt=>pt.source==='finnhub_websocket'||pt.source==='finnhub_quote')
+        ?'BUNDLED DEMO OBSERVATIONS'
+        :(window.MarketDeskHost?.quoteSource==='live'?'LIVE FINNHUB QUOTES (CACHED)':'BUNDLED DEMO OBSERVATIONS');
+    }
   }
   actual=actual.filter(valid).sort((a,b)=>a.t-b.t);
   const unique=[];

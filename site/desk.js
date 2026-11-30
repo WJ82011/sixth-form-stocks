@@ -236,9 +236,18 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   }
  }
  function renderHeadlines(target,scope,label){
-  const source=data?.news?.[scope],items=scope==='general'?DeskMath.headlines(source?.items||[]):DeskMath.companyHeadlines(source?.items||[],scope,safeName(scope)),node=$(target);
-  node.innerHTML=items.length?items.map(item=>`<article class="desk-headline"><p>${esc(item.source)} <span>· published ${esc(time(item.datetime*1000))}</span></p><h3><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.headline)} <span aria-hidden="true">↗</span></a></h3><small>Publisher’s report · read the original article for context.</small></article>`).join(''):`<div class="desk-empty"><h3>${scope==='general'?'No recent linked headlines saved.':'No recent company-title matches saved.'}</h3><p>${scope==='general'?'Refresh the briefing':'Choose Update this company & news'} to request headlines. Provider access and availability can vary.</p></div>`;
-  $(label).textContent=source?.fetchedAt?'Finnhub headline list retrieved '+time(source.fetchedAt)+'. '+(scope==='general'?'Showing linked reports published within the past seven days.':'Showing company-name or ticker title matches from the past seven days; relevant reports may be missed.'):'No saved headline retrieval date. Nothing has been inferred from the chart.';
+  const source=data?.news?.[scope];
+  // Symbol-scoped /api/news feeds are already filtered by ticker — skip title matching.
+  const items=scope==='general'||source?.symbolScoped
+    ?DeskMath.headlines(source?.items||[])
+    :DeskMath.companyHeadlines(source?.items||[],scope,safeName(scope));
+  const node=$(target);
+  const modeLabel=source?.live||source?.mode==='live'?'LIVE':(source?.mode==='snapshot'||(source?.items||[]).some(x=>x?.demo||/DEMO/i.test(String(x?.label||x?.source||'')))?'DEMO DATA':'');
+  node.innerHTML=items.length?items.map(item=>{
+    const badge=item.live&&!item.demo?'LIVE':(item.demo||/DEMO/i.test(String(item.label||item.source||''))?'DEMO DATA':'');
+    return `<article class="desk-headline"><p>${esc(item.source)}${badge?` <span class="news-mode-badge ${badge==='LIVE'?'is-live':'is-demo'}">${badge}</span>`:''} <span>· published ${esc(time(item.datetime*1000))}</span></p><h3><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.headline)} <span aria-hidden="true">↗</span></a></h3><small>Publisher’s report · read the original article for context.</small></article>`;
+  }).join(''):`<div class="desk-empty"><h3>${scope==='general'?'No recent linked headlines saved.':'No recent company headlines saved.'}</h3><p>${scope==='general'?'Refresh the briefing':'Choose Update this company & news'} to request headlines. Provider access and availability can vary.</p></div>`;
+  $(label).textContent=source?.fetchedAt?(modeLabel?modeLabel+' · ':'')+'Headline list retrieved '+time(source.fetchedAt)+'. '+(scope==='general'||source?.symbolScoped?'Showing recent linked reports for this desk.':'Showing company-name or ticker title matches from the past seven days; relevant reports may be missed.'):'No saved headline retrieval date. Nothing has been inferred from the chart.';
  }
  function renderCompany(all){
   const sym=E.selected,row=all.find(x=>x.symbol===sym)||data?.rows?.find(x=>x.symbol===sym)||DIRECTORY_BY_SYMBOL[sym],profile=data?.profiles?.[sym],p=profile?.data||{},name=row?.name||safeName(sym)||'Choose a company';
@@ -265,7 +274,14 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  async function reload(force=false){
   if(!ready)return;if(request&&!force)return request;
   const symbols=browseSymbols().join(','),id=++sequence;lastLoad=Date.now();
-  let task;task=(async()=>{try{if(typeof api!=='function'){if(id===sequence)$('desk-status').textContent='Waiting for Market Desk API…';return}const r=await api('/api/desk?symbols='+encodeURIComponent(symbols));if(id!==sequence||symbols!==browseSymbols().join(','))return;data=r;
+  let task;task=(async()=>{try{if(typeof api!=='function'){if(id===sequence)$('desk-status').textContent='Waiting for Market Desk API…';return}const r=await api('/api/desk?symbols='+encodeURIComponent(symbols));if(id!==sequence||symbols!==browseSymbols().join(','))return;
+    const priorNews=data?.news||{};
+    data=r;
+    // Keep LIVE news already adopted from /api/news; fill gaps from the desk snapshot pack.
+    data.news={...(r.news||{})};
+    for(const [key,value] of Object.entries(priorNews)){
+     if(value?.live||(value?.items||[]).some(item=>item&&item.live&&!item.demo))data.news[key]=value;
+    }
     for(const row of r.rows||[]){if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||!Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;const t=row.quoteTime/1000;if(!Number.isInteger(t)||(E.quotes.get(row.symbol)?.quote?.t||0)>=t)continue;E.quotes.set(row.symbol,{symbol:row.symbol,quote:{c:row.price,pc:row.previousClose,t},cached:true,source:'Finnhub saved quote snapshot',receivedAt:row.quoteFetchedAt});}
     lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Saved data checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
  }
@@ -286,12 +302,70 @@ if(typeof window!=='undefined')window.Desk=(()=>{
    if((E.quotes.get(sym)?.quote?.t||0)>q.t)continue;E.quotes.set(sym,{...item,receivedAt:Date.now()});E.quoteFailures.delete(sym);E.quoteChecks.set(sym,{busy:false,checkedAt:Date.now(),cached:Boolean(item.cached)});E.lastGoodQuoteAt=Date.now();
   }
  }
+ function adoptNews(packet){
+  if(!packet||typeof packet!=='object')return;
+  if(!data)data={};
+  data.news={...(data.news||{})};
+  for(const [key,value] of Object.entries(packet)){
+   if(!value||typeof value!=='object')continue;
+   data.news[key]={
+    items:Array.isArray(value.items)?value.items:(Array.isArray(value)?value:[]),
+    fetchedAt:value.fetchedAt||Date.now(),
+    symbolScoped:Boolean(value.symbolScoped||(key!=='general')),
+    live:Boolean(value.live||value.mode==='live'),
+    mode:value.mode||(value.live?'live':'snapshot'),
+   };
+  }
+  lastRenderKey='';
+ }
+ async function fetchPublicNews(modeName,chosen){
+  const news={};
+  const stamp=Date.now();
+  if(modeName==='company'){
+   const sym=chosen[0];
+   const result=await api('/api/news?symbol='+encodeURIComponent(sym));
+   news[sym]={items:result.items||[],fetchedAt:stamp,symbolScoped:true,live:Boolean(result.live),mode:result.live?'live':(result.mode||'snapshot')};
+   return news;
+  }
+  const general=await api('/api/news');
+  news.general={items:general.items||[],fetchedAt:stamp,live:Boolean(general.live),mode:general.live?'live':(general.mode||'snapshot')};
+  if(E.selected){
+   try{
+    const company=await api('/api/news?symbol='+encodeURIComponent(E.selected));
+    news[E.selected]={items:company.items||[],fetchedAt:stamp,symbolScoped:true,live:Boolean(company.live),mode:company.live?'live':(company.mode||'snapshot')};
+   }catch(_){/* keep general headlines even if company news fails */}
+  }
+  return news;
+ }
  async function refresh(modeName){
   if(busy)return;if(!E.configured){$('desk-status').textContent='Add your Finnhub connection in Settings to request prices and news. Saved history can still be viewed.';return}
   const all=rows(),chosen=modeName==='company'?[E.selected]:all.slice().sort((a,b)=>Math.max(a.quoteFetchedAt||0,refreshAttempts.get(a.symbol)||0)-Math.max(b.quoteFetchedAt||0,refreshAttempts.get(b.symbol)||0)).slice(0,8).map(r=>r.symbol);
-  if(!chosen.length){$('desk-status').textContent='Add a company to your watchlist first.';return}
+  if(!chosen.length||(modeName==='company'&&!E.selected)){$('desk-status').textContent='Add a company to your watchlist first.';return}
   busy=true;$('desk-refresh-brief').disabled=true;$('desk-refresh-company').disabled=true;chosen.forEach(sym=>refreshAttempts.set(sym,Date.now()));$('desk-status').textContent='Requesting '+chosen.join(', ')+(modeName==='company'?' details and company news…':' prices and market headlines…');
-  try{const result=await post('/api/desk/refresh',{mode:modeName,symbols:chosen});adoptQuotes(result.quotes);await reload(true);$('desk-status').textContent=result.warnings?.length?'Some data could not be updated: '+[...new Set(result.warnings)].slice(0,2).join(' · '):'Requested '+chosen.length+' stock'+(chosen.length===1?'':'s')+'. Check source dates; cached or older data may be returned.';renderAll();if(modeName==='company'&&E.selected===chosen[0])loadChart(false);}catch(error){$('desk-status').textContent='Update unavailable: '+error.message;}finally{busy=false;$('desk-refresh-brief').disabled=false;$('desk-refresh-company').disabled=!E.selected;}
+  try{
+   const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
+   let warnings=[];
+   if(publicHost){
+    // Prefer serverless /api/quotes + /api/news on the public host (LIVE when keys exist).
+    try{
+     const quoteRes=await api('/api/quotes?symbols='+encodeURIComponent(chosen.join(',')));
+     adoptQuotes(quoteRes.items);
+    }catch(error){warnings.push('Quotes: '+error.message)}
+    try{adoptNews(await fetchPublicNews(modeName,chosen))}catch(error){warnings.push('News: '+error.message)}
+    try{
+     const fallback=await post('/api/desk/refresh',{mode:modeName,symbols:chosen});
+     if(!data?.news||!Object.keys(data.news).length)adoptNews(fallback.news);
+     if(!(E.quotes&&E.quotes.size))adoptQuotes(fallback.quotes);
+     if(fallback.warnings?.length)warnings=warnings.concat(fallback.warnings);
+    }catch(_){/* snapshot desk refresh is best-effort beside live proxies */}
+   }else{
+    const result=await post('/api/desk/refresh',{mode:modeName,symbols:chosen});
+    adoptQuotes(result.quotes);adoptNews(result.news);warnings=result.warnings||[];
+   }
+   await reload(true);
+   $('desk-status').textContent=warnings.length?'Some data could not be updated: '+[...new Set(warnings)].slice(0,2).join(' · '):'Requested '+chosen.length+' stock'+(chosen.length===1?'':'s')+'. Check source dates; cached or older data may be returned.';
+   renderAll();if(modeName==='company'&&E.selected===chosen[0])loadChart(false);
+  }catch(error){$('desk-status').textContent='Update unavailable: '+error.message;}finally{busy=false;$('desk-refresh-brief').disabled=false;$('desk-refresh-company').disabled=!E.selected;}
  }
  async function downloadImport(){
   const sym=E.selected;try{const result=await api('/api/imported-history?symbol='+encodeURIComponent(sym));if(result.status!=='ok')throw Error('No imported prices saved for '+sym);

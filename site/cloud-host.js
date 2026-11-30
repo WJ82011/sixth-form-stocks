@@ -565,26 +565,51 @@
   }
 
   function historyPoints(sym, sinceMs) {
-    const base = quote(sym).c;
-    const span = Math.max(3600000, start - sinceMs);
-    const step = Math.max(180000, Math.floor(span / 72));
+    // Honest series only: remapped tape samples and/or bundled daily closes.
+    // Never invent a sine-wave path that could be mistaken for live ticks.
     const points = [];
-    for (let t = sinceMs; t <= start; t += step) {
-      const progress = (t - sinceMs) / span;
-      const jitter = Math.sin(progress * 12) * base * 0.0015;
-      points.push({
-        t,
-        p: +(base * (0.996 + progress * 0.006) + jitter).toFixed(4),
-        source: 'demo_fixture',
-      });
+    const floor = Number.isFinite(sinceMs) ? sinceMs : start - 86400000;
+    const tape = tapePacket(sym, false, floor);
+    for (const event of tape.events || []) {
+      if (!Number.isFinite(event.t) || !Number.isFinite(event.p) || event.p <= 0) continue;
+      if (event.t < floor || event.t > start + 60000) continue;
+      points.push({ t: event.t, p: +event.p, source: 'demo_tape' });
     }
-    if (points.length < 2) {
-      points.push(
-        { t: start - 2 * 3600000, p: base * 0.998, source: 'demo_fixture' },
-        { t: start - 60000, p: base, source: 'demo_fixture' }
-      );
+    const bars = snapshot?.dailyBars?.[sym];
+    if (bars?.t?.length && bars?.c?.length) {
+      for (let i = 0; i < bars.t.length; i++) {
+        const raw = bars.t[i];
+        const t = raw < 1e12 ? raw * 1000 : raw;
+        const p = bars.c[i];
+        if (!Number.isFinite(t) || !Number.isFinite(p) || p <= 0) continue;
+        if (t < floor || t > start + 60000) continue;
+        points.push({ t, p: +p, source: 'demo_daily' });
+      }
     }
-    return points;
+    points.sort((a, b) => a.t - b.t);
+    const unique = [];
+    for (const pt of points) {
+      if (unique.length && unique[unique.length - 1].t === pt.t) {
+        if (pt.source === 'demo_daily') unique[unique.length - 1] = pt;
+      } else unique.push(pt);
+    }
+    if (unique.length >= 2) return unique;
+    const q = quote(sym);
+    return [
+      { t: Math.max(floor, start - 86400000), p: q.pc, source: 'demo_fixture' },
+      { t: start - 60000, p: q.c, source: 'demo_fixture' },
+    ];
+  }
+
+  function deskNewsPacket(syms) {
+    const news = {
+      general: { items: newsItems(null), fetchedAt: start, mode: 'snapshot' },
+    };
+    for (const sym of syms || []) {
+      if (!sym || sym === 'general') continue;
+      news[sym] = { items: newsItems(sym), fetchedAt: start, symbolScoped: true, mode: 'snapshot' };
+    }
+    return news;
   }
 
   function tapePacket(sym, review, sinceMs) {
@@ -788,7 +813,18 @@
       const sym = qs.get('symbol') || 'AAPL';
       const since = Number(qs.get('since') || 0);
       const sinceMs = since > 0 ? since * (since < 1e12 ? 1000 : 1) : start - 86400000;
-      return { points: historyPoints(sym, sinceMs), demoMode: true };
+      const points = historyPoints(sym, sinceMs);
+      return {
+        points,
+        demoMode: true,
+        notice:
+          'Bundled DEMO DATA history · tape samples and/or daily closes from the portfolio snapshot — not a live tick stream.',
+        source: points.some((pt) => pt.source === 'demo_daily')
+          ? 'Portfolio demo · bundled daily closes'
+          : points.some((pt) => pt.source === 'demo_tape')
+            ? 'Portfolio demo · synthetic tape samples'
+            : 'Portfolio demo · session quote markers only',
+      };
     }
     if (p === '/api/candles' || p === '/api/saved-daily') return dailyResponse(qs.get('symbol') || 'AAPL');
     if (p === '/api/massive-diagnose') {
@@ -906,7 +942,27 @@
         ...screen,
         rows: syms.map((sym) => bySym[sym] || deskRows([sym])[0]),
         movers: deskRows(syms.slice(0, 4)),
+        news: deskNewsPacket(syms),
+        asOf: start,
         demoMode: true,
+      };
+    }
+    if (p === '/api/desk/refresh' && isPost) {
+      const modeName = body?.mode || 'briefing';
+      const syms = (Array.isArray(body?.symbols) ? body.symbols : String(body?.symbols || '').split(','))
+        .map((sym) => String(sym || '').trim().toUpperCase())
+        .filter(Boolean)
+        .slice(0, 8);
+      const chosen = syms.length ? syms : (snapshot?.watchlist || ['AAPL']).slice(0, 8);
+      const newsSyms = modeName === 'company' ? chosen.slice(0, 1) : chosen.slice(0, 4);
+      return {
+        ok: true,
+        quotes: quoteItems(chosen),
+        news: deskNewsPacket(newsSyms),
+        warnings: [],
+        demoMode: true,
+        notice:
+          'Public host desk refresh · snapshot quotes/news unless the client also upgrades via /api/quotes and /api/news.',
       };
     }
     if (p === '/api/v3/heatmap') return heatmapPacket(qs.get('period') || '1D');
@@ -1364,8 +1420,8 @@
       bind('desk-session-label', 'LIVE QUOTES · CACHED');
       const deskLocal = document.querySelector('.desk-local');
       if (deskLocal) deskLocal.textContent = 'Public portfolio · live quotes (cached)';
-      const chartSource = document.getElementById('overview-chart-source');
-      if (chartSource) chartSource.textContent = 'LIVE FINNHUB QUOTES (CACHED)';
+      // Leave #overview-chart-source to loadChart / demo-polish — live quotes must not
+      // relabel a bundled daily/tape series as if the plotted path were a live tick feed.
       if (ribbonRight) {
         const session = document.getElementById('desk-session-label');
         ribbonRight.innerHTML =
