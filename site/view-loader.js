@@ -15,7 +15,7 @@
     '/signal.js',
     '/pro.js',
     '/terminal.js?v=4.3.3',
-    '/desk.js?v=4.0.1',
+    '/desk.js?v=4.0.3',
     '/v3.js?v=4.6.1',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
@@ -30,8 +30,8 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=4.0.0',
-    '/design.css?v=4.0.0',
+    '/desk.css?v=4.0.2',
+    '/design.css?v=4.0.2',
     '/v3.css?v=4.6.0',
   ];
 

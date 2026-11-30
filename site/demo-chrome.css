@@ -344,7 +344,10 @@ html[data-demo-mode='true'] .watch-row:focus-visible,
 html[data-demo-mode='true'] .hero-card:focus-visible,
 html[data-demo-mode='true'] .primary-btn:focus-visible,
 html[data-demo-mode='true'] .ghost-btn:focus-visible,
-html[data-demo-mode='true'] [role='button']:focus-visible {
+html[data-demo-mode='true'] [role='button']:focus-visible,
+html[data-demo-mode='true'] .desk-stock-trigger:focus-visible,
+html[data-demo-mode='true'] .desk-stock-filter:focus-visible {
+
   outline-color: var(--demo-accent, #d5fa6a) !important;
 }
 html[data-demo-mode='true'] .heat-tile:focus-visible,
