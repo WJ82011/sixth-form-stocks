@@ -638,3 +638,424 @@ html[data-demo-mode='true'][data-quote-source='live'] body.look43-on #look43-fee
   }
 }
 
+/* MLS-88 — Admissions visual polish: typography, spacing, chrome consistency
+   on Overview / News / Forecast / Crypto. Keep look43 charcoal+blue language.
+   Do not strip LIVE/DEMO honesty badges or change live wiring. */
+
+html[data-demo-mode='true'] body.look43-on {
+  --look43-bg: #070d18;
+  --look43-surf: #101827;
+  --look43-line: #24344c;
+  --look43-muted: #8ea3bf;
+  --look43-ink: #e7eef8;
+  --look43-blue: #1d4ed8;
+  --look43-blue-soft: #7eb6ff;
+}
+
+/* Shared page chrome across the four admissions destinations. */
+html[data-demo-mode='true'] body.look43-on #view-overview .page-title,
+html[data-demo-mode='true'] body.look43-on #view-news .page-title,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-title {
+  margin-bottom: 22px;
+  gap: 16px;
+  align-items: flex-end;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .page-title h1,
+html[data-demo-mode='true'] body.look43-on #view-news .page-title h1,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title h1,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-title h1 {
+  font: 650 clamp(28px, 3.1vw, 40px) / 1.12 var(--font) !important;
+  letter-spacing: -0.045em !important;
+  color: var(--look43-ink) !important;
+  margin: 8px 0 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .page-title h1 .accent,
+html[data-demo-mode='true'] body.look43-on #view-news .page-title h1 .accent,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title h1 .accent,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-title h1 .accent {
+  color: var(--look43-blue-soft) !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .page-title .eyebrow,
+html[data-demo-mode='true'] body.look43-on #view-news .page-title .eyebrow,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title .eyebrow,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-title .eyebrow,
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-eyebrow {
+  font: 700 9px / 1.45 var(--font) !important;
+  letter-spacing: 0.12em !important;
+  color: var(--look43-muted) !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .page-title p,
+html[data-demo-mode='true'] body.look43-on #view-news .page-title p,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title p,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-title p {
+  margin-top: 8px;
+  max-width: 42rem;
+  font: 450 13px / 1.55 var(--font);
+  color: var(--look43-muted);
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .page-actions .ghost-btn,
+html[data-demo-mode='true'] body.look43-on #view-news .page-actions .ghost-btn,
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-actions .ghost-btn,
+html[data-demo-mode='true'] body.look43-on #view-crypto .page-actions .ghost-btn,
+html[data-demo-mode='true'] body.look43-on #view-forecast .instrument-picker .primary-btn {
+  border-radius: 12px !important;
+  min-height: 40px;
+  padding: 10px 14px;
+  font: 650 11px / 1.3 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .instrument-picker .primary-btn {
+  background: var(--look43-blue) !important;
+  border-color: var(--look43-blue) !important;
+  color: #fff !important;
+  box-shadow: none;
+}
+
+/* Overview — calm desk intro + briefing hierarchy under look43. */
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-intro {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-intro h1 {
+  font: 650 clamp(26px, 2.8vw, 34px) / 1.15 var(--font);
+  letter-spacing: -0.04em;
+  color: var(--look43-ink);
+  margin: 6px 0 8px;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-intro h1 span {
+  color: var(--look43-blue-soft);
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-intro > div > p:not(.desk-eyebrow) {
+  color: var(--look43-muted);
+  font: 450 13px / 1.55 var(--font);
+  max-width: 36rem;
+  margin: 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-date {
+  gap: 6px;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-modes {
+  border-radius: 14px;
+  background: #0c121c;
+  border: 1px solid var(--look43-line);
+  padding: 4px;
+  gap: 4px;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .desk-modes button[aria-pressed='true'] {
+  background: var(--look43-blue);
+  color: #fff;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .look43-chartcard,
+html[data-demo-mode='true'] body.look43-on #view-overview .look43-card {
+  box-shadow: none;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .section-tag {
+  color: var(--look43-muted) !important;
+  letter-spacing: 0.1em !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .surface {
+  background: var(--look43-surf) !important;
+  border: 1px solid var(--look43-line) !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  padding: 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .mini-news .news-mini-item {
+  padding: 12px 0;
+  gap: 6px;
+  border-top-color: var(--look43-line);
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .mini-news .news-mini-item a {
+  font: 600 13px / 1.45 var(--font);
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-overview .demo-first-run-cta {
+  margin-bottom: 18px;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+/* News — look43 card language, quieter meta, consistent grid rhythm. */
+html[data-demo-mode='true'] body.look43-on #view-news .news-grid {
+  gap: 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-news .news-card {
+  background: var(--look43-surf) !important;
+  border: 1px solid var(--look43-line) !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  padding: 18px 18px 16px;
+  min-height: 200px;
+  gap: 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-news .news-card .news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--look43-muted);
+  font: 500 11px / 1.4 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-news .news-card h3 {
+  font: 650 15px / 1.4 var(--font);
+  letter-spacing: -0.02em;
+  color: var(--look43-ink);
+  margin: 0 0 10px;
+}
+html[data-demo-mode='true'] body.look43-on #view-news .news-card p {
+  font: 450 12px / 1.55 var(--font);
+  color: #9eb0c9;
+  margin: 0 0 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-news .news-card a {
+  margin-top: auto;
+  font: 650 11px / 1.3 var(--font);
+  color: var(--look43-blue-soft);
+}
+html[data-demo-mode='true'] body.look43-on #view-news .disclaimer-line {
+  margin-top: 18px;
+  color: var(--look43-muted);
+  font: 450 12px / 1.6 var(--font);
+  max-width: 48rem;
+}
+
+/* Forecast Lab — slate surfaces, blue chrome; keep purple forecast line as methodology. */
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-banner {
+  background: #0c1424;
+  border: 1px solid var(--look43-line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  gap: 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-banner-icon {
+  color: var(--look43-blue-soft);
+  font-size: 28px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-banner strong {
+  font: 650 13px / 1.35 var(--font);
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-banner p {
+  color: var(--look43-muted);
+  font: 450 12px / 1.55 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .instrument-picker {
+  margin-bottom: 18px;
+  gap: 12px;
+  align-items: center;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .instrument-picker label {
+  letter-spacing: 0.1em;
+  color: var(--look43-muted);
+  font: 700 10px / 1.3 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .instrument-picker select {
+  border-radius: 12px !important;
+  border: 1px solid var(--look43-line) !important;
+  background: #0c121c !important;
+  min-height: 42px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-story-grid {
+  gap: 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-path-bridge {
+  border-radius: 18px;
+  border: 1px solid var(--look43-line);
+  background: #0c1424;
+  padding: 16px 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-path-bridge-steps li {
+  border-left-color: var(--look43-blue-soft);
+  background: rgba(7, 13, 24, 0.55);
+  border-radius: 0 10px 10px 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tiles {
+  gap: 12px;
+  margin: 14px 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile {
+  background: #0c1424;
+  border: 1px solid var(--look43-line);
+  border-radius: 18px;
+  padding: 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile small {
+  color: var(--look43-muted);
+  letter-spacing: 0.06em;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile strong {
+  font: 650 24px / 1.2 var(--font);
+  letter-spacing: -0.03em;
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile p {
+  color: #9eb0c9;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-head {
+  color: var(--look43-muted);
+  letter-spacing: 0.08em;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card {
+  background: var(--look43-surf) !important;
+  border: 1px solid var(--look43-line) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  padding: 16px 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card > span {
+  color: var(--look43-blue-soft);
+  letter-spacing: 0.08em;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card strong {
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card p,
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card em {
+  color: var(--look43-muted);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-context {
+  background: var(--look43-surf);
+  border: 1px solid var(--look43-line);
+  border-radius: 22px;
+  padding: 16px 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-context h3 {
+  font: 650 16px / 1.3 var(--font);
+  letter-spacing: -0.02em;
+  color: var(--look43-ink);
+  margin: 4px 0 8px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-honesty {
+  color: var(--look43-muted);
+  font: 450 12px / 1.55 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-item {
+  border-bottom-color: var(--look43-line);
+  padding-bottom: 12px;
+  gap: 8px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-item a {
+  color: var(--look43-ink);
+  font: 650 13px / 1.4 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-news-item a:hover {
+  color: var(--look43-blue-soft);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-pin-heading {
+  color: var(--look43-blue-soft);
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .empty-state {
+  border-radius: 22px;
+  border-color: var(--look43-line);
+  background: rgba(16, 24, 39, 0.55);
+}
+
+/* Crypto — match look43 surfaces, tools, and quote hierarchy. */
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-panel,
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto57-panel {
+  background: var(--look43-surf);
+  border: 1px solid var(--look43-line);
+  border-radius: 22px;
+  box-shadow: none;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-tools {
+  gap: 10px;
+  margin: 0 0 16px;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-tools input,
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-tools select,
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-tools button {
+  border-radius: 12px !important;
+  min-height: 40px;
+  border-color: var(--look43-line) !important;
+  background: #0c121c !important;
+  color: var(--look43-ink) !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-heat {
+  gap: 10px;
+  margin: 0 0 18px;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-heat button {
+  border-radius: 16px;
+  border: 1px solid var(--look43-line);
+  background: #0c121c;
+  padding: 12px 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-heat button[aria-pressed='true'],
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-switches button[aria-pressed='true'] {
+  border-color: var(--look43-blue);
+  background: #132445;
+  box-shadow: inset 0 0 0 1px rgba(29, 78, 216, 0.35);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-switches {
+  gap: 8px;
+  margin: 0 0 16px;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-switches button {
+  border-radius: 12px;
+  border: 1px solid var(--look43-line);
+  background: #0c121c;
+  color: #d5e2f2;
+  padding: 8px 12px;
+  font: 600 12px / 1.3 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-quote {
+  margin-bottom: 16px;
+  gap: 18px;
+  align-items: flex-end;
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-quote h2 {
+  margin: 4px 0 6px;
+  font: 650 clamp(24px, 3.4vw, 34px) / 1.15 var(--font);
+  letter-spacing: -0.04em;
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-quote strong {
+  font: 650 clamp(28px, 4.2vw, 44px) / 1.1 var(--font);
+  letter-spacing: -0.045em;
+  color: var(--look43-ink);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-quote p,
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-details,
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-foot {
+  color: var(--look43-muted);
+  font: 450 12px / 1.55 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-canvas {
+  border-radius: 16px;
+  background: #0c121c;
+  border: 1px solid var(--look43-line);
+}
+html[data-demo-mode='true'] body.look43-on #view-crypto .crypto57-panel h2 {
+  font: 650 18px / 1.3 var(--font);
+  letter-spacing: -0.02em;
+  color: var(--look43-ink);
+}
+
+/* Honesty badges stay readable; only align radius with look43 chrome. */
+html[data-demo-mode='true'] body.look43-on .quote-mode-badge,
+html[data-demo-mode='true'] body.look43-on .news-mode-badge {
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 900px) {
+  html[data-demo-mode='true'] body.look43-on #view-overview .page-title,
+  html[data-demo-mode='true'] body.look43-on #view-news .page-title,
+  html[data-demo-mode='true'] body.look43-on #view-forecast .page-title,
+  html[data-demo-mode='true'] body.look43-on #view-crypto .page-title {
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  html[data-demo-mode='true'] body.look43-on #view-news .news-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-demo-mode='true'] body.look43-on #view-crypto .crypto38-quote {
+    align-items: flex-start;
+  }
+}
+
