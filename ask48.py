@@ -58,8 +58,21 @@ SUPPORTED = (
     'How did these results differ from my saved scenario?',
     'Has this forecast model beaten its baseline?',
     'What changed since I saved this investigation?',
+    'Compare Apple to Nvidia',
+    'What does the chart show for this stock?',
+    'Estimate the next close for this stock',
 )
 SKIP = {'SPY', 'USD', 'SEC', 'ETF', 'IPO', 'EPS', 'GAAP', 'NYSE'}
+ALIASES = {
+    'apple': 'AAPL', 'nvidia': 'NVDA', 'microsoft': 'MSFT', 'google': 'GOOGL', 'alphabet': 'GOOGL',
+    'amazon': 'AMZN', 'meta': 'META', 'facebook': 'META', 'tesla': 'TSLA', 'amd': 'AMD',
+    'take-two': 'TTWO', 'take two': 'TTWO', 'netflix': 'NFLX', 'disney': 'DIS', 'boeing': 'BA',
+    'jpmorgan': 'JPM', 'jp morgan': 'JPM', 'coca-cola': 'KO', 'coca cola': 'KO',
+}
+ESTIMATE_NOTICE = (
+    'This is a labelled model estimate from saved daily closes, not a promise, tip or personal advice. '
+    'Markets can move differently from any past test.'
+)
 
 
 def init(con):
@@ -111,21 +124,30 @@ def _catalog(g):
 
 def _mentioned(question, names):
     text = question.upper()
+    lowered = question.lower()
     found = []
+    for alias, symbol in sorted(ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
+        if symbol in found:
+            continue
+        if re.search(r'\b' + re.escape(alias) + r'\b', lowered):
+            found.append(symbol)
     for symbol in sorted(names, key=len, reverse=True):
-        if symbol in SKIP or len(symbol) < 2:
+        if symbol in SKIP or len(symbol) < 2 or symbol in found:
             continue
         if re.search(r'\b' + re.escape(symbol) + r'\b', text):
             found.append(symbol)
             continue
         name = names[symbol].lower()
-        if len(name) > 4 and name in question.lower():
+        if len(name) > 4 and name in lowered:
             found.append(symbol)
     return found
 
 
-def _kind(question):
+def _kind(question, mentioned=None):
     text = question.lower()
+    peers = [item for item in (mentioned or []) if item != 'SPY']
+    if re.search(r'\b(should i buy|should i sell|buy now|sell now|guaranteed (?:profit|return)|risk[- ]free)\b', text):
+        return 'advice'
     if 'unusual' in text:
         return 'unusual'
     if 'since' in text and 'review' in text:
@@ -144,17 +166,31 @@ def _kind(question):
         return 'scenario'
     if 'grows' in text and 'margin' in text:
         return 'scenario-stress'
-    if 'operating margin' in text:
+    if 'operating margin' in text or ('margin' in text and len(peers) >= 2):
         return 'margins'
+    if len(peers) >= 2 and any(word in text for word in (
+            'compare', 'comparison', 'versus', ' vs ', 'against', 'better', 'best', 'which company', 'outperform')):
+        return 'best'
     if 'which company' in text and ('best' in text or 'perform' in text):
         return 'best'
-    if any(word in text for word in ('forecast', 'accurate', 'accuracy', 'scorecard')):
+    if any(word in text for word in ('accurate', 'accuracy', 'scorecard')) or (
+            'forecast' in text and any(word in text for word in ('beaten', 'baseline', 'chosen', 'reliable'))):
         return 'forecast'
+    if any(word in text for word in (
+            'predict', 'prediction', 'estimate', 'tomorrow', 'next close', 'next day', 'next session',
+            'will it', 'will the', 'going to', 'price target', 'what happens next')) or (
+            'forecast' in text and 'accurate' not in text and 'scorecard' not in text):
+        return 'estimate'
     if any(word in text for word in ('announcement', 'announce', 'published', 'filing', 'headline', 'news')):
         return 'announcements'
-    if 'spy' in text or any(word in text for word in ('compare', 'comparison', 'versus', ' vs ')):
+    if 'spy' in text or 's&p' in text or 'benchmark' in text or (
+            any(word in text for word in ('compare', 'comparison', 'versus', ' vs ')) and 'spy' in text):
         return 'compare'
-    if any(word in text for word in ('move', 'moved', 'change', 'return', 'week', 'month', 'price')):
+    if any(word in text for word in ('compare', 'comparison', 'versus', ' vs ')) and not peers:
+        return 'compare'
+    if any(word in text for word in (
+            'move', 'moved', 'change', 'return', 'week', 'month', 'price', 'chart', 'graph',
+            'analyse', 'analyze', 'analysis', 'trend', 'happened', 'show')):
         return 'move'
     return 'unsupported'
 
@@ -173,13 +209,22 @@ def _freshness(g, symbol):
 def _context(g, question, context, now_ms):
     context = context or {}
     names = _catalog(g)
+    mentioned = _mentioned(question, names)
     symbol = str(context.get('symbol') or 'AAPL').strip().upper()
     symbol = g['valid_symbol'](symbol)
-    tickers = [item for item in _mentioned(question, names) if item != symbol]
+    peers = [item for item in mentioned if item != 'SPY']
     follow = any(phrase in question.lower() for phrase in ('what about', 'how about', 'switch to'))
-    chosen = next((item for item in tickers if item != 'SPY'), None)
-    if chosen:
-        symbol = g['valid_symbol'](chosen)
+    kind = _kind(question, mentioned)
+    compare_symbols = str(context.get('compareSymbols') or '')
+    if kind in ('best', 'margins') and len(peers) >= 2:
+        compare_symbols = ','.join(peers)
+        symbol = g['valid_symbol'](peers[0])
+    elif follow or (kind not in ('best', 'margins', 'estimate', 'advice') and peers):
+        chosen = next((item for item in peers if item != symbol), None)
+        if chosen and (follow or kind in ('move', 'compare', 'announcements', 'forecast', 'unusual', 'unsupported')):
+            symbol = g['valid_symbol'](chosen)
+    elif peers and symbol not in peers and kind in ('estimate', 'move', 'announcements', 'forecast'):
+        symbol = g['valid_symbol'](peers[0])
     start = str(context.get('start') or '')
     end = str(context.get('end') or '')
     label = str(context.get('range') or '')
@@ -190,17 +235,57 @@ def _context(g, question, context, now_ms):
     elif 'this week' in text or 'last week' in text:
         start, end = _week(now_ms)
         label = '1W'
-    kind = _kind(question)
-    if kind == 'unsupported' and context.get('kind') in ('move', 'compare', 'announcements', 'forecast') and (follow or 'month' in text):
+    if kind == 'unsupported' and context.get('kind') in ('move', 'compare', 'announcements', 'forecast', 'estimate') and (follow or 'month' in text):
         kind = context['kind']
     return {
         'symbol': symbol, 'range': label, 'start': start, 'end': end, 'kind': kind,
         'capturedAt': context.get('capturedAt') or '', 'originalPrice': context.get('originalPrice') or '',
         'expectation': context.get('expectation') or '', 'journalStatus': context.get('journalStatus') or '',
-        'compareSymbols': str(context.get('compareSymbols') or ''),
+        'compareSymbols': compare_symbols,
         'scenarioId': str(context.get('scenarioId') or ''),
         'scanId': str(context.get('scanId') or ''),
     }, kind
+
+
+def _estimate_answer(g, symbol, now_ms):
+    packet = forecast61.for_symbol(g, symbol, now_ms, remember_result=False)
+    status = packet.get('status') or 'withheld'
+    notice = packet.get('notice') or ''
+    if status == 'learned':
+        learned = [row for row in (packet.get('horizons') or []) if row.get('status') == 'learned']
+        bits = []
+        for row in learned[:3]:
+            change = row.get('returnPct')
+            if change is None and row.get('price') and packet.get('anchor') and packet['anchor'].get('p'):
+                change = (row['price'] / packet['anchor']['p'] - 1) * 100
+            if change is None:
+                bits.append(f"{row.get('horizon')}-session horizon is drawn as a labelled estimate.")
+            else:
+                bits.append(
+                    f"After {row.get('horizon')} sessions the labelled estimate is {change:+.2f}% "
+                    f"(model miss {row.get('modelErrorPP', 0):.2f} pp vs unchanged {row.get('baselineErrorPP', 0):.2f} pp)."
+                )
+        text = (
+            f'{symbol}: Forecast Lab kept a learned path on later tests. '
+            + ' '.join(bits)
+            + f' {ESTIMATE_NOTICE} {notice}'
+        ).strip()
+        return text, {
+            'kind': 'model output', 'sampleSize': packet.get('observations') or 0,
+            'status': status, 'horizons': packet.get('horizons') or [],
+            'qualification': ESTIMATE_NOTICE, 'source': packet.get('source') or forecast61.SOURCE,
+            'gaps': packet.get('interpolation') or [],
+            'figures': [{'label': 'Observations', 'value': packet.get('observations'), 'unit': 'saved closes'}],
+        }
+    text = (
+        f'{symbol}: no next-close estimate is shown ({status}). '
+        f'{notice} An unchanged price stays the working method when the learned path is withheld. {ESTIMATE_NOTICE}'
+    ).strip()
+    return text, {
+        'kind': 'model output', 'sampleSize': packet.get('observations') or 0,
+        'status': status, 'gaps': [notice] if notice else ['Learned path withheld.'],
+        'qualification': ESTIMATE_NOTICE, 'source': packet.get('source') or forecast61.SOURCE,
+    }
 
 
 def _move_answer(review, kind):
@@ -401,9 +486,28 @@ def answer(g, question, context=None, now_ms=None):
         'supported': kind != 'unsupported', 'freshness': fresh,
         'supportedQuestions': list(SUPPORTED),
     }
+    if kind == 'advice':
+        base.update({
+            'supported': False,
+            'answer': (
+                'Market Desk does not give personal buy or sell advice. '
+                'Ask about a saved move, a company comparison, labelled Forecast Lab estimates, announcements or model tests instead.'
+            ),
+            'evidence': {'gaps': ['Personal trade recommendations are outside this assistant.'], 'qualification': ESTIMATE_NOTICE},
+        })
+        return base
+    if kind == 'estimate':
+        text, evidence = _estimate_answer(g, ctx['symbol'], now_ms)
+        base.update({'answer': text, 'evidence': evidence, 'supported': True})
+        _store(g, base, now_ms)
+        return base
     if kind == 'unsupported':
         base.update({
-            'answer': 'This question needs information Market Desk does not calculate here. Ask how the stock moved, how that compares with SPY, which announcements were published during the move, or how accurate its saved forecasts have been.',
+            'answer': (
+                'This question needs information Market Desk does not calculate here. '
+                'Try a free-form question about the chart move, comparing two companies (for example Apple and Nvidia), '
+                'labelled next-close estimates, announcements during a move, or forecast accuracy tests.'
+            ),
             'evidence': {'gaps': ['No price, event or forecast calculation was run for this wording.']},
         })
         return base

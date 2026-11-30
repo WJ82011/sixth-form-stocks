@@ -36,6 +36,10 @@
     ['#view-calendar .desk-eyebrow', 'COMPANY DATES / DEMO DATA'],
     ['#view-screener .v3-card .desk-eyebrow', 'DEMO TTM RATIOS / ACCOUNTS SAMPLE'],
     ['#view-intelligence .ai-heading p', 'Sample assistant chrome on this host. Full local AI runs with server.py on your Mac.'],
+    // Intelligence eyebrow/body owned below (LIVE vs DEMO honesty).
+    ['#view-intelligence .page-title .eyebrow', null],
+    ['#view-intelligence .page-title > div > p', null],
+    ['#mdi-assistant .mdi-assistant-head p', null],
   ]);
 
   const SUBTREE_PHRASES = [
@@ -56,6 +60,9 @@
     ['Practice trades are saved on this Mac and included in your private research backup.', 'Practice trades on this public host stay in your browser only.'],
     ['Excerpts stay on this Mac and are used as unverified source material', 'Excerpts stay in this browser on the public host'],
     ['A real language model running on your Mac', 'Sample assistant chrome on this public host'],
+    ['Answered from saved records on this Mac.', 'Answered from the DEMO DATA bundle on this public host.'],
+    ['This question is outside the calculations saved on this Mac.', 'This question is outside the DEMO DATA calculations on this public host.'],
+    ['Reading saved records.', 'Reading DEMO DATA records.'],
     ['saved on this Mac', 'in this demo bundle'],
     ['on this Mac', 'on the public portfolio host'],
     ['this Mac has saved', 'the demo bundle includes'],
@@ -160,6 +167,27 @@
         const next = live
           ? 'PUBLIC PORTFOLIO / LIVE QUOTES (CACHED)'
           : 'PUBLIC PORTFOLIO / SNAPSHOT QUOTES';
+        if (el.textContent !== next) el.textContent = next;
+        continue;
+      }
+      if (selector === '#view-intelligence .page-title .eyebrow') {
+        const next = live
+          ? 'STOCK MARKET PERSONAL ASSISTANT / LIVE QUOTES (CACHED)'
+          : 'STOCK MARKET PERSONAL ASSISTANT / DEMO DATA';
+        if (el.textContent !== next) el.textContent = next;
+        continue;
+      }
+      if (selector === '#view-intelligence .page-title > div > p') {
+        const next = live
+          ? 'Ask free-form questions about stocks, charts, comparisons and labelled estimates. Chart history stays bundled; quotes may be LIVE cached — estimates are never promises or personal advice.'
+          : 'Ask free-form questions about stocks, charts, comparisons and labelled estimates. Answers use DEMO DATA from the portfolio snapshot — not live promises or personal advice.';
+        if (el.textContent !== next) el.textContent = next;
+        continue;
+      }
+      if (selector === '#mdi-assistant .mdi-assistant-head p') {
+        const next = live
+          ? 'Compare companies, analyse a chart move, request a labelled next-close estimate, or read LIVE/DEMO news context. Suggestions help; free-form questions work too.'
+          : 'Compare companies, analyse a chart move, request a labelled next-close estimate, or read DEMO news context. Suggestions help; free-form questions work too.';
         if (el.textContent !== next) el.textContent = next;
         continue;
       }
