@@ -215,9 +215,16 @@ const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 assert.ok(appJs.includes("E.range='1M'"), 'public host defaults Overview chart to 1M daily closes');
 assert.ok(appJs.includes('preferLive') || appJs.includes("E.demoMode"), 'loadNews prefers /api/news on public host');
 assert.ok(appJs.includes('forecast-news-context'), 'Forecast Lab renders News context panel');
-assert.ok(appJs.includes('contextual evidence for the student'), 'forecast news honesty copy present');
-assert.ok(appJs.includes('do not') && appJs.includes('nudge the purple line') || appJs.includes('retrain or nudge the purple line'), 'copy denies silent retrain/nudge');
-assert.ok(appJs.includes('bindForecastNewsPins') && appJs.includes('forecast-pinned-block'), 'optional pin into explain block');
+assert.ok(appJs.includes('forecastHeadlinePathLink') && appJs.includes('forecast-path-bridge'), 'honest LIVE/DEMO headline → path bridge');
+assert.ok(appJs.includes('student evidence') && appJs.includes('not</strong> silent model inputs'), 'copy names student evidence, denies silent model inputs');
+assert.ok(appJs.includes('LIVE headline → path') || appJs.includes('LIVE headlines as student evidence'), 'LIVE headline link copy present');
+assert.ok(appJs.includes('retrain or nudge the purple line') || appJs.includes('never retrain or nudge the purple line'), 'copy denies silent retrain/nudge');
+assert.ok(appJs.includes('Link as student evidence') && appJs.includes('forecast-pinned-block'), 'optional link-as-evidence into explain block');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8').includes("pathOnly === '/api/news'") &&
+    fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8').includes('tryLiveNewsApi'),
+  'cloud-host probes live news (including loopback verify proxies)'
+);
 assert.ok(appJs.includes('forecastHeadlines'), 'forecast headlines helper present');
 assert.match(appJs, /forecastHeadlines[\s\S]{0,400}E\.demoMode/, 'forecastHeadlines works when demoMode even without Mac key');
 assert.ok(appJs.includes('newsModeBadge'), 'news cards show DEMO/LIVE badge');

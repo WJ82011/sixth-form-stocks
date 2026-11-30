@@ -234,12 +234,54 @@ html[data-demo-mode='true'] .hero-top {
   gap: 6px;
 }
 
-/* Forecast Lab — News context beside learned/withheld path (MLS-68 C3). */
+/* Forecast Lab — honest LIVE/DEMO headline → path link (student evidence). */
 html[data-demo-mode='true'] .forecast-story-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
   gap: 16px;
   align-items: start;
+}
+html[data-demo-mode='true'] .forecast-path-bridge {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(69, 96, 127, 0.55);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(213, 250, 106, 0.07), rgba(16, 21, 30, 0.92) 44%, rgba(93, 227, 165, 0.05));
+}
+html[data-demo-mode='true'] .forecast-path-bridge .section-tag {
+  margin: 0 0 8px;
+}
+html[data-demo-mode='true'] .forecast-path-bridge p {
+  margin: 0;
+  color: #c5d4e4;
+  font-size: 12px;
+  line-height: 1.7;
+}
+html[data-demo-mode='true'] .forecast-path-bridge-steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+html[data-demo-mode='true'] .forecast-path-bridge-steps li {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--demo-accent, #d5fa6a);
+  background: rgba(10, 13, 19, 0.45);
+  color: var(--muted, #9eb2cc);
+  font-size: 11px;
+  line-height: 1.55;
+}
+html[data-demo-mode='true'] .forecast-path-bridge-steps li span {
+  color: var(--text, #f2f5f9);
+  font-weight: 650;
+}
+html[data-demo-mode='true'] .forecast-path-bridge[data-news-mode='live'] {
+  border-color: rgba(93, 227, 165, 0.45);
+}
+html[data-demo-mode='true'] .forecast-path-bridge[data-news-mode='live'] .section-tag {
+  color: #5de3a5;
 }
 html[data-demo-mode='true'] .forecast-news-context h3 {
   margin: 8px 0 10px;

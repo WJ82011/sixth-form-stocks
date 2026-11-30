@@ -32,7 +32,7 @@
   const BOOT_STYLES = [
     '/desk.css?v=4.0.2',
     '/design.css?v=4.0.2',
-    '/v3.css?v=4.6.0',
+    '/v3.css?v=4.6.1',
     '/v43.css?v=6.8.12',
   ];
 

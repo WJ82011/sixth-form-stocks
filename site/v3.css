@@ -19,6 +19,14 @@
 
 /* V3.1: keep the forecast action inside narrow screens. */
 .forecast-story-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.85fr);gap:16px;align-items:start}
+.forecast-path-bridge{margin:0 0 16px;padding:14px 16px;border:1px solid #2f3f52;border-radius:14px;background:linear-gradient(135deg,rgba(213,250,106,.06),rgba(16,21,30,.9) 42%,rgba(93,227,165,.05));}
+.forecast-path-bridge .section-tag{margin:0 0 8px}
+.forecast-path-bridge p{margin:0;color:#c5d4e4;font-size:12px;line-height:1.7}
+.forecast-path-bridge-steps{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.forecast-path-bridge-steps li{margin:0;padding:8px 10px;border-left:2px solid var(--accent,#d5fa6a);background:rgba(10,13,19,.45);color:#9eb2cc;font-size:11px;line-height:1.55}
+.forecast-path-bridge-steps li span{color:#f2f5f9;font-weight:650}
+.forecast-path-bridge[data-news-mode='live']{border-color:rgba(93,227,165,.45)}
+.forecast-path-bridge[data-news-mode='live'] .section-tag{color:#5de3a5}
 .forecast-news-context h3{margin:8px 0 10px;font-size:16px;letter-spacing:-.3px}
 .forecast-news-honesty{margin:0 0 14px;color:#9eb2cc;font-size:12px;line-height:1.65}
 .forecast-news-list{display:flex;flex-direction:column;gap:12px}
