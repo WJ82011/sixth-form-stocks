@@ -209,7 +209,7 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-top')){
       const top=document.createElement('header');
       top.id='look43-top';top.className='look43-top';
-      top.innerHTML=`<a href="#" id="look43-brand"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search symbol" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard">Standard</button><button type="button" data-v43-edition="professional">Professional</button></div></div>`;
+      top.innerHTML=`<a href="#" id="look43-brand"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search symbol" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard">Standard</button><button type="button" data-v43-edition="professional">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
       document.body.append(top);
       top.querySelector('#look43-search').addEventListener('submit',event=>{
         event.preventDefault();
@@ -224,6 +224,15 @@ const Look43=window.Look43=(()=>{
       top.querySelector('#look43-mode').addEventListener('click',event=>{
         const button=event.target.closest('[data-v43-edition]');
         if(button)applyEdition(button.dataset.v43Edition);
+      });
+      // focus-top is hidden while look43 is on — keep Customise / theme reachable here.
+      top.querySelector('#look43-customise')?.addEventListener('click',event=>{
+        event.preventDefault();
+        document.getElementById('motion-settings-open')?.click();
+      });
+      top.querySelector('#look43-theme')?.addEventListener('click',event=>{
+        event.preventDefault();
+        document.getElementById('theme-toggle')?.click();
       });
     }
     const home=document.getElementById('home43');

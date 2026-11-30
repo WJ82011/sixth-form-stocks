@@ -411,6 +411,24 @@ html[data-demo-mode='true'] #view-overview .pro-console {
   display: none !important;
 }
 
+/* Professional terminal blanks Overview on the public host (pro-console soft-hidden). */
+html[data-demo-mode='true'] .demo-edition-disabled,
+html[data-demo-mode='true'] #edition-pro.demo-edition-disabled,
+html[data-demo-mode='true'] [data-v43-edition='professional'].demo-edition-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+html[data-demo-mode='true'] #edition-pro.demo-edition-disabled::after {
+  content: 'Mac workstation only on this public portfolio';
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted, #9eb0c9);
+  font-weight: 500;
+}
+
 /* Consistent DEMO / LIVE ribbon — readable contrast, single honesty strip. */
 html[data-demo-mode='true'] .desk-ribbon {
   display: flex;
