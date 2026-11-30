@@ -528,14 +528,16 @@ function tapeRenderHealth(){
   $('tape-feed-pill').className='tape-feed-pill '+(live?'tape-pill-live':demoReplay||demoWaiting?'tape-pill-demo':E.wsOpen?'tape-pill-idle':'tape-pill-offline');
   $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting?'idle':E.wsOpen?'idle':'offline');
   $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':E.wsOpen?'CONNECTED · TRANSPORT ONLY':E.wsError||'DISCONNECTED';
-  $('tape-health-trade').textContent=latest?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(latest.t):'NONE CONFIRMED';
+  // Demo replay lives in T.events, not the live E.trades map — avoid "NONE CONFIRMED" while the table is full.
+  const healthTrade=latest||T.lastSeenTrade||T.events[T.events.length-1]||null;
+  $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):'NONE CONFIRMED';
   const quoteBadge=typeof quoteModeBadge==='function'?quoteModeBadge(T.symbol):null;
   $('tape-quote-status').textContent=quote?.quote
     ?((quoteBadge?.text||(nowMs()-quote.quote.t*1000>900000?'STALE REST QUOTE':'REST QUOTE'))+' · '+elapsed(quote.quote.t*1000))
     :'NO QUOTE';
-  $('tape-event-age').textContent=latest?elapsed(latest.t):'—';
+  $('tape-event-age').textContent=healthTrade?elapsed(healthTrade.t):'—';
   const latency=latest?latest.receivedAt-latest.t:null;
-  $('tape-latency').textContent=latency!==null&&latency>=0?Math.round(latency)+' ms · approximate':'—';
+  $('tape-latency').textContent=latency!==null&&latency>=0?Math.round(latency)+' ms · approximate':E.demoMode&&healthTrade?'DEMO · remapped':'—';
   $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'Illustrative captured trades from the admissions demo bundle. Marquee quotes are SNAPSHOT or LIVE · CACHED; the table is remapped DEMO replay — not a Finnhub socket. Reconnect reloads the bundle; live ticks need server.py on your Mac.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a quote or zero-volume update is not proof of an execution.':'The live feed is not connected. Price quotes and saved trades keep their labels.');
 }
 function tapeRender(){
