@@ -89,4 +89,27 @@ body[data-look=professional] .look43-side{gap:12px}
 .move44 small{display:block;color:#9eb0c9}
 .move44 button{border:0;border-radius:999px;background:#1d4ed8;color:#fff;padding:6px 12px}
 .move44 a{color:#8eb6ff}
+/* Expanded chart must clear look43 rail/top + honesty ribbon and stay clickable. */
+body.look43-on.chart-modal-open .look43-rail,
+body.look43-on.chart-modal-open .look43-top,
+body.look43-on.chart-modal-open .desk-ribbon{z-index:40;pointer-events:none}
+body.look43-on.chart-modal-open .look43-rail button,
+body.look43-on.chart-modal-open .look43-top button,
+body.look43-on.chart-modal-open .look43-top a,
+body.look43-on.chart-modal-open .look43-top input{pointer-events:auto}
+body.look43-on.chart-modal-open .main-chart-panel.is-expanded{
+  z-index:200!important;
+  left:88px!important;
+  right:16px!important;
+  top:112px!important;
+  bottom:16px!important;
+}
+@media(max-width:900px){
+  body.look43-on.chart-modal-open .main-chart-panel.is-expanded{
+    left:12px!important;
+    right:12px!important;
+    top:12px!important;
+    bottom:110px!important;
+  }
+}
 @media(prefers-reduced-motion:reduce){body.look43-on *{scroll-behavior:auto}}

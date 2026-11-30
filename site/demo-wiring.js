@@ -365,6 +365,12 @@
         ? 'PUBLIC PORTFOLIO / LIVE QUOTES (CACHED)'
         : 'PUBLIC PORTFOLIO / SNAPSHOT QUOTES';
     }
+    const firstRunMode = document.querySelector('[data-demo-first-run-mode]');
+    if (firstRunMode) {
+      firstRunMode.textContent = live
+        ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
+        : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ';
+    }
     const overline = document.querySelector('.top-location-overline');
     if (overline) overline.innerHTML = 'PUBLIC PORTFOLIO <i>◆</i> RESEARCH DESK';
     // Prefer calm focus shell on the public admissions desk.
@@ -442,9 +448,11 @@
       '<div class="demo-first-run-copy">' +
       '<strong>Optional walkthrough</strong>' +
       '<p>' +
+      '<span data-demo-first-run-mode>' +
       (window.MarketDeskHost?.quoteSource === 'live'
         ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
         : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ') +
+      '</span>' +
       'Open Settings for the guided demo (Overview → Heatmap → Stock Browser → Forecast Lab).</p>' +
       '</div>' +
       '<div class="demo-first-run-actions">' +

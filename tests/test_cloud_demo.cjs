@@ -176,8 +176,18 @@ assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('s
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('/api/candles'), 'look43 falls back to /api/candles for OHLC');
 assert.ok(cloud.includes('LIVE QUOTES (CACHED)'), 'live proxy upgrades status pill honestly');
 assert.ok(cloud.includes('live quotes (cached)'), 'live proxy upgrades Look43 desk-local label');
-assert.ok(polish.includes('LIVE FINNHUB QUOTES (CACHED)'), 'demo polish keeps LIVE chart source when quoteSource=live');
+assert.ok(
+  polish.includes('LIVE FINNHUB QUOTES (CACHED)') || polish.includes('LIVE QUOTE · BUNDLED DEMO'),
+  'demo polish keeps honest LIVE quote labelling without claiming a fake live path'
+);
 assert.ok(polish.includes('liveQuotes'), 'demo polish branches on live quoteSource');
+assert.ok(polish.includes('BUNDLED DEMO DAILY CLOSES'), 'polish preserves bundled daily series honesty');
+assert.ok(!cloud.includes('0.996 + progress'), 'cloud-host no longer invents sine-wave intraday paths');
+assert.ok(cloud.includes('demo_tape') || cloud.includes('demo_daily'), 'history prefers tape/daily DEMO sources');
+assert.ok(cloud.includes('/api/desk/refresh'), 'public desk refresh route exists');
+assert.ok(cloud.includes('deskNewsPacket'), 'desk payloads include news packets');
+assert.ok(fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('fetchPublicNews'), 'desk refresh calls public /api/news');
+assert.ok(fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8').includes('v43.css'), 'chart43 toolbar styles load on boot');
 assert.ok(cloud.includes('liveMarks'), 'heatmap can overlay live marks from allowlisted quotes');
 assert.ok(cloud.includes('not a WebSocket tick feed') || cloud.includes('not a WebSocket'), 'heatmap live marks deny WS ticks');
 assert.ok(cloud.includes('item.demoMode') || cloud.includes("item.mode === 'snapshot'"), 'liveMarks skip snapshot fills');
@@ -187,6 +197,7 @@ assert.ok(heat.includes('liveDepthSymbols'), 'heatmap exposes bounded live depth
 assert.ok(heat.includes('not a WebSocket tick'), 'heatmap aria copy denies WS ticks');
 assert.ok(!heat.includes('221 curated'), 'heatmap uses actual curated count, not stale 221');
 const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
+assert.ok(appJs.includes("E.range='1M'"), 'public host defaults Overview chart to 1M daily closes');
 assert.ok(appJs.includes('preferLive') || appJs.includes("E.demoMode"), 'loadNews prefers /api/news on public host');
 assert.ok(appJs.includes('forecast-news-context'), 'Forecast Lab renders News context panel');
 assert.ok(appJs.includes('contextual evidence for the student'), 'forecast news honesty copy present');
