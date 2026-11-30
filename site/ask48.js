@@ -274,8 +274,11 @@ async function loadSaved(){
   });
  }catch(error){if(id===seq&&$('intel64-saved'))$('intel64-saved').textContent='Saved answers could not be read. '+(error.message||'');}
 }
+let ready=false;
 function setup(){
- if($('intel64')||typeof window.changeView!=='function')return;
+ if(ready||$('intel64'))return;
+ if(typeof window.changeView!=='function')return;
+ ready=true;
  const panel=document.createElement('aside');panel.id='intel64';panel.hidden=true;panel.setAttribute('aria-label','Intelligence');
  panel.innerHTML='<button type="button" id="intel64-resize" aria-label="Resize Intelligence" role="separator" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="520" aria-valuenow="360" tabindex="0"></button><header><h2>Personal assistant</h2><button type="button" id="intel64-close">Close</button></header><p id="intel64-screen"></p><div id="intel64-chips"></div><form><label for="intel64-question">Free-form question<textarea id="intel64-question" rows="3" maxlength="800" placeholder="Compare Apple to Nvidia · Analyse this chart · Estimate the next close"></textarea></label><div id="intel64-actions"><button type="submit">Ask</button><button type="button" id="intel64-retry">Retry</button><button type="button" id="intel64-cancel">Cancel</button><button type="button" data-journal="answer">Save to research</button></div></form><div id="intel64-attach"><input id="intel64-record" maxlength="16" placeholder="Attach a company" aria-label="Attach a company"><button type="button" id="intel64-attach-btn">Attach</button><button type="button" id="intel64-use-page">Use this page</button></div><div id="intel64-suggestions"></div><p id="intel64-progress" hidden>Reading saved records.</p><p id="intel64-status" role="status"></p><div id="intel64-scroll"><p id="intel64-kind"></p><p id="intel64-answer"></p><div id="intel64-figures"></div><details id="intel64-evidence" hidden></details><div id="intel64-saved"></div></div>';
  document.body.append(panel);

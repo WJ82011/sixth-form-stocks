@@ -17,6 +17,16 @@
       "maxDuration": 10,
       "includeFiles": "{site/demo/snapshot.json}"
     },
+    "api/ask48.js": {
+      "memory": 256,
+      "maxDuration": 10,
+      "includeFiles": "{site/demo/snapshot.json}"
+    },
+    "api/intelligence.js": {
+      "memory": 256,
+      "maxDuration": 10,
+      "includeFiles": "{site/demo/snapshot.json}"
+    },
     "api/crypto-quote.js": {
       "memory": 256,
       "maxDuration": 10,
@@ -36,7 +46,8 @@
   "rewrites": [
     { "source": "/api/v3/crypto-quote", "destination": "/api/crypto-quote" },
     { "source": "/api/v3/crypto-chart", "destination": "/api/crypto-chart" },
-    { "source": "/api/v3/crypto-board", "destination": "/api/crypto-board" }
+    { "source": "/api/v3/crypto-board", "destination": "/api/crypto-board" },
+    { "source": "/api/v3/ask48", "destination": "/api/ask48" }
   ],
   "headers": [
     {
@@ -50,6 +61,10 @@
     {
       "source": "/api/news",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=600" }]
+    },
+    {
+      "source": "/api/(ask48|intelligence)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=10, s-maxage=30" }]
     },
     {
       "source": "/api/(crypto-quote|crypto-chart|crypto-board)",

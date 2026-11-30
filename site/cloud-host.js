@@ -1212,7 +1212,7 @@
       const sym = qs.get('symbol') || 'AAPL';
       const packet = snapshot?.intelligence?.[sym] || snapshot?.intelligence?.AAPL;
       if (!packet) return { error: 'No intelligence bundle for this symbol.', demoMode: true };
-      return { ...packet, demoMode: true };
+      return { ...normaliseIntelligencePacket(packet), demoMode: true };
     }
     if (p === '/api/imported-history') return { status: 'no_data', demoMode: true };
     if (p === '/api/desk') {
@@ -1890,6 +1890,63 @@
     }
   }
 
+  function intelligencePoint(point) {
+    if (!point || typeof point !== 'object') return null;
+    const price = Number(point.p);
+    return Number.isFinite(price) ? point : null;
+  }
+
+  function normaliseIntelligenceWindow(window) {
+    if (!window || typeof window !== 'object') return window;
+    const next = { ...window };
+    const points = Array.isArray(next.points) ? next.points.map(intelligencePoint).filter(Boolean) : [];
+    if (!(next.first && Number.isFinite(Number(next.first.p))) && points.length) next.first = points[0];
+    if (!(next.last && Number.isFinite(Number(next.last.p))) && points.length) next.last = points[points.length - 1];
+    if (!(next.low && Number.isFinite(Number(next.low.p))) && points.length) {
+      next.low = points.reduce((best, row) => (Number(row.p) < Number(best.p) ? row : best), points[0]);
+    }
+    if (!(next.high && Number.isFinite(Number(next.high.p))) && points.length) {
+      next.high = points.reduce((best, row) => (Number(row.p) > Number(best.p) ? row : best), points[0]);
+    }
+    if (!Array.isArray(next.gaps)) next.gaps = [];
+    return next;
+  }
+
+  function normaliseIntelligencePacket(packet) {
+    if (!packet || typeof packet !== 'object') return packet;
+    return {
+      ...packet,
+      hour: normaliseIntelligenceWindow(packet.hour),
+      day: normaliseIntelligenceWindow(packet.day),
+    };
+  }
+
+  async function tryLiveAsk48Api(pathname, options) {
+    try {
+      // Mac clients call /api/v3/ask48; Vercel rewrites that onto /api/ask48.
+      const livePath = pathname.replace('/api/v3/ask48', '/api/ask48');
+      const res = await nativeFetch(livePath, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data || (data.error && !data.answer)) return null;
+      return jsonFetchResponse(data, res.status || 200);
+    } catch {
+      return null;
+    }
+  }
+
+  async function tryLiveIntelligenceApi(pathname, options) {
+    try {
+      const res = await nativeFetch(pathname, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data || data.error || !data.hour) return null;
+      return jsonFetchResponse(normaliseIntelligencePacket(data), 200);
+    } catch {
+      return null;
+    }
+  }
+
   window.fetch = async function cloudFetch(url, options) {
     const text = String(url);
     if (!text.includes('/api/')) return nativeFetch(url, options);
@@ -1938,6 +1995,17 @@
       // Crypto serverless uses public Coinbase REST (no key). Probe on loopback too so
       // local verify hosts with /api/crypto-* can show LIVE; failed probes fall through quietly.
       const live = await tryLiveCryptoApi(pathname, options);
+      if (live) return live;
+    }
+    if (pathOnly === '/api/v3/ask48' || pathOnly === '/api/ask48') {
+      // Prefer the Vercel serverless handler when outputDirectory is site (root api/*
+      // still deploys). Probe on loopback too so local verify hosts with /api/ask48 work;
+      // failed probes fall through quietly to the in-browser snapshot route.
+      const live = await tryLiveAsk48Api(pathname, options);
+      if (live) return live;
+    }
+    if (pathOnly === '/api/intelligence') {
+      const live = await tryLiveIntelligenceApi(pathname, options);
       if (live) return live;
     }
 
