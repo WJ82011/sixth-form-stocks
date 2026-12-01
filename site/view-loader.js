@@ -16,7 +16,7 @@
     '/pro.js?v=6.9.4',
     '/terminal.js?v=6.9.4',
     '/pro-dashboard.js?v=6.9.4',
-    '/desk.js?v=4.0.4',
+    '/desk.js?v=4.0.5',
     '/v3.js?v=4.6.1',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
@@ -52,7 +52,7 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=4.3.17'],
+      scripts: ['/tape.js?v=4.3.18'],
       styles: ['/tape.css?v=4.3.17'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },

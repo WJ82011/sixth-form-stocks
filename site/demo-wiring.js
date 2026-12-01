@@ -327,7 +327,7 @@
     if (right) {
       right.innerHTML =
         '<span class="ribbon-diamond">◆</span> ' +
-        (live ? 'LIVE QUOTES · CACHED PROXY' : 'LABELLED SNAPSHOT · NOT LIVE MARKET DATA') +
+        (live ? 'LIVE · CACHED QUOTES · NOT A TICK TAPE' : 'LABELLED SNAPSHOT · NOT LIVE MARKET DATA') +
         ' <span class="ribbon-divider"></span><span id="desk-session-label">' +
         sessionText +
         '</span>';
@@ -355,7 +355,10 @@
     const stamp = snapshotStamp();
     syncHonestyRibbon(live, stamp);
     if (live) {
-      bind('connection-sub', 'Live quotes via host proxy · short cache · snapshot fallback ready');
+      bind(
+        'connection-sub',
+        'LIVE · CACHED Finnhub REST quotes · short cache · latest print, not recorded trades · tape needs server.py'
+      );
       bind('connection-label', 'Live quotes (cached)');
       bind('top-status', 'LIVE QUOTES (CACHED)');
       bind('side-identity-tagline', 'PUBLIC PORTFOLIO · LIVE QUOTES');

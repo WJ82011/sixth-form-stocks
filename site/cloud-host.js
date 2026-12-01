@@ -1747,12 +1747,14 @@
   function markQuoteSource(data) {
     const host = window.MarketDeskHost;
     if (!host) return;
+    host.quoteProbeDone = true;
     const live =
       data &&
       data.live === true &&
       data.demoMode !== true &&
       Array.isArray(data.items) &&
       data.items.some((it) => it && it.status === 'ok' && it.quote && !it.demoMode);
+    const fellBack = Boolean(data?.fallback === 'snapshot' || data?.demoMode === true);
     host.quoteSource = live ? 'live' : 'snapshot';
     if (live) rememberLiveMarks(data);
     else host.liveMarks = {};
@@ -1772,16 +1774,19 @@
       bind('top-status', 'LIVE QUOTES (CACHED)');
       bind('side-identity-tagline', 'PUBLIC PORTFOLIO · LIVE QUOTES');
       bind('connection-label', 'Live quotes (cached)');
-      bind('connection-sub', 'Live quotes via host proxy · short cache · snapshot fallback ready');
+      bind(
+        'connection-sub',
+        'LIVE · CACHED Finnhub REST quotes · short cache · latest print, not recorded trades · tape needs server.py'
+      );
       bind('desk-session-label', 'LIVE QUOTES · CACHED');
       const deskLocal = document.querySelector('.desk-local');
-      if (deskLocal) deskLocal.textContent = 'Public portfolio · live quotes (cached)';
+      if (deskLocal) deskLocal.textContent = 'Public portfolio · LIVE · CACHED quotes';
       // Leave #overview-chart-source to loadChart / demo-polish — live quotes must not
       // relabel a bundled daily/tape series as if the plotted path were a live tick feed.
       if (ribbonRight) {
         const session = document.getElementById('desk-session-label');
         ribbonRight.innerHTML =
-          '<span class="ribbon-diamond">◆</span> LIVE QUOTES · CACHED PROXY <span class="ribbon-divider"></span>' +
+          '<span class="ribbon-diamond">◆</span> LIVE · CACHED QUOTES · NOT A TICK TAPE <span class="ribbon-divider"></span>' +
           (session ? session.outerHTML : '<span id="desk-session-label">LIVE QUOTES · CACHED</span>');
       }
       for (const id of ['connection-dot', 'top-dot']) {
@@ -1791,7 +1796,7 @@
       const alert = document.getElementById('global-alert');
       if (alert) {
         alert.textContent =
-          'Public portfolio · live quotes via serverless proxy (short cache). Snapshot remains the fallback if the provider budget trips.';
+          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Charts/tape on this host stay labelled DEMO / SNAPSHOT unless Coinbase crypto or LIVE news apply. True tick tape needs Finnhub WS via server.py.';
         alert.classList.remove('hidden');
       }
       window.MarketDeskDemoPolish?.refresh?.();
@@ -1801,9 +1806,14 @@
       bind('connection-label', 'Snapshot portfolio data');
       bind(
         'connection-sub',
-        stamp
-          ? 'Public portfolio · snapshot refreshed ' + stamp + ' · not a live Finnhub feed'
-          : 'Public portfolio · bundled snapshot · not a live Finnhub feed'
+        (fellBack && data?.provider_error
+          ? 'Live quotes unavailable (' +
+            (data.provider_error.kind || data.provider_error.error || 'provider') +
+            ') · labelled SNAPSHOT fallback · '
+          : '') +
+          (stamp
+            ? 'Public portfolio · snapshot refreshed ' + stamp + ' · not a live Finnhub feed'
+            : 'Public portfolio · bundled snapshot · not a live Finnhub feed')
       );
       bind('desk-session-label', stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
       if (ribbonRight) {
@@ -2084,6 +2094,7 @@
     demoMode: true,
     publicHost: Boolean(mode.publicHost),
     quoteSource: 'snapshot',
+    quoteProbeDone: false,
     newsSource: 'snapshot',
     liveMarks: {},
     snapshot: null,
@@ -2119,19 +2130,27 @@
       window.MarketDeskDemoWiring?.assertDemoChrome?.();
       return;
     }
+    // Public Vercel host: avoid a false DEMO flash before the quotes probe finishes.
+    const checking = Boolean(mode.publicHost) && !window.MarketDeskHost?.quoteProbeDone;
     bind(
       'connection-sub',
-      stamp
-        ? 'Public portfolio · snapshot refreshed ' + stamp + ' · not a live Finnhub feed'
-        : 'Public portfolio · bundled snapshot · not a live Finnhub feed'
+      checking
+        ? 'Checking Finnhub REST quotes via host proxy · short cache · not a WebSocket tick tape'
+        : stamp
+          ? 'Public portfolio · snapshot refreshed ' + stamp + ' · not a live Finnhub feed'
+          : 'Public portfolio · bundled snapshot · not a live Finnhub feed'
     );
-    bind('connection-label', 'Snapshot portfolio data');
-    bind('top-status', stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
-    bind('side-identity-tagline', 'PUBLIC PORTFOLIO · SNAPSHOT');
-    bind('desk-session-label', stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
+    bind('connection-label', checking ? 'Checking live quotes' : 'Snapshot portfolio data');
+    bind('top-status', checking ? 'CHECKING QUOTES…' : stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
+    bind('side-identity-tagline', checking ? 'PUBLIC PORTFOLIO · CHECKING QUOTES' : 'PUBLIC PORTFOLIO · SNAPSHOT');
+    bind('desk-session-label', checking ? 'CHECKING QUOTES…' : stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
     document.documentElement.dataset.quoteSource = 'snapshot';
     const deskLocal = document.querySelector('.desk-local');
-    if (deskLocal) deskLocal.textContent = 'Public portfolio · labelled snapshot';
+    if (deskLocal) {
+      deskLocal.textContent = checking
+        ? 'Public portfolio · checking LIVE · CACHED quotes'
+        : 'Public portfolio · labelled snapshot';
+    }
     bind('desk-edition-label', 'DEMO / 01');
     bind('preferences-state', 'DEMO · BROWSER ONLY');
     const overline = document.querySelector('.top-location-overline');
@@ -2141,17 +2160,27 @@
       ribbonRight.dataset.demoRibbon = '1';
       const session = document.getElementById('desk-session-label');
       ribbonRight.innerHTML =
-        '<span class="ribbon-diamond">◆</span> LABELLED SNAPSHOT · NOT LIVE MARKET DATA <span class="ribbon-divider"></span>' +
+        (checking
+          ? '<span class="ribbon-diamond">◆</span> CHECKING LIVE QUOTES · NOT A TICK TAPE <span class="ribbon-divider"></span>'
+          : '<span class="ribbon-diamond">◆</span> LABELLED SNAPSHOT · NOT LIVE MARKET DATA <span class="ribbon-divider"></span>') +
         (session
           ? session.outerHTML
           : '<span id="desk-session-label">' +
-            (stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA') +
+            (checking ? 'CHECKING QUOTES…' : stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA') +
             '</span>');
     }
     const ticker = document.querySelector('.ticker-placeholder');
-    if (ticker) ticker.textContent = 'Sample watchlist quotes from the bundled snapshot';
+    if (ticker) {
+      ticker.textContent = checking
+        ? 'Checking LIVE · CACHED Finnhub quotes · tape stays DEMO without server.py'
+        : 'Sample watchlist quotes from the bundled snapshot';
+    }
     const mast = document.querySelector('.masthead-caption');
-    if (mast) mast.innerHTML = 'PUBLIC PORTFOLIO &nbsp; · &nbsp; LABELLED SNAPSHOT, INDEPENDENT RESEARCH';
+    if (mast) {
+      mast.innerHTML = checking
+        ? 'PUBLIC PORTFOLIO &nbsp; · &nbsp; CHECKING LIVE · CACHED QUOTES'
+        : 'PUBLIC PORTFOLIO &nbsp; · &nbsp; LABELLED SNAPSHOT, INDEPENDENT RESEARCH';
+    }
     const foot = document.querySelector('.side-footer');
     if (foot) foot.textContent = 'PUBLIC PORTFOLIO · 01 / 26';
     const ribbonLeft = document.querySelector('.desk-ribbon-left');

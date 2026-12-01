@@ -204,7 +204,12 @@ assert.ok(fs.existsSync(path.join(root, 'lib/demo-quotes-fallback.json')), 'serv
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('setSeries'), 'look43 exports candle series control');
 assert.ok(fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8').includes('/api/candles'), 'look43 falls back to /api/candles for OHLC');
 assert.ok(cloud.includes('LIVE QUOTES (CACHED)'), 'live proxy upgrades status pill honestly');
-assert.ok(cloud.includes('live quotes (cached)'), 'live proxy upgrades Look43 desk-local label');
+assert.ok(
+  cloud.includes('LIVE · CACHED quotes') || cloud.includes('live quotes (cached)'),
+  'live proxy upgrades Look43 desk-local label'
+);
+assert.ok(cloud.includes('CHECKING QUOTES'), 'public host avoids false DEMO flash before quote probe');
+assert.ok(cloud.includes('NOT A TICK TAPE'), 'ribbon distinguishes REST quotes from tick tape');
 assert.ok(
   polish.includes('LIVE FINNHUB QUOTES (CACHED)') || polish.includes('LIVE QUOTE · BUNDLED DEMO'),
   'demo polish keeps honest LIVE quote labelling without claiming a fake live path'
@@ -216,6 +221,10 @@ assert.ok(cloud.includes('demo_tape') || cloud.includes('demo_daily'), 'history 
 assert.ok(cloud.includes('/api/desk/refresh'), 'public desk refresh route exists');
 assert.ok(cloud.includes('deskNewsPacket'), 'desk payloads include news packets');
 assert.ok(fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('fetchPublicNews'), 'desk refresh calls public /api/news');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('upgrade DEMO desk headlines to LIVE'),
+  'public Overview auto-upgrades desk headlines via /api/news'
+);
 assert.ok(fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8').includes('v43.css'), 'chart43 toolbar styles load on boot');
 assert.ok(cloud.includes('liveMarks'), 'heatmap can overlay live marks from allowlisted quotes');
 assert.ok(cloud.includes('not a WebSocket tick feed') || cloud.includes('not a WebSocket'), 'heatmap live marks deny WS ticks');
@@ -375,7 +384,12 @@ assert.ok(demoChrome.includes("[data-desk-mode='advanced']") || demoChrome.inclu
 assert.ok(demoChrome.includes("focus-shell='focus'] .desk-ribbon") || demoChrome.includes('honesty ribbon'), 'focus shell keeps honesty ribbon on public host');
 assert.ok(demoChrome.includes('grid-template-columns: repeat(4') || demoChrome.includes('min-height: 44px'), 'mobile focus-nav thumb targets');
 assert.ok(demoWiring.includes('syncHonestyRibbon'), 'wiring syncs LIVE/DEMO ribbon');
-assert.ok(demoWiring.includes('LIVE QUOTES · CACHED PROXY') || demoWiring.includes('LABELLED SNAPSHOT · NOT LIVE MARKET DATA'), 'ribbon honesty copy present');
+assert.ok(
+  demoWiring.includes('LIVE · CACHED QUOTES · NOT A TICK TAPE') ||
+    demoWiring.includes('LIVE QUOTES · CACHED PROXY') ||
+    demoWiring.includes('LABELLED SNAPSHOT · NOT LIVE MARKET DATA'),
+  'ribbon honesty copy present'
+);
 assert.ok(demoWiring.includes("dataset.focusShell = 'focus'") || demoWiring.includes("focusShell = 'focus'"), 'public host prefers focus shell');
 assert.ok(demoWiring.includes('LIVE QUOTES (CACHED)') && demoWiring.includes('SNAPSHOT · DEMO DATA'), 'D2 keeps LIVE and DEMO honesty labels');
 

@@ -538,7 +538,7 @@ function tapeRenderHealth(){
   $('tape-event-age').textContent=healthTrade?elapsed(healthTrade.t):'—';
   const latency=latest?latest.receivedAt-latest.t:null;
   $('tape-latency').textContent=latency!==null&&latency>=0?Math.round(latency)+' ms · approximate':E.demoMode&&healthTrade?'DEMO · remapped':'—';
-  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'Illustrative captured trades from the admissions demo bundle. Marquee quotes are SNAPSHOT or LIVE · CACHED; the table is remapped DEMO replay — not a Finnhub socket. Reconnect reloads the bundle; live ticks need server.py on your Mac.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a quote or zero-volume update is not proof of an execution.':'The live feed is not connected. Price quotes and saved trades keep their labels.');
+  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. Marquee prices may be LIVE · CACHED Finnhub REST quotes (latest print) — that is not a recorded trade stream. True tick tape needs Finnhub WebSocket via server.py on your Mac.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
 }
 function tapeRender(){
   if(!T.setup||E.view!=='tape'||T.pause)return;
