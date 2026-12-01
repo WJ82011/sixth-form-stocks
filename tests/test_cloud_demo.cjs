@@ -336,7 +336,13 @@ assert.ok(
 );
 assert.ok(fs.readFileSync(path.join(root, 'site/signal.js'), 'utf8').includes('SNAPSHOT · DEMO DATA'));
 assert.ok(fs.readFileSync(path.join(root, 'site/signal.js'), 'utf8').includes('LIVE QUOTES · CACHED'));
-assert.ok(fs.readFileSync(path.join(root, 'site/pro.js'), 'utf8').includes('DEMO / 01'));
+assert.ok(fs.readFileSync(path.join(root, 'site/pro.js'), 'utf8').includes('DEMO · '));
+assert.ok(fs.existsSync(path.join(root, 'site/pro-dashboard.js')), 'professional overview dashboard script');
+assert.ok(fs.existsSync(path.join(root, 'site/pro-dashboard.css')), 'professional overview dashboard styles');
+assert.ok(
+  !fs.readFileSync(path.join(root, 'site/demo-wiring.js'), 'utf8').includes('forceStandardEdition'),
+  'public host allows Standard / Professional toggle'
+);
 assert.ok(fs.existsSync(path.join(root, 'site/stock-directory.json')));
 const release = fs.readFileSync(path.join(root, 'site/release.js'), 'utf8');
 assert.ok(release.includes("version = '6.8.0'"), 'release.js version');

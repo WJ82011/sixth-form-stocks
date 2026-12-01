@@ -119,7 +119,10 @@ const Shell43=window.Shell43=(()=>{
   function chartSlot(){
     const view=document.body.dataset.shellView||(document.querySelector('.view.active')?.id||'').replace('view-','');
     if(view==='home')return document.getElementById('home43-chart');
-    if(document.body.dataset.edition==='professional'&&['company','overview'].includes(view))return document.getElementById('pro-chart-mount');
+    if(document.body.dataset.edition==='professional'&&view==='overview'){
+      return document.getElementById('pd-chart-mount')||document.getElementById('pro-chart-mount')||null;
+    }
+    if(document.body.dataset.edition==='professional'&&view==='company')return document.getElementById('pro-chart-mount');
     if(view==='company')return document.getElementById('company43-chart');
     return null;
   }

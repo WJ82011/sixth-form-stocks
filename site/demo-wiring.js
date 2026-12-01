@@ -106,54 +106,19 @@
     ['diagnostic-refresh', 'Connection tests need Finnhub on your Mac. This host uses the bundled snapshot.'],
   ]);
 
-  const PRO_DEMO_MSG =
-    'Professional terminal layout is Mac-only on this public portfolio. The Overview chart stays in Standard here.';
-
-  function forceStandardEdition() {
-    if (document.body.dataset.edition === 'professional') {
-      if (window.Desk43?.apply) window.Desk43.apply('signal');
-      else {
-        document.body.dataset.edition = 'signal';
-        window.dispatchEvent(new CustomEvent('marketdesk:edition-change', { detail: { edition: 'signal' } }));
-      }
-    }
-    try {
-      if (window.MarketDeskPreferences?.current?.().edition === 'professional') {
-        window.MarketDeskPreferences.patch({ edition: 'signal' });
-      }
-    } catch {}
-    document.querySelectorAll('[data-v43-edition="professional"]').forEach((button) => {
-      button.classList.add('demo-edition-disabled');
-      button.setAttribute('aria-disabled', 'true');
-      button.setAttribute('aria-pressed', 'false');
-      button.title = PRO_DEMO_MSG;
-    });
-    document.querySelectorAll('[data-v43-edition="standard"]').forEach((button) => {
-      button.setAttribute('aria-pressed', 'true');
-      button.removeAttribute('aria-disabled');
+  function clearProfessionalDemoLock() {
+    document.querySelectorAll('[data-v43-edition="professional"], #edition-pro').forEach((button) => {
       button.classList.remove('demo-edition-disabled');
+      button.removeAttribute('aria-disabled');
+      button.removeAttribute('title');
     });
     const card = document.getElementById('edition-pro');
-    if (card) {
-      card.classList.add('demo-edition-disabled');
-      card.setAttribute('aria-disabled', 'true');
-      card.setAttribute('aria-pressed', 'false');
-      card.title = PRO_DEMO_MSG;
+    const note = card?.querySelector('.demo-pro-note');
+    if (note) note.remove();
+    const small = card?.querySelector('small');
+    if (small && /Mac workstation only/i.test(small.textContent || '')) {
+      small.textContent = 'A denser dashboard with tape, chart, board and methodology panels';
     }
-    const signal = document.getElementById('edition-signal');
-    if (signal) {
-      signal.setAttribute('aria-pressed', 'true');
-      signal.removeAttribute('aria-disabled');
-      signal.classList.remove('demo-edition-disabled');
-    }
-  }
-
-  function isProfessionalTrigger(node) {
-    if (!node) return false;
-    if (node.id === 'edition-pro') return true;
-    if (node.dataset?.v43Edition === 'professional') return true;
-    if (node.closest?.('#edition-pro')) return true;
-    return Boolean(node.closest?.('[data-v43-edition="professional"]'));
   }
 
   function setupGuards() {
@@ -162,13 +127,6 @@
       (event) => {
         const button = event.target.closest('button, .primary-btn, .ghost-btn, .link-btn, .edition-card');
         if (!button || button.disabled) return;
-        if (isProfessionalTrigger(button)) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          forceStandardEdition();
-          toast(PRO_DEMO_MSG);
-          return;
-        }
         const id = button.id;
         if (MAC_ONLY.has(id)) {
           event.preventDefault();
@@ -327,7 +285,7 @@
       session.classList.add('demo-mac-only');
       session.title = 'Last US session replay is labelled on this public demo; full collector replay stays on your Mac.';
     }
-    forceStandardEdition();
+    clearProfessionalDemoLock();
     const settingsTitle = document.querySelector('#view-settings .page-title > div > p');
     if (settingsTitle && !settingsTitle.dataset.demoWiring) {
       settingsTitle.dataset.demoWiring = '1';
@@ -558,6 +516,7 @@
     trimAllTools();
     wireFocusDesk();
     markMacOnlySettings();
+    clearProfessionalDemoLock();
     assertDemoChrome();
     setupGuards();
     wireDeskShortcuts();
@@ -568,18 +527,20 @@
       softHideNav();
       trimAllTools();
       markMacOnlySettings();
-      forceStandardEdition();
+      clearProfessionalDemoLock();
       assertDemoChrome();
       syncFocusNav(window.E?.view || 'overview');
       window.MarketDeskDemoPolish?.refresh();
+      window.MarketDeskProDashboard?.refresh?.();
       firstRunCta();
     });
     window.addEventListener('marketdesk:edition-change', () => {
-      if (document.body.dataset.edition === 'professional') forceStandardEdition();
+      clearProfessionalDemoLock();
       assertDemoChrome();
+      window.MarketDeskProDashboard?.refresh?.();
     });
     window.addEventListener('marketdesk:preference-saved', () => {
-      forceStandardEdition();
+      clearProfessionalDemoLock();
       assertDemoChrome();
     });
     const nav = document.getElementById('nav');

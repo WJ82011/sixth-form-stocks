@@ -209,7 +209,7 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-top')){
       const top=document.createElement('header');
       top.id='look43-top';top.className='look43-top';
-      top.innerHTML=`<a href="#" id="look43-brand"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search symbol" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard">Standard</button><button type="button" data-v43-edition="professional">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
+      top.innerHTML=`<a href="#" id="look43-brand"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search companies, tickers or topics…" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard">Standard</button><button type="button" data-v43-edition="professional">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
       document.body.append(top);
       top.querySelector('#look43-search').addEventListener('submit',event=>{
         event.preventDefault();
@@ -240,7 +240,7 @@ const Look43=window.Look43=(()=>{
       const panel=document.getElementById('main-chart-panel');
       if(panel)document.body.append(panel);
       home.innerHTML=`<details id="desk50-visit" class="look43-card"><summary>Since your last visit</summary><div id="desk50-visit-body">Checking saved records…</div></details><details id="overnight51-report" class="look43-card"><summary>Overnight research</summary><div id="overnight51-body">Checking the job log…</div></details><div id="look43-board"><section class="look43-chartcard"><div id="look43-head"></div><div class="look43-tools" id="look43-tools"></div><div id="home43-chart"></div><p id="look43-coverage"></p><p id="desk50-status"></p></section><aside class="look43-side"><section class="look43-card"><header><h2>Watchlist</h2><button type="button" data-view="markets" aria-label="Edit watchlist">···</button></header><div id="look43-watch"></div></section><section class="look43-card"><header><h2>Company events</h2><button type="button" data-view="company" aria-label="Open company events">···</button></header><div id="look43-events"></div></section></aside><section class="look43-card look43-heat" id="look43-heat"></section><section class="look43-card look43-tape" id="look43-tape"></section></div>`;
-      if(panel)document.getElementById('home43-chart').append(panel);
+      if(panel)document.getElementById('home43-chart')?.append(panel);
       window.Workspace60?.mount();
       window.Annotate60?.mount();
       home.addEventListener('click',event=>{

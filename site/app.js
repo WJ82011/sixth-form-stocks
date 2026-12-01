@@ -240,6 +240,10 @@ async function restoreWorkspace(){
       merged.portfolio=localStorage.getItem('md-reborn-portfolio')!==null?current.portfolio:snapshot.portfolio;
       merged.analystDrafts=localStorage.getItem('md-analyst-drafts-v35')!==null?current.analystDrafts:snapshot.analystDrafts;
       merged.journal=(typeof Journal49!=='undefined'?Journal49.merge(current.journal,snapshot.journal):snapshot.journal||current.journal||[]);
+      // Always keep local appearance/edition prefs when present. Public demo /api/workspace
+      // returns empty preferences {}, which must not wipe Standard/Professional after reload.
+      if(localStorage.getItem('md-reborn-workstation-v1')!==null)merged.preferences=current.preferences;
+      if(localStorage.getItem('md-reborn-design-v28')!==null)merged.design=current.design;
       const mapping={'md-analyst-drafts-v35':merged.analystDrafts,'md-reborn-watch':merged.watch,'md-reborn-names':merged.names,'md-reborn-notes':merged.notes,'md-reborn-journal':merged.journal,'md-reborn-reports':merged.reports,'md-reborn-portfolio':merged.portfolio,'md-reborn-workstation-v1':merged.preferences,'md-reborn-design-v28':merged.design,'md-reborn-v3':merged.v3,'md-tape-symbol':merged.tapeSymbol};
       if(localStorage.getItem('md-analyst-drafts-v35')!==null)delete mapping['md-analyst-drafts-v35'];
       commitBrowserRecords(mapping);

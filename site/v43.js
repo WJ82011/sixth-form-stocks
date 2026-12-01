@@ -12,8 +12,9 @@ const Desk43=window.Desk43=(()=>{
     document.querySelectorAll('[data-v43-edition]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.v43Edition===(professional?'professional':'standard'))));
     const label=document.getElementById('desk-edition-label');
     if(label){
-      if(document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode)label.textContent='DEMO / 01';
-      else label.textContent=professional?'PROFESSIONAL / 02':'STANDARD / 01';
+      const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode;
+      const edition=professional?'PROFESSIONAL':'STANDARD';
+      label.textContent=demo?('DEMO · '+edition):(edition+(professional?' / 02':' / 01'));
     }
     const heading=document.getElementById('desk-overview-edition');
     if(heading)heading.textContent=professional?'THE PROFESSIONAL MODE':'THE STANDARD MODE';
