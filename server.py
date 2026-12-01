@@ -88,7 +88,8 @@ CRITICAL_SITE_ASSETS = (
     'index.html', 'app.js', 'view-loader.js', 'release.js', 'cloud-host.js',
     'public-host-mode.js', 'demo-wiring.js', 'demo-polish.js', 'demo-chrome.css',
     'pro-dashboard.js', 'pro-dashboard.css', 'pro.js', 'pro.css', 'terminal.js',
-    'terminal.css', 'look43.js', 'look43.css', 'styles.css', 'tape.js', 'tape.css',
+    'terminal.css', 'look43.js', 'look43.css', 'chart43.js', 'motion.css', 'v43.css',
+    'styles.css', 'tape.js', 'tape.css',
 )
 
 

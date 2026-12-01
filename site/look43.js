@@ -81,6 +81,7 @@ const Look43=window.Look43=(()=>{
     series=next==='candles'?'candles':'line';
     try{localStorage.setItem('md-look-series',series)}catch{}
     syncSeriesButtons();
+    if(typeof pulseChartSeriesSwap==='function')pulseChartSeriesSwap();
     if(series==='candles'){
       const bumped=dailyRangeForCandles();
       const loading=loadCandles(true).then(()=>{paint();if(!bumped&&typeof drawChart==='function')drawChart()});
@@ -96,7 +97,13 @@ const Look43=window.Look43=(()=>{
     if(typeof setChartRange==='function')setChartRange(range);
     if(wantsCandles()&&['1H','1D'].includes(range)){
       const feed=document.getElementById('look43-feed');
-      if(feed)feed.textContent='Candles need a daily range (1W+) · showing the line for '+range+'.';
+      const demoHost=E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true';
+      if(feed&&!demoHost)feed.textContent='Candles need a daily range (1W+) · showing the line for '+range+'.';
+      else if(feed&&demoHost){
+        const live=window.MarketDeskHost?.quoteSource==='live';
+        const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+        feed.textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+      }
     }else if(wantsCandles())loadCandles();
     paint();
   }

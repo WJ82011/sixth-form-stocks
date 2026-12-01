@@ -1,7 +1,7 @@
 /* Chart inspection: crosshair, pan, zoom, pin, reset and back to live.
    The view stays put when newer prices arrive unless Back to live is on. */
 const Chart43=window.Chart43=(()=>{
-  const state={live:true,from:null,to:null,pinned:null,drag:null,review:false};
+  const state={live:true,from:null,to:null,pinned:null,drag:null,review:false,panFrame:0};
   const reduced=()=>document.body?.dataset?.motion==='off'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function source(){
     if(window.Replay43?.active)return Replay43.prices();
@@ -60,6 +60,13 @@ const Chart43=window.Chart43=(()=>{
     if(note)note.textContent=window.Replay43?.active?'Replay is showing only prices reached so far.':state.live?'Following the latest saved price.':'Inspecting older prices. The view stays here as new prices arrive.';
     if(back)back.hidden=state.live&&!window.Replay43?.active;
   }
+  function applyDrag(canvas){
+    if(!state.drag)return;
+    const width=canvas.getBoundingClientRect().width||1;
+    const delta=(state.drag.x-state.drag.xLatest)/width*(state.drag.to-state.drag.from);
+    if(Math.abs(state.drag.xLatest-state.drag.x)>3)state.drag.moved=true;
+    setWindow(state.drag.from+delta,state.drag.to+delta);
+  }
   function bindCanvas(canvas){
     if(!canvas||canvas.dataset.chart43Bound==='1')return;
     canvas.dataset.chart43Bound='1';
@@ -70,32 +77,41 @@ const Chart43=window.Chart43=(()=>{
       event.preventDefault();
       const box=span();if(!box)return;
       const ratio=Math.max(0,Math.min(1,(event.clientX-canvas.getBoundingClientRect().left)/canvas.getBoundingClientRect().width));
-      zoom(event.deltaY>0?1.18:0.84,box.from+(box.to-box.from)*ratio);
+      // Gentler zoom steps keep pan/zoom feeling continuous instead of jumpy.
+      zoom(event.deltaY>0?1.12:0.89,box.from+(box.to-box.from)*ratio);
     },{passive:false});
     canvas.addEventListener('pointerdown',event=>{
       if(event.button!==0)return;
       canvas.setPointerCapture(event.pointerId);
       const box=span();
-      state.drag=box?{x:event.clientX,from:box.from,to:box.to,moved:false}:null;
+      state.drag=box?{x:event.clientX,xLatest:event.clientX,from:box.from,to:box.to,moved:false}:null;
     });
     canvas.addEventListener('pointermove',event=>{
       if(!state.drag)return;
-      const width=canvas.getBoundingClientRect().width||1;
-      const delta=(state.drag.x-event.clientX)/width*(state.drag.to-state.drag.from);
-      if(Math.abs(event.clientX-state.drag.x)>3)state.drag.moved=true;
-      setWindow(state.drag.from+delta,state.drag.to+delta);
+      state.drag.xLatest=event.clientX;
+      // RAF-throttle redraws so fast pans do not flood drawChart.
+      if(state.panFrame)return;
+      state.panFrame=requestAnimationFrame(()=>{
+        state.panFrame=0;
+        applyDrag(canvas);
+      });
     });
     canvas.addEventListener('pointerup',event=>{
+      if(state.panFrame){cancelAnimationFrame(state.panFrame);state.panFrame=0;applyDrag(canvas)}
       if(state.drag&&!state.drag.moved)pinAt(event.clientX-canvas.getBoundingClientRect().left);
+      state.drag=null;
+    });
+    canvas.addEventListener('pointercancel',()=>{
+      if(state.panFrame){cancelAnimationFrame(state.panFrame);state.panFrame=0}
       state.drag=null;
     });
     canvas.addEventListener('keydown',event=>{
       const box=span();if(!box)return;
-      const step=(box.to-box.from)*0.12;
+      const step=(box.to-box.from)*0.1;
       if(event.key==='ArrowLeft'){event.preventDefault();pan(-step)}
       else if(event.key==='ArrowRight'){event.preventDefault();pan(step)}
-      else if(event.key==='+'||event.key==='='){event.preventDefault();zoom(0.8,(box.from+box.to)/2)}
-      else if(event.key==='-'||event.key==='_'){event.preventDefault();zoom(1.25,(box.from+box.to)/2)}
+      else if(event.key==='+'||event.key==='='){event.preventDefault();zoom(0.86,(box.from+box.to)/2)}
+      else if(event.key==='-'||event.key==='_'){event.preventDefault();zoom(1.16,(box.from+box.to)/2)}
       else if(event.key==='Home'){event.preventDefault();backToLive()}
       else if(event.key==='Escape'){state.pinned=null;draw()}
       else if(event.key==='0'){event.preventDefault();reset()}

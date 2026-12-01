@@ -1,12 +1,13 @@
-/* Live Tape 1.1.3 · verified Finnhub events, honest DEMO replay, sourced stock-autocomplete. */
+/* Live Tape 1.1.4 · smoother marquee/table updates, honest DEMO/LIVE feed status. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
+const TAPE_MARQUEE_MS = 38000;
 const T = {
   symbol:'AAPL', range:'1h', follow:true, pause:false, anchor:0,
   events:[], chartStyle:'trades', review:null, reviewId:0, frozen:null, minSize:0, hoverX:null, hoverY:null, loadId:0, setup:false,
-  refreshTimer:0, redrawTimer:0, hoverFrame:0, lastMarqueeSymbols:'', viewport:null,
-  chartLayout:null, recentReceived:0, lastError:'', lastSeenTrade:null,
-  dragStart:null, pendingDuringLoad:[], loading:false, lastSwitcherRender:0, lastShortcutKey:'', lastRadarRender:0, lastRadarFilter:'',
+  refreshTimer:0, redrawTimer:0, hoverFrame:0, lastMarqueeSymbols:'', marqueeProgress:0, viewport:null,
+  chartLayout:null, recentReceived:0, lastError:'', lastSeenTrade:null, lastTradeSignature:'',
+  dragStart:null, pendingDuringLoad:[], loading:false, loadingSymbol:'', lastSwitcherRender:0, lastShortcutKey:'', lastRadarRender:0, lastRadarFilter:'',
   searchTimer:0, searchRequest:0, searchActive:-1, searchResults:[], searchCache:new Map(), searchLoading:false, searchError:''
 };
 window.TapeReview = T;
@@ -294,9 +295,9 @@ function tapeOnTrades(trades){
 function tapeScheduleRefresh(full){
   if(E.view!=='tape'||T.pause)return;
   if(full){
-    if(!T.refreshTimer)T.refreshTimer=setTimeout(()=>{T.refreshTimer=0;tapeRender()},280);
+    if(!T.refreshTimer)T.refreshTimer=setTimeout(()=>{T.refreshTimer=0;tapeRender()},160);
   }else if(!T.redrawTimer){
-    T.redrawTimer=setTimeout(()=>{T.redrawTimer=0;tapeRender()},240);
+    T.redrawTimer=setTimeout(()=>{T.redrawTimer=0;tapeRender()},120);
   }
 }
 function tapeOnMarketData(){
@@ -310,9 +311,15 @@ async function tapeReload(){
   const symbol=T.symbol;
   if(T.loading&&T.loadingSymbol===symbol)return;
   const req=++T.loadId;
-  T.loading=true;T.loadingSymbol=symbol;T.pendingDuringLoad=[];T.lastError='';
+  T.loading=true;T.loadingSymbol=symbol;T.pendingDuringLoad=[];T.lastError='';T.lastTradeSignature='';
   $('tape-symbol-title').textContent=symbol;
   $('tape-symbol-name').textContent=safeName(symbol);
+  // Symbol switches clear events first; show a loading row instead of a stuck empty table.
+  // Reconnect keeps existing rows until the fresh packet lands.
+  if(E.view==='tape'){
+    tapeRenderHealth();
+    if(!T.events.length){tapeRenderTrades([]);tapeDraw([])}
+  }
   try{
     const data=await api('/api/tape?symbol='+encodeURIComponent(symbol)+'&since='+Math.max(0,nowMs()-86400000)+'&limit=4000');
     if(req!==T.loadId)return;
@@ -340,7 +347,8 @@ function tapeSelect(sym){
   if(sym===T.symbol){tapeCloseSuggestions(true);tapeRenderSwitcher(true);return}
   const was=T.symbol;T.symbol=sym;T.anchor=0;T.follow=true;T.pause=false;
   T.reviewId++;T.review=null;T.frozen=null;tapeReviewControls();
-  T.events=[];T.lastSeenTrade=null;T.hoverX=null;
+  // Drop the previous symbol's trades before paint so the table never shows the wrong ticker.
+  T.events=[];T.lastSeenTrade=null;T.hoverX=null;T.lastTradeSignature='';
   saveJSON('md-tape-symbol',sym);
   tapeCloseSuggestions(true);
   $('tape-symbol-filter').blur();
@@ -350,7 +358,7 @@ function tapeSelect(sym){
   $('tape-follow').textContent='◉ Follow latest';
   // Keep one socket. Reconnect only when the desired symbol is not subscribed.
   if(was!==sym&&E.view==='tape')resubscribe();
-  tapeRender();tapeReload();tapeRenderRadar();tapeRenderHealth();tapeRenderSwitcher(true);
+  tapeRenderRadar();tapeRenderHealth();tapeRenderSwitcher(true);tapeReload();
 }
 function tapeSetRange(range){
   if(!(range in TAPE_RANGES))return;
@@ -435,20 +443,50 @@ function tapeRenderMetrics(events){
 }
 function tapeRenderTrades(events){
   const body=$('tape-trades-body');
-  if(!events.length){body.innerHTML=`<tr><td colspan="5" class="tape-empty-row">${E.demoMode?`No bundled demo trades in the ${escapeHtml(T.range.toUpperCase())} window. Try 24H, or reconnect to reload the snapshot replay.`:`No recorded Finnhub trades within ${escapeHtml(T.range.toUpperCase())}. Keep Market Desk open during the trading session to collect real observations.`}</td></tr>`;$('tape-record-count').textContent='0';return}
+  if(T.loading&&!events.length){
+    body.innerHTML=`<tr><td colspan="5" class="tape-empty-row tape-loading-row" role="status">Loading recorded trades for ${escapeHtml(T.symbol)}…</td></tr>`;
+    $('tape-record-count').textContent='…';
+    T.lastTradeSignature='loading:'+T.symbol;
+    return;
+  }
+  if(!events.length){
+    const emptyKey='empty:'+T.symbol+':'+T.range+':'+(E.demoMode?'demo':'live');
+    if(T.lastTradeSignature!==emptyKey){
+      T.lastTradeSignature=emptyKey;
+      body.classList.add('tape-table-flash');
+      body.innerHTML=`<tr><td colspan="5" class="tape-empty-row">${E.demoMode?`No bundled demo trades in the ${escapeHtml(T.range.toUpperCase())} window. Try 24H, or reconnect to reload the snapshot replay.`:`No recorded Finnhub trades within ${escapeHtml(T.range.toUpperCase())}. Keep Market Desk open during the trading session to collect real observations.`}</td></tr>`;
+      requestAnimationFrame(()=>body.classList.remove('tape-table-flash'));
+    }
+    $('tape-record-count').textContent='0';
+    return;
+  }
   const matching=[];
   for(let index=events.length-1;index>=0&&matching.length<75;index--){
     if(events[index].v>=T.minSize)matching.push(index);
   }
   const totalMatch=events.filter(e=>e.v>=T.minSize).length;
   $('tape-record-count').textContent=tapeNum(totalMatch)+(totalMatch>matching.length?' · showing '+matching.length:'');
-  if(!matching.length){body.innerHTML='<tr><td colspan="5" class="tape-empty-row">No trades meet this size filter.</td></tr>';return;}
+  if(!matching.length){
+    const filterKey='filter:'+T.symbol+':'+T.minSize;
+    if(T.lastTradeSignature!==filterKey){
+      T.lastTradeSignature=filterKey;
+      body.innerHTML='<tr><td colspan="5" class="tape-empty-row">No trades meet this size filter.</td></tr>';
+    }
+    return;
+  }
   const feedLabel=E.demoMode?'● DEMO':'● TRADE';
+  const signature=T.symbol+'|'+T.range+'|'+T.minSize+'|'+matching.map(index=>{
+    const e=events[index];return e.id||(e.t+':'+e.p+':'+e.v);
+  }).join(',');
+  if(signature===T.lastTradeSignature)return;
+  T.lastTradeSignature=signature;
+  body.classList.add('tape-table-flash');
   body.innerHTML=matching.map(index=>{
     const e=events[index],prior=events[index-1];
     const delta=prior?e.p-prior.p:null;
-    return `<tr><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':''}">${feedLabel}</span></td></tr>`
+    return `<tr><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':''}">${feedLabel}</span></td></tr>`;
   }).join('');
+  requestAnimationFrame(()=>body.classList.remove('tape-table-flash'));
 }
 function tapeRenderRadar(force=false){
   const filter=String($('tape-symbol-filter').value||'').trim().toUpperCase();
@@ -474,6 +512,25 @@ function tapeMarqueeItemHtml(sym){
   const tone=q?(q.change>0?' mq-up':q.change<0?' mq-down':q.change===0?' mq-flat':''):'';
   return `<div class="tape-mq-item${tone}" data-mq="${escapeHtml(sym)}" title="${escapeHtml(sym)}${q?' · '+tapePrice(sym,q.p)+' · '+fmtPct(q.change)+' · '+badge.text:' · no quote yet'}"><span class="mq-sym">${escapeHtml(sym)}</span><span class="mq-price">${q?escapeHtml(tapePrice(sym,q.p)):'—'}</span><span class="mq-pct ${move}">${q?escapeHtml(fmtPct(q.change)):'—'}</span><span class="${typeClass}">${escapeHtml(badge.text)}</span></div>`;
 }
+function tapeMarqueeProgress(shell){
+  try{
+    if(typeof getComputedStyle!=='function'||!shell)return T.marqueeProgress||0;
+    const transform=getComputedStyle(shell).transform;
+    if(!transform||transform==='none')return T.marqueeProgress||0;
+    const parts=transform.match(/matrix(?:3d)?\(([^)]+)\)/);
+    if(!parts)return T.marqueeProgress||0;
+    const values=parts[1].split(',').map(Number);
+    const tx=transform.startsWith('matrix3d')?values[12]:values[4];
+    const width=Math.max(1,shell.scrollWidth||shell.offsetWidth||1);
+    const loop=width/2;
+    if(!(loop>0)||!Number.isFinite(tx))return T.marqueeProgress||0;
+    const progress=(((-tx)%loop)+loop)%loop/loop;
+    T.marqueeProgress=progress;
+    return progress;
+  }catch{
+    return T.marqueeProgress||0;
+  }
+}
 function tapeRenderMarquee(){
   const shell=$('tape-marquee');
   if(!shell)return;
@@ -483,18 +540,26 @@ function tapeRenderMarquee(){
   // the symbol signature is unchanged — querySelector alone missed that stuck state.
   const html=String(shell.innerHTML||'');
   const hasSets=/tape-mq-set/.test(html)&&/data-mq=/.test(html);
-  const needsBuild=symbols!==T.lastMarqueeSymbols||!hasSets;
+  const hasEmpty=/tape-marquee-empty/.test(html);
+  const needsBuild=symbols!==T.lastMarqueeSymbols||!hasSets||hasEmpty;
   if(!selected.length){
     T.lastMarqueeSymbols='';
     shell.classList.add('tape-marquee-track');
+    shell.style.animationDelay='';
     shell.innerHTML=`<div class="tape-marquee-empty">${E.demoMode?'Sample watchlist quotes appear here once the demo bundle loads.':'Watchlist prices will appear here when Finnhub supplies them.'}</div>`;
     return;
   }
   if(needsBuild){
+    const progress=hasSets?tapeMarqueeProgress(shell):(T.marqueeProgress||0);
     T.lastMarqueeSymbols=symbols;
     const content=selected.map(tapeMarqueeItemHtml).join('');
     shell.classList.add('tape-marquee-track');
+    // Preserve scroll phase across rebuilds so the strip does not jump to 0.
+    shell.style.animation='none';
     shell.innerHTML=`<div class="tape-mq-set">${content}</div><div class="tape-mq-set" aria-hidden="true">${content}</div>`;
+    void shell.offsetWidth;
+    shell.style.animation='';
+    shell.style.animationDelay=`-${(progress*TAPE_MARQUEE_MS/1000).toFixed(3)}s`;
   }
   const nodes=typeof shell.querySelectorAll==='function'?shell.querySelectorAll('[data-mq]'):[];
   // Fixture/offline mocks may not parse innerHTML; still keep the dual-set markup honest.
@@ -520,19 +585,28 @@ function tapeRenderMarquee(){
 function tapeRenderHealth(){
   const latest=E.trades.get(T.symbol),quote=E.quotes.get(T.symbol);
   const demoReplay=E.demoMode&&T.events.length>0;
-  const demoWaiting=E.demoMode&&!T.events.length;
+  const demoWaiting=E.demoMode&&(T.loading||!T.events.length);
   const live=!demoReplay&&!demoWaiting&&E.wsOpen&&E.subscribed.has(T.symbol)&&latest&&nowMs()-latest.receivedAt<180000&&nowMs()-latest.t<300000;
   const connecting=!demoReplay&&!demoWaiting&&E.configured&&!E.wsOpen;
   const missingKey=!demoReplay&&!demoWaiting&&!E.configured;
+  const loadingLive=!demoReplay&&!demoWaiting&&T.loading;
   // One honest pill string — demo-polish must not fight this label.
-  const pill=live?'● VERIFIED TRADE STREAM':demoReplay?'● DEMO TAPE · BUNDLED REPLAY':demoWaiting?'● DEMO TAPE · LOADING':E.wsOpen?'● CONNECTED / AWAITING TRADE':connecting?'● CONNECTING TO FINNHUB':missingKey?'● NO FINNHUB KEY':'● STREAM NOT CONNECTED';
-  $('tape-feed-pill').textContent=pill;
-  $('tape-feed-pill').className='tape-feed-pill '+(live?'tape-pill-live':demoReplay||demoWaiting?'tape-pill-demo':E.wsOpen||connecting?'tape-pill-idle':'tape-pill-offline');
-  $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting||connecting||E.wsOpen?'idle':'offline');
-  $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':E.wsOpen?'CONNECTED · TRANSPORT ONLY':missingKey?'NO FINNHUB KEY':E.wsError||(connecting?'CONNECTING':'DISCONNECTED');
+  const pill=live?'● VERIFIED TRADE STREAM'
+    :loadingLive?'● LOADING SAVED TRADES'
+    :demoReplay?'● DEMO TAPE · BUNDLED REPLAY'
+    :demoWaiting?'● DEMO TAPE · LOADING'
+    :E.wsOpen?'● CONNECTED / AWAITING TRADE'
+    :connecting?'● CONNECTING TO FINNHUB'
+    :missingKey?'● NO FINNHUB KEY'
+    :'● STREAM NOT CONNECTED';
+  const pillEl=$('tape-feed-pill');
+  pillEl.textContent=pill;
+  pillEl.className='tape-feed-pill '+(live?'tape-pill-live tape-pill-pulse':demoReplay||demoWaiting||loadingLive?'tape-pill-demo':E.wsOpen||connecting?'tape-pill-idle tape-pill-pulse-soft':'tape-pill-offline');
+  $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting||connecting||E.wsOpen||loadingLive?'idle':'offline');
+  $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':loadingLive?'LOADING · SAVED TRADES':E.wsOpen?'CONNECTED · TRANSPORT ONLY':missingKey?'NO FINNHUB KEY':E.wsError||(connecting?'CONNECTING':'DISCONNECTED');
   // Demo replay lives in T.events, not the live E.trades map — avoid "NONE CONFIRMED" while the table is full.
   const healthTrade=latest||T.lastSeenTrade||T.events[T.events.length-1]||null;
-  $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):'NONE CONFIRMED';
+  $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):(T.loading?'LOADING…':'NONE CONFIRMED');
   const quoteBadge=typeof quoteModeBadge==='function'?quoteModeBadge(T.symbol):null;
   $('tape-quote-status').textContent=quote?.quote
     ?((quoteBadge?.text||(nowMs()-quote.quote.t*1000>900000?'STALE REST QUOTE':'REST QUOTE'))+' · '+elapsed(quote.quote.t*1000))
@@ -540,7 +614,7 @@ function tapeRenderHealth(){
   $('tape-event-age').textContent=healthTrade?elapsed(healthTrade.t):'—';
   const latency=latest?latest.receivedAt-latest.t:null;
   $('tape-latency').textContent=latency!==null&&latency>=0?Math.round(latency)+' ms · approximate':E.demoMode&&healthTrade?'DEMO · remapped':'—';
-  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. Marquee prices may be LIVE · CACHED Finnhub REST quotes (latest print) — that is not a recorded trade stream. True tick tape needs Finnhub WebSocket via server.py on your Mac.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
+  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. Marquee prices may be LIVE · CACHED Finnhub REST quotes (latest print) — that is not a recorded trade stream. True tick tape needs Finnhub WebSocket via server.py on your Mac.':loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. The table stays empty until the recorded tape arrives — no invented ticks.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':connecting?'Opening the Finnhub WebSocket. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings for live trades on server.py. Public demo hosts stay DEMO / SNAPSHOT without inventing ticks.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
 }
 function tapeRender(){
   if(!T.setup||E.view!=='tape'||T.pause)return;
