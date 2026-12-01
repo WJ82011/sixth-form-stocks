@@ -21,8 +21,8 @@
     ['#view-learning .page-title > div > p', 'Sample training results from the bundle. Live collection needs server.py on your Mac.'],
     // Markets eyebrow is owned by demo-wiring assertDemoChrome (LIVE vs SNAPSHOT).
     ['#view-markets .page-title .eyebrow', null],
-    ['#view-tape .page-title .eyebrow', 'PUBLIC PORTFOLIO / BUNDLED TRADES'],
-    ['#view-tape .page-title > div > p', 'Replay labelled sample trades from the demo bundle. Live Finnhub sockets run on your Mac.'],
+    ['#view-tape .tape-head .eyebrow', 'PUBLIC PORTFOLIO / DEMO TAPE'],
+    ['#view-tape .tape-head > div > p', 'Replay labelled sample trades from the demo bundle. Marquee quotes stay SNAPSHOT or LIVE · CACHED; the table is not a Finnhub socket. Live ticks need server.py on your Mac.'],
     ['#view-forecast .page-title .eyebrow', 'PRICE ESTIMATES / DEMO DATA'],
     ['#view-forecast .forecast-banner p', 'Bundled daily closes only on this host. Calculate shows a labelled learned or withheld path, then links DEMO or LIVE headlines as student evidence — never silent inputs that nudge the purple line.'],
     ['#view-reports .page-title .eyebrow', 'INVESTMENT RESEARCH / DEMO BROWSER'],
@@ -227,14 +227,26 @@
   }
 
   function polishTapeChrome() {
-    const pill = document.getElementById('tape-feed-pill');
-    if (pill && document.querySelector('.view.active')?.id === 'view-tape') {
-      pill.textContent = '● DEMO RECORDING · BUNDLED TRADES';
+    // Title + eyebrow live in .tape-head (not .page-title). Keep H1 honest.
+    const title = document.querySelector('#view-tape .tape-head h1');
+    if (title) {
+      const version = title.querySelector('.tape-version');
+      const versionHtml = version ? version.outerHTML : '';
+      const next = 'Demo <span class="accent">Tape.</span> ' + versionHtml;
+      if (title.innerHTML.replace(/\s+/g, ' ').trim() !== next.replace(/\s+/g, ' ').trim()) {
+        title.innerHTML = next;
+      }
     }
+    const crumb = document.getElementById('breadcrumb-current');
+    if (crumb && document.querySelector('.view.active')?.id === 'view-tape' && crumb.textContent === 'Live Tape') {
+      crumb.textContent = 'Demo Tape';
+    }
+    // Do not overwrite #tape-feed-pill — tapeRenderHealth owns the honest DEMO TAPE label.
     const reco = document.getElementById('tape-reconnect');
     if (reco && !reco.dataset.demoPolish) {
       reco.dataset.demoPolish = '1';
       reco.title = 'Replay bundled demo trades (not a live Finnhub socket).';
+      reco.setAttribute('aria-label', 'Reload bundled demo tape replay');
     }
   }
 

@@ -50,8 +50,8 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=4.3.16'],
-      styles: ['/tape.css'],
+      scripts: ['/tape.js?v=4.3.17'],
+      styles: ['/tape.css?v=4.3.17'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
