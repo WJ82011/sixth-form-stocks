@@ -4,19 +4,47 @@
 (function(){
   'use strict';
   const STORAGE_KEY='md-reborn-workstation-v1';
+  const LOCAL_PRO_FLAG='md-reborn-local-pro-default-v94';
   const DEFAULTS=Object.freeze({edition:'signal',density:'balanced',colour:'blue',chartHeight:'standard',contrast:'normal',ticker:true,motion:true});
   const ALLOWED=Object.freeze({edition:['signal','professional'],density:['balanced','compact','terminal'],colour:['blue','brass','cyan','mint','violet'],chartHeight:['standard','large','xl'],contrast:['normal','high']});
   const el=id=>document.getElementById(id);
   let prefs={...DEFAULTS};
   let renderKey='';
+  function localWorkstation(){
+    const host=window.MarketDeskPublicHost?.resolve?.(typeof location!=='undefined'?location:undefined);
+    const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode||host?.demoMode;
+    return Boolean(host?.localPython)&&!demo;
+  }
+  function baseDefaults(){
+    return {...DEFAULTS,edition:localWorkstation()?'professional':DEFAULTS.edition};
+  }
   function normalise(raw){
-    const p={...DEFAULTS};
+    const p={...baseDefaults()};
     if(!raw||typeof raw!=='object'||Array.isArray(raw))return p;
     for(const key of Object.keys(ALLOWED))if(ALLOWED[key].includes(raw[key]))p[key]=raw[key];
     for(const key of ['ticker','motion'])if(typeof raw[key]==='boolean')p[key]=raw[key];
     return p;
   }
-  function restore(){try{const p=normalise(JSON.parse(localStorage.getItem(STORAGE_KEY)));if(!localStorage.getItem('md-reborn-rounded-v24')){if(p.colour==='brass')p.colour='blue';localStorage.setItem(STORAGE_KEY,JSON.stringify(p));localStorage.setItem('md-reborn-rounded-v24','1');}return p}catch(_){return {...DEFAULTS}}}
+  function restore(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      let p=normalise(raw?JSON.parse(raw):null);
+      if(!localStorage.getItem('md-reborn-rounded-v24')){
+        if(p.colour==='brass')p.colour='blue';
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(p));
+        localStorage.setItem('md-reborn-rounded-v24','1');
+      }
+      // One-shot: Mac server.py lands on the denser Professional desk (Standard still available).
+      if(localWorkstation()&&!localStorage.getItem(LOCAL_PRO_FLAG)){
+        p.edition='professional';
+        localStorage.setItem(LOCAL_PRO_FLAG,'1');
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(p));
+      }
+      return p;
+    }catch(_){
+      return {...baseDefaults()};
+    }
+  }
   function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(prefs));el('preferences-feedback').textContent='✓ Preferences saved locally';window.dispatchEvent(new Event('marketdesk:preference-saved'));return true}catch(_){el('preferences-feedback').textContent='Changes applied, but browser storage is unavailable';return false}}
   function apply(){
     const body=document.body;
@@ -142,7 +170,7 @@
     for(const key of ['ticker','motion'])el('pref-'+key).addEventListener('change',e=>setPref(key,e.target.checked));
     for(const node of document.querySelectorAll('.colour-choice'))node.addEventListener('click',()=>setPref('colour',node.dataset.colour));
     el('pro-matrix-sort').addEventListener('change',()=>{renderKey='';renderPanels()});
-    el('preferences-reset').addEventListener('click',()=>{prefs={...DEFAULTS};apply();save();el('preferences-feedback').textContent='✓ Default appearance restored'});
+    el('preferences-reset').addEventListener('click',()=>{prefs={...baseDefaults()};apply();save();el('preferences-feedback').textContent='✓ Default appearance restored'});
     apply();
     // Switching workspaces must render institutional widgets immediately,
     // without waiting for the background refresh interval.

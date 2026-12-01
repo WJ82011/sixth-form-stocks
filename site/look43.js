@@ -201,7 +201,9 @@ const Look43=window.Look43=(()=>{
       // Public demo: My Desk opens Overview (Home is soft-hidden / Mac-shaped).
       rail.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
         let view=button.dataset.view;
-        if(view==='home'&&(document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode))view='overview';
+        const demoHost=document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode;
+        // My Desk → denser Professional Overview on local workstation / public demo.
+        if(view==='home'&&(demoHost||document.body.dataset.edition==='professional'))view='overview';
         changeView(view);
       }));
       rail.querySelector('[data-look-tools]')?.addEventListener('click',()=>document.getElementById('focus-tools')?.click());
@@ -220,6 +222,11 @@ const Look43=window.Look43=(()=>{
         setSelected(symbol);
         changeView((document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode)?'overview':'home');
         paint();
+      });
+      top.querySelector('#look43-brand')?.addEventListener('click',event=>{
+        event.preventDefault();
+        const demoHost=document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode;
+        changeView(demoHost||document.body.dataset.edition==='professional'?'overview':'home');
       });
       top.querySelector('#look43-mode').addEventListener('click',event=>{
         const button=event.target.closest('[data-v43-edition]');
@@ -267,47 +274,9 @@ const Look43=window.Look43=(()=>{
     const shown=bars.filter(bar=>bar.t>=from&&bar.t<=to&&Number.isFinite(bar.o)&&Number.isFinite(bar.h)&&Number.isFinite(bar.l)&&Number.isFinite(bar.c));
     return shown.length?shown:null;
   }
-  function paint(){
-    ensure();
-    if(typeof E==='undefined')return;
+  function paintChrome(){
     const professional=document.body.dataset.edition==='professional';
     document.body.dataset.look=professional?'professional':'standard';
-    const quote=typeof quoteFor==='function'?quoteFor(E.selected):null;
-    const name=E.names?.[E.selected]||E.selected||'Choose a stock';
-    const price=quote?money(E.selected,quote.p):'No saved price';
-    const move=pct(changeFor(E.selected));
-    const up=Number(changeFor(E.selected))>=0;
-    const head=document.getElementById('look43-head');
-    if(!head)return;
-    const savedLabel=E.savedSession
-      ?'Saved session'
-      :(window.MarketDeskHost?.quoteSource==='live'?'Live quote (cached)':'Recorded prices');
-    head.innerHTML=professional?`<div><strong>${escapeHtml(E.selected||'')}</strong><span>${escapeHtml(name)}</span></div><div><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`:`<div><h2>${escapeHtml(name)}</h2><span class="look43-pill">${escapeHtml(E.selected||'')}</span></div><div class="look43-price"><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`;
-    const ranges=professional?['1H','1D','1W','1M']:['1H','1D','1W','1M','3M','1Y'];
-    const toolbar=document.getElementById('look43-tools');
-    if(toolbar.dataset.edition!==document.body.dataset.look+'-68'){
-      toolbar.dataset.edition=document.body.dataset.look+'-68';
-      toolbar.innerHTML=`${professional?'':`<div class="look43-series"><button type="button" data-look-series="line" aria-pressed="${series!=='candles'}">Line</button><button type="button" data-look-series="candles" aria-pressed="${series==='candles'}">Candles</button></div>`}<div class="look43-ranges">${ranges.map(range=>`<button type="button" data-look-range="${range}" aria-pressed="${E.range===range}">${range}</button>`).join('')}</div><button type="button" id="look43-ask">Ask Intelligence</button><button type="button" id="look43-reset">Reset</button><button type="button" data-journal="chart">Save evidence</button><button type="button" data-desk68="move">Investigate this move</button><button type="button" data-desk68="compare">Compare a company</button><button type="button" data-desk68="financials">Supported financials</button>`;
-      wireToolbarButtons(toolbar);
-      window.Annotate60?.mount?.();
-    }
-    syncSeriesButtons();
-    toolbar.querySelectorAll('[data-look-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lookRange===E.range)));
-    syncSeriesDock();
-    const note=document.getElementById('overview-chart-note')?.textContent||document.getElementById('chart-data-coverage')?.textContent||'';
-    const brief=document.getElementById('chart-observed-summary')?.textContent||'';
-    const forecast=document.getElementById('chart-forecast-legend')?.textContent||'';
-    const coverage=document.getElementById('look43-coverage');
-    coverage.replaceChildren();
-    const summary=document.createElement('p');
-    summary.textContent=(brief.split('·')[0]||note.split('.')[0]||'Checking saved prices').trim();
-    const detail=document.createElement('details');
-    const label=document.createElement('summary');
-    label.textContent='Coverage and forecast detail';
-    const more=document.createElement('p');
-    more.textContent=[brief,forecast,note,barsSource&&wantsCandles()?'OHLC: '+barsSource:''].filter(Boolean).join(' ');
-    detail.append(label,more);
-    coverage.append(summary,detail);
     const observed=E.verifiedAt?new Date(E.verifiedAt).toLocaleTimeString('en-GB',{hour12:false})+' last recorded trade':'No trade recorded this session';
     const feed=document.getElementById('look43-feed');
     const demoHost=E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true';
@@ -316,17 +285,73 @@ const Look43=window.Look43=(()=>{
       const live=window.MarketDeskHost?.quoteSource==='live';
       const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
       feed.textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+    }else if(feed&&typeof currentMode==='function'){
+      const mode=currentMode();
+      if(mode==='live')feed.textContent='LIVE · verified trade';
+      else if(mode==='quotes')feed.textContent='QUOTE SNAPSHOTS';
+      else if(mode==='waiting')feed.textContent='CONNECTED · awaiting trade';
+      else if(mode==='connecting')feed.textContent='Connecting to Finnhub…';
+      else if(mode==='nokey')feed.textContent='No Finnhub key in Settings';
+      else feed.textContent=(['1H','1D'].includes(E.range)?observed+' · collector '+(E.backgroundCollector?'on':'off'):'Daily chart uses saved closes · '+observed);
     }else if(feed&&!(wantsCandles()&&barsSource&&demoHost)){
       feed.textContent=(['1H','1D'].includes(E.range)?observed+' · collector '+(E.backgroundCollector?'on':'off'):'Daily chart uses saved closes · '+observed);
     }
     document.querySelectorAll('#look43-mode [data-v43-edition]').forEach(button=>button.setAttribute('aria-pressed',String((professional?'professional':'standard')===button.dataset.v43Edition)));
-    const active=(document.querySelector('.view.active')?.id||'').replace('view-','');
+    const active=(document.querySelector('.view.active')?.id||'').replace('view-','')||E.view||'overview';
     const area={home:'home',overview:'home',alerts:'home',portfolio:'home',tape:'home',markets:'markets',heatmap:'markets',crypto:'markets',screener:'markets',comparison:'markets',indicators:'markets',news:'markets',macro:'markets',company:'company',calendar:'company',forecast:'company',accuracy:'company',valuation:'company',intelligence:'company',research:'research',reports:'research',learning:'research',settings:'settings'};
     document.querySelectorAll('#look43-rail [data-view]').forEach(button=>{if(button.dataset.view===(area[active]||active))button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
+  }
+  function paint(){
+    ensure();
+    if(typeof E==='undefined')return;
+    const professional=document.body.dataset.edition==='professional';
+    paintChrome();
+    const quote=typeof quoteFor==='function'?quoteFor(E.selected):null;
+    const name=E.names?.[E.selected]||E.selected||'Choose a stock';
+    const price=quote?money(E.selected,quote.p):'No saved price';
+    const move=pct(changeFor(E.selected));
+    const up=Number(changeFor(E.selected))>=0;
+    const head=document.getElementById('look43-head');
+    // Overview / Professional denser desk does not mount the Home look43 board — still keep chrome live.
+    if(!head)return;
+    const savedLabel=E.savedSession
+      ?'Saved session'
+      :(window.MarketDeskHost?.quoteSource==='live'?'Live quote (cached)':'Recorded prices');
+    head.innerHTML=professional?`<div><strong>${escapeHtml(E.selected||'')}</strong><span>${escapeHtml(name)}</span></div><div><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`:`<div><h2>${escapeHtml(name)}</h2><span class="look43-pill">${escapeHtml(E.selected||'')}</span></div><div class="look43-price"><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`;
+    const ranges=professional?['1H','1D','1W','1M']:['1H','1D','1W','1M','3M','1Y'];
+    const toolbar=document.getElementById('look43-tools');
+    if(toolbar&&toolbar.dataset.edition!==document.body.dataset.look+'-68'){
+      toolbar.dataset.edition=document.body.dataset.look+'-68';
+      toolbar.innerHTML=`${professional?'':`<div class="look43-series"><button type="button" data-look-series="line" aria-pressed="${series!=='candles'}">Line</button><button type="button" data-look-series="candles" aria-pressed="${series==='candles'}">Candles</button></div>`}<div class="look43-ranges">${ranges.map(range=>`<button type="button" data-look-range="${range}" aria-pressed="${E.range===range}">${range}</button>`).join('')}</div><button type="button" id="look43-ask">Ask Intelligence</button><button type="button" id="look43-reset">Reset</button><button type="button" data-journal="chart">Save evidence</button><button type="button" data-desk68="move">Investigate this move</button><button type="button" data-desk68="compare">Compare a company</button><button type="button" data-desk68="financials">Supported financials</button>`;
+      wireToolbarButtons(toolbar);
+      window.Annotate60?.mount?.();
+    }
+    syncSeriesButtons();
+    toolbar?.querySelectorAll('[data-look-range]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lookRange===E.range)));
+    syncSeriesDock();
+    const note=document.getElementById('overview-chart-note')?.textContent||document.getElementById('chart-data-coverage')?.textContent||'';
+    const brief=document.getElementById('chart-observed-summary')?.textContent||'';
+    const forecast=document.getElementById('chart-forecast-legend')?.textContent||'';
+    const coverage=document.getElementById('look43-coverage');
+    if(coverage){
+      coverage.replaceChildren();
+      const summary=document.createElement('p');
+      summary.textContent=(brief.split('·')[0]||note.split('.')[0]||'Checking saved prices').trim();
+      const detail=document.createElement('details');
+      const label=document.createElement('summary');
+      label.textContent='Coverage and forecast detail';
+      const more=document.createElement('p');
+      more.textContent=[brief,forecast,note,barsSource&&wantsCandles()?'OHLC: '+barsSource:''].filter(Boolean).join(' ');
+      detail.append(label,more);
+      coverage.append(summary,detail);
+    }
     const symbols=(E.watch||[]).slice(0,professional?6:4);
-    document.getElementById('look43-watch').innerHTML=professional?`<table><thead><tr><th scope="col">Symbol</th><th scope="col">Price</th><th scope="col">Change</th></tr></thead><tbody>${symbols.map(symbol=>{const row=quoteFor(symbol);const change=changeFor(symbol);return `<tr><th scope="row"><button type="button" class="look43-watch-link" data-select="${escapeHtml(symbol)}" aria-pressed="${symbol===E.selected}">${escapeHtml(symbol)}</button></th><td>${row?escapeHtml(money(symbol,row.p)):'—'}</td><td class="${Number(change)>=0?'up':'down'}">${escapeHtml(pct(change))}</td></tr>`}).join('')}</tbody></table>`:symbols.map(symbol=>{const row=quoteFor(symbol);const change=changeFor(symbol);return `<button type="button" data-select="${escapeHtml(symbol)}" aria-pressed="${symbol===E.selected}"><span><strong>${escapeHtml(symbol)}</strong><small>${escapeHtml(E.names?.[symbol]||symbol)}</small></span><i data-spark="${escapeHtml(symbol)}"></i><b>${row?escapeHtml(money(symbol,row.p)):'—'}</b><em class="${Number(change)>=0?'up':'down'}">${escapeHtml(pct(change))}</em></button>`}).join('')||'<p>Your watchlist is empty.</p>';
-    document.getElementById('look43-heat').hidden=professional;
-    document.getElementById('look43-tape').hidden=!professional;
+    const watch=document.getElementById('look43-watch');
+    if(watch)watch.innerHTML=professional?`<table><thead><tr><th scope="col">Symbol</th><th scope="col">Price</th><th scope="col">Change</th></tr></thead><tbody>${symbols.map(symbol=>{const row=quoteFor(symbol);const change=changeFor(symbol);return `<tr><th scope="row"><button type="button" class="look43-watch-link" data-select="${escapeHtml(symbol)}" aria-pressed="${symbol===E.selected}">${escapeHtml(symbol)}</button></th><td>${row?escapeHtml(money(symbol,row.p)):'—'}</td><td class="${Number(change)>=0?'up':'down'}">${escapeHtml(pct(change))}</td></tr>`}).join('')}</tbody></table>`:symbols.map(symbol=>{const row=quoteFor(symbol);const change=changeFor(symbol);return `<button type="button" data-select="${escapeHtml(symbol)}" aria-pressed="${symbol===E.selected}"><span><strong>${escapeHtml(symbol)}</strong><small>${escapeHtml(E.names?.[symbol]||symbol)}</small></span><i data-spark="${escapeHtml(symbol)}"></i><b>${row?escapeHtml(money(symbol,row.p)):'—'}</b><em class="${Number(change)>=0?'up':'down'}">${escapeHtml(pct(change))}</em></button>`}).join('')||'<p>Your watchlist is empty.</p>';
+    const heat=document.getElementById('look43-heat');
+    const tape=document.getElementById('look43-tape');
+    if(heat)heat.hidden=professional;
+    if(tape)tape.hidden=!professional;
   }
   async function paintEvents(){
     const box=document.getElementById('look43-events');

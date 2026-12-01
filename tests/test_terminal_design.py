@@ -23,9 +23,19 @@ class TerminalEditionTests(unittest.TestCase):
         self.assertIn('/terminal.css',inspector.files)
     def test_rendered_resources_are_local_only(self):
         s=(root/'server.py').read_text()
+        self.assertIn('def resolve_site_asset',s)
+        self.assertIn("'.css': 'text/css; charset=utf-8'",s)
+        self.assertIn("'.js': 'text/javascript; charset=utf-8'",s)
         for file in ['terminal.css','terminal.js']:
-            self.assertIn(f"'/{file}':'{file}'",s)
-            self.assertIn(f"'{file}':",s)
+            self.assertTrue((site/file).is_file(),file)
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('marketdesk_server_terminal',root/'server.py')
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for path in ['/terminal.css','/terminal.js','/pro-dashboard.js']:
+            resolved=module.resolve_site_asset(path)
+            self.assertIsNotNone(resolved,path)
+            self.assertTrue(resolved[0].is_file(),path)
     def test_no_extra_provider_requests_or_synthetic_market_values(self):
         s=(site/'terminal.js').read_text()
         self.assertNotIn('fetch(',s)

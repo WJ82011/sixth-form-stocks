@@ -166,7 +166,7 @@ function refreshWatchFreshness(){
  document.querySelectorAll('[data-watch-symbol]').forEach(row=>{const sym=row.dataset.watchSymbol,f=freshnessInfo(sym),price=row.querySelector('.m-price'),change=row.querySelector('.m-change'),source=row.querySelector('.m-source');if(price)price.textContent=f.q?fmtUnit(sym,f.q.p):'—';if(change){change.textContent=f.q?fmtPct(f.q.change):'—';change.className='m-change '+(f.q?signClass(f.q.change):'neutral');}if(source)source.innerHTML=freshnessHTML(sym);});
  const label=$('research-stock-name'),fresh=$('research-stock-freshness');if(label)label.textContent=E.selected?E.selected+' · '+safeName(E.selected):'Choose a stock';if(fresh){const f=freshnessInfo(E.selected);fresh.textContent=f.label+(f.q?' · '+fmtDateTime(f.q.t):'');}
 }
-function openStock(sym,heatmapWindow=null){if(!safeSymbol(sym))return;E.heatmapWindow=heatmapWindow;setSelected(sym);renderPickers();refreshWatchFreshness();changeView(document.getElementById('home43-chart')?'home':'overview');setTimeout(()=>{const pane=$('main-chart-panel');if(pane?.scrollIntoView)pane.scrollIntoView({block:'nearest',behavior:'smooth'});},0);}
+function openStock(sym,heatmapWindow=null){if(!safeSymbol(sym))return;E.heatmapWindow=heatmapWindow;setSelected(sym);renderPickers();refreshWatchFreshness();const professional=document.body.dataset.edition==='professional';changeView(professional?'overview':(document.getElementById('home43-chart')?'home':'overview'));setTimeout(()=>{const pane=$('main-chart-panel');if(pane?.scrollIntoView)pane.scrollIntoView({block:'nearest',behavior:'smooth'});},0);}
 function openStockResearch(view){if(!['company','intelligence'].includes(view))return;renderPickers();if($('company-select'))$('company-select').value=E.selected;changeView(view);}
 
 const nowMs = () => Date.now();
@@ -287,7 +287,16 @@ function quoteFor(sym){
   }
   return null;
 }
-function currentMode(){if(E.demoMode)return 'quotes';if(E.wsOpen&&E.verifiedAt && nowMs()-E.verifiedAt<180000)return 'live';if(E.lastGoodQuoteAt && nowMs()-E.lastGoodQuoteAt<180000)return 'quotes';if(E.wsOpen)return 'waiting';return E.configured?'error':'offline'}
+function currentMode(){
+  if(E.demoMode)return 'quotes';
+  if(!E.configured)return 'nokey';
+  if(E.wsOpen&&E.verifiedAt && nowMs()-E.verifiedAt<180000)return 'live';
+  if(E.lastGoodQuoteAt && nowMs()-E.lastGoodQuoteAt<180000)return 'quotes';
+  if(E.wsOpen)return 'waiting';
+  // Collector poll active or recovering — not the same as a missing key.
+  if(streamPoll||E.collectorDown||E.wsError)return 'connecting';
+  return 'connecting';
+}
 function syncConnectionUI(){
   if(E.demoMode){
     const live=window.MarketDeskHost?.quoteSource==='live';
@@ -309,19 +318,23 @@ function syncConnectionUI(){
     return;
   }
   const mode=currentMode();
-  const captions={live:'VERIFIED TRADE FEED',quotes:'QUOTE SNAPSHOTS',waiting:'STREAM OPEN · NO CONFIRMED TRADE',error:'QUOTES UNAVAILABLE',offline:'FEED OFFLINE'};
-  const colors={live:'green',quotes:'amber',waiting:'amber',error:'red',offline:'red'};
+  const captions={live:'VERIFIED TRADE FEED',quotes:'QUOTE SNAPSHOTS',waiting:'STREAM OPEN · NO CONFIRMED TRADE',connecting:'CONNECTING TO FINNHUB',nokey:'NO FINNHUB KEY',error:'QUOTES UNAVAILABLE'};
+  const colors={live:'green',quotes:'amber',waiting:'amber',connecting:'amber',nokey:'red',error:'red'};
   for(const id of ['connection-dot','top-dot'])$(id).className='status-dot '+colors[mode];
   $('top-status').textContent=captions[mode];
-  $('connection-label').textContent=mode==='live'?'Verified trade data':mode==='quotes'?'Finnhub quotes received':mode==='waiting'?'Waiting for genuine trades':mode==='error'?'Quote connection not verified':'No data connection';
-  $('connection-sub').textContent=mode==='live'?'Provider WebSocket trade':mode==='quotes'?'Snapshots, not live ticks':mode==='waiting'?'Socket transport only':mode==='error'?'Run the Connection Check':'Finnhub market data';
+  $('connection-label').textContent=mode==='live'?'Verified trade data':mode==='quotes'?'Finnhub quotes received':mode==='waiting'?'Waiting for genuine trades':mode==='connecting'?'Connecting to Finnhub':mode==='nokey'?'Finnhub key missing':'Quote connection not verified';
+  $('connection-sub').textContent=mode==='live'?'Provider WebSocket trade':mode==='quotes'?'Snapshots, not live ticks':mode==='waiting'?'Socket transport only':mode==='connecting'?(E.wsError||'Opening local collector · auto-retry on'):mode==='nokey'?'Add a Finnhub key in Settings':'Run the Connection Check';
   $('integrity-stream').textContent=mode==='live'?'Verified trade · '+elapsed(E.verifiedAt):'No recent verified tick';
-  $('diag-ws').textContent=E.wsError|| (E.wsOpen?'Connected · awaiting verified tick':'Not connected');
+  $('diag-ws').textContent=E.wsError|| (E.wsOpen?'Connected · awaiting verified tick':mode==='nokey'?'No Finnhub key · stream idle':mode==='connecting'?'Connecting · auto-reconnect on':'Not connected');
   $('diag-trades').textContent=mode==='live'?'Latest '+elapsed(E.verifiedAt):E.verifiedAt?'Last tick '+elapsed(E.verifiedAt):'None confirmed';
   $('diag-rest').textContent=E.probe?(E.probe.ok?'Fresh test passed · '+fmtDateTime(E.probe.checked_at):'Test failed · '+E.probe.kind.replaceAll('_',' ')):E.lastQuoteError?'Quote request failed':E.lastGoodQuoteAt?'Quote snapshots received':'Not tested';
   $('key-state').textContent=E.configured?'SAVED LOCALLY':'NOT CONFIGURED';
   $('massive-key-state').textContent=E.massiveConfigured?'SAVED PRIVATELY':'NOT CONFIGURED';
   $('diag-server').textContent='Running locally';
+  const feed=$('look43-feed');
+  if(feed&&!E.demoMode){
+    feed.textContent=mode==='live'?'LIVE · verified trade':mode==='quotes'?'QUOTE SNAPSHOTS':mode==='waiting'?'CONNECTED · awaiting trade':mode==='connecting'?'Connecting to Finnhub…':mode==='nokey'?'No Finnhub key in Settings':captions[mode];
+  }
 }
 
 function moveFocusAfterViewChange(){
@@ -573,9 +586,16 @@ function acceptCollectorPacket(packet){
 }
 function connectWS(){
   stopWS();
-  if(E.demoMode||!E.configured)return;
+  if(E.demoMode)return;
+  if(!E.configured){
+    E.wsOpen=false;E.wsError='No Finnhub key';E.subscribed.clear();syncConnectionUI();
+    return;
+  }
   const generation=streamGeneration;
   let cursor=0,epoch='';
+  E.wsError='Connecting to Finnhub…';
+  E.collectorDown=false;
+  syncConnectionUI();
   async function poll(){
     if(generation!==streamGeneration)return;
     try{
@@ -589,9 +609,9 @@ function connectWS(){
       return;
     }catch{
       if(generation!==streamGeneration)return;
-      E.collectorDown=true;E.wsOpen=false;E.wsError='Waiting for local collector';E.subscribed.clear();syncConnectionUI();
+      E.collectorDown=true;E.wsOpen=false;E.wsError='Reconnecting to local collector…';E.subscribed.clear();syncConnectionUI();
     }
-    streamPoll=setTimeout(poll,document.hidden?8000:3000);
+    streamPoll=setTimeout(poll,document.hidden?8000:2500);
   }
   poll();
 }
@@ -603,7 +623,9 @@ function desiredSubscriptions(){
   return new Set([...new Set([...priorities,...E.watch])].slice(0,30));
 }
 function resubscribe(){
-  if(E.configured&&!streamPoll)connectWS();
+  if(E.demoMode)return;
+  if(!E.configured){connectWS();return;}
+  if(!streamPoll)connectWS();
 }
 async function runDiagnostics(){
   if(E.probing)return;
@@ -1387,7 +1409,7 @@ async function testMassive(){
 async function saveToken(){if(E.demoMode){toast('Provider keys are not stored on this public demo.');return}let token=$('api-key').value.trim();try{await post('/api/token',{token});$('api-key').value='';E.configured=true;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.lastGoodQuoteAt=0;E.probe=null;E.fundamentals.clear();alertBanner('');renderAll();connectWS();await runDiagnostics();await autoQuoteCycle();loadNews();loadChart();toast('Finnhub token saved locally; check the connection result above')}catch(e){toast('Could not save token: '+e.message)}}
 async function clearToken(){if(E.demoMode){toast('No Finnhub key is stored on this host.');return}try{await post('/api/token',{clear:true});stopWS();E.configured=false;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.probe=null;E.lastGoodQuoteAt=0;renderAll();toast('Saved token removed from this Mac')}catch(e){toast('Could not clear key: '+e.message)}}
 function attachEvents(){$('chart-forecast-focus').addEventListener('click',()=>{E.forecastFocus=!E.forecastFocus;E.chartHover=null;drawChart()});$('chart-session38').addEventListener('click',toggleSessionReplay);$('chart-refresh-saved').addEventListener('click',()=>{resetSessionReplay();E.heatmapWindow=null;if(['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}E.candles.clear();loadChart(true,true)});setupHistoryImport();if(typeof PriceAlerts!=='undefined')PriceAlerts.setup();setupStockDirectory();setupMarketTabs();if(typeof setupResearchV18==='function')setupResearchV18();window.addEventListener('storage',e=>{if(e.key==='md-reborn-reports'&&typeof reportsOnView==='function')reportsOnView()});if(typeof setupResearchV17==='function')setupResearchV17();if(typeof setupV19==='function')setupV19();document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));$('open-settings').addEventListener('click',()=>changeView('settings'));$('menu-toggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('overview-explore').addEventListener('click',()=>changeView('markets'));$('chart-expand').addEventListener('click',toggleExpandedChart);if(typeof tapeSetup==='function')tapeSetup();$('refresh-overview').addEventListener('click',()=>manualRefreshQuotes('overview'));$('markets-refresh').addEventListener('click',()=>manualRefreshQuotes('markets'));const heatRefreshQuotes=$('heat-refresh-quotes');if(heatRefreshQuotes)heatRefreshQuotes.addEventListener('click',()=>manualRefreshQuotes('heatmap'));$('markets-search-focus').addEventListener('click',()=>{switchMarketsTab('explore');$('directory-search').focus()});$('company-reload').addEventListener('click',()=>{E.fundamentals.delete($('company-select').value);loadCompany()});$('company-select').addEventListener('change',()=>{const sym=$('company-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);if(typeof FinancialHealth==='undefined'||document.querySelector('#view-company .fh-legacy')?.open)loadCompany();else $('company-content').textContent='Open this section to load the selected company’s provider profile and ratios.';});$('forecast-select').addEventListener('change',()=>{const sym=$('forecast-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);forecastRunId++;delete $('forecast-content').dataset.demoHydrated;$('forecast-content').innerHTML=E.demoMode?forecastDemoEmptyCopy(sym):('<div class="empty-state"><h3>Select Calculate scenarios for '+escapeHtml(sym||'this company')+'</h3><p>Previous forecasts are cleared when changing stocks. The chart and research views use this same ticker.</p></div>')});$('forecast-calculate').addEventListener('click',runForecast);$('chart-show-forecast').addEventListener('change',e=>{E.forecastEnabled=e.target.checked;E.chartForecast=null;if(E.forecastEnabled&&['1H','1D'].includes(E.range)){toast('Forecasts use verified daily closes. Showing the 1Y chart.');setChartRange('1Y')}else loadChart(E.forecastEnabled);});$('news-refresh').addEventListener('click',()=>loadNews(true));$('save-note').addEventListener('click',saveNote);$('export-notes').addEventListener('click',exportNotes);$('save-key').addEventListener('click',saveToken);$('massive-save-key').addEventListener('click',saveMassiveToken);$('massive-clear-key').addEventListener('click',clearMassiveToken);$('massive-test').addEventListener('click',testMassive);$('clear-key').addEventListener('click',clearToken);$('diagnostic-refresh').addEventListener('click',runDiagnostics);$('local-audit-run').addEventListener('click',runLocalAudit);$('export-workspace').addEventListener('click',exportWorkspace);$('import-workspace').addEventListener('change',e=>importWorkspace(e.target.files?.[0]));window.addEventListener('marketdesk:preference-saved',queueWorkspaceBackup);$('symbol-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchStocks(e.target.value),360)});document.addEventListener('click',e=>{const tab=e.target.closest('[data-market-tab-link]');if(tab){changeView('markets');switchMarketsTab(tab.dataset.marketTabLink);return}const research=e.target.closest('[data-stock-research]');if(research){openStockResearch(research.dataset.stockResearch);return}const add=e.target.closest('[data-add]');if(add){addStock(add.dataset.add,add.dataset.name);$('search-results').classList.add('hidden');$('symbol-search').value='';return}const rm=e.target.closest('[data-remove]');if(rm){removeStock(rm.dataset.remove);return}const sel=e.target.closest('[data-select]');if(sel){openStock(sel.dataset.select);return}const edit=e.target.closest('[data-editnote]');if(edit){let i=Number(edit.dataset.editnote),n=E.notes[i];if(!n)return;E.editIndex=i;$('note-title').value=n.title;$('note-thesis').value=n.thesis;$('note-risk').value=n.risk;$('note-evidence').value=n.evidence;toast('Editing saved note. Save to update it.');return}const del=e.target.closest('[data-deletenote]');if(del){E.notes.splice(Number(del.dataset.deletenote),1);saveJSON('md-reborn-notes',E.notes);renderNotes();return}let act=e.target.closest('[data-action]');if(act){changeView(act.dataset.action==='all-news'?'news':'markets');return}if(!e.target.closest('.search-panel'))$('search-results').classList.add('hidden')});document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').classList.add('hidden');if($('main-chart-panel').classList.contains('is-expanded'))toggleExpandedChart(false);if(typeof tapeEscape==='function')tapeEscape()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role="button"]')&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'&&!e.target.closest('button,a,input,textarea,select')){e.preventDefault();e.target.click();}});document.querySelectorAll('#overview-ranges button').forEach(b=>b.addEventListener('click',()=>setChartRange(b.dataset.range)));let canvas=$('overview-chart'),hoverFrame=0;const queueHover=()=>{if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;drawChart()})};canvas.addEventListener('mousemove',e=>{E.chartHover=e.clientX-canvas.getBoundingClientRect().left;queueHover()});canvas.addEventListener('mouseleave',()=>{E.chartHover=null;queueHover()});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,80)});window.addEventListener('beforeunload',()=>{if(backupTimer){clearTimeout(backupTimer);sendWorkspaceBackup()}stopWS()})}
-async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(E.demoMode&&window.MarketDeskHost?.whenSnapshotReady)await window.MarketDeskHost.whenSnapshotReady();await loadStockDirectory();await restoreWorkspace();const stored=savedJSON('md-reborn-watch',DEFAULT_STOCKS);E.watch=normaliseWatchlist(stored);if(!E.watch.includes(E.selected))E.selected=E.watch[0]||'';Object.assign(E.names,savedJSON('md-reborn-names',{}));E.notes=Array.isArray(savedJSON('md-reborn-notes',[]))?savedJSON('md-reborn-notes',[]):[];const hour=new Date().getHours();$('greeting-time').textContent=hour<12?'morning':hour<17?'afternoon':'evening';setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' UTC';syncConnectionUI();refreshWatchFreshness();syncQuoteRefreshStatus()},1000);attachEvents();renderAll();renderNotes();drawChart();loadChart();E.initialised=true;window.dispatchEvent(new Event('marketdesk:ready'));if(E.demoMode)changeView('overview');else if(typeof V3!=='undefined')changeView('home');nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;setupTokenStatus();setInterval(()=>{nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;autoQuoteCycle()},QUOTE_CYCLE_MS);setInterval(()=>{renderOverview();renderMarkets();updateTicker()},35000)}
+async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(E.demoMode&&window.MarketDeskHost?.whenSnapshotReady)await window.MarketDeskHost.whenSnapshotReady();await loadStockDirectory();await restoreWorkspace();const stored=savedJSON('md-reborn-watch',DEFAULT_STOCKS);E.watch=normaliseWatchlist(stored);if(!E.watch.includes(E.selected))E.selected=E.watch[0]||'';Object.assign(E.names,savedJSON('md-reborn-names',{}));E.notes=Array.isArray(savedJSON('md-reborn-notes',[]))?savedJSON('md-reborn-notes',[]):[];const hour=new Date().getHours();$('greeting-time').textContent=hour<12?'morning':hour<17?'afternoon':'evening';setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' UTC';syncConnectionUI();refreshWatchFreshness();syncQuoteRefreshStatus()},1000);attachEvents();renderAll();renderNotes();drawChart();loadChart();E.initialised=true;window.dispatchEvent(new Event('marketdesk:ready'));if(E.demoMode||document.body.dataset.edition==='professional')changeView('overview');else if(typeof V3!=='undefined')changeView('home');nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;setupTokenStatus();setInterval(()=>{nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;autoQuoteCycle()},QUOTE_CYCLE_MS);setInterval(()=>{renderOverview();renderMarkets();updateTicker()},35000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 function setupHistoryImport(){

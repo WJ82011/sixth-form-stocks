@@ -32,9 +32,21 @@ class ProfessionalDesignTests(unittest.TestCase):
         self.assertIn('/tape.css',loader)
     def test_local_server_serves_new_files(self):
         server=(ROOT/'server.py').read_text()
-        for file in ['pro.js','pro.css']:
-            self.assertIn(f"'/{file}':'{file}'",server)
-            self.assertIn(f"'{file}':",server)
+        self.assertIn('def resolve_site_asset',server)
+        self.assertIn('CRITICAL_SITE_ASSETS',server)
+        for file in ['pro.js','pro.css','pro-dashboard.js','pro-dashboard.css','public-host-mode.js','demo-wiring.js','demo-polish.js','demo-chrome.css']:
+            self.assertIn(f"'{file}'",server)
+            self.assertTrue((SITE/file).is_file(),file)
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('marketdesk_server_assets',ROOT/'server.py')
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for path in ['/pro.js','/pro.css','/pro-dashboard.js','/pro-dashboard.css','/public-host-mode.js','/demo-wiring.js','/demo-polish.js','/demo-chrome.css','/demo/snapshot.json']:
+            resolved=module.resolve_site_asset(path)
+            self.assertIsNotNone(resolved,path)
+            self.assertTrue(resolved[0].is_file(),path)
+        self.assertIsNone(module.resolve_site_asset('/../server.py'))
+        self.assertIsNone(module.resolve_site_asset('/api/status'))
     def test_no_new_network_or_faked_provider_data(self):
         content=(SITE/'pro.js').read_text()
         self.assertNotRegex(content,r'(?<![a-z])fetch\s*\(')

@@ -179,7 +179,7 @@ let syncing=false;
       moveFocus(next);
     });
   });
-  document.getElementById('focus-home').addEventListener('click',e=>{e.preventDefault();changeView('home')});
+  document.getElementById('focus-home').addEventListener('click',e=>{e.preventDefault();changeView(document.body.dataset.edition==='professional'?'overview':'home')});
   const stock=document.getElementById('desk-stock'),company=stock.querySelector('.desk-company'),mount=document.getElementById('desk-chart-mount');
   const layout=document.createElement('div');layout.className='focus-chart-layout';mount.before(layout);layout.append(mount);
   const chart=document.getElementById('main-chart-panel'),plot=chart.querySelector('.chart-wrap');if(plot)plot.after(chart.querySelector('.chart-research-toolbar'),document.getElementById('desk-range-hint'));

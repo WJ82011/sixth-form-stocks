@@ -24,6 +24,14 @@
     const demo = document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode || window.E?.demoMode;
     const live = window.MarketDeskHost?.quoteSource === 'live';
     const day = (String(window.MarketDeskHost?.snapshotGenerated || window.MarketDeskHost?.label || '').match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    if (!demo && typeof currentMode === 'function') {
+      const mode = currentMode();
+      if (mode === 'live') return 'LIVE TRADES';
+      if (mode === 'quotes') return 'QUOTE SNAPSHOTS';
+      if (mode === 'waiting') return 'CONNECTED · AWAITING TRADE';
+      if (mode === 'connecting') return 'CONNECTING';
+      if (mode === 'nokey') return 'NO FINNHUB KEY';
+    }
     if (!demo && window.E?.wsOpen && window.E?.verifiedAt && Date.now() - window.E.verifiedAt < 180000) return 'LIVE TRADES';
     if (live) return 'LIVE QUOTES (CACHED)';
     if (day) return 'SNAPSHOT · ' + day;
@@ -456,7 +464,10 @@
     paintKey = '';
     ensureMarkup();
     if (professional()) {
-      if (window.E && E.view !== 'overview' && (document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode)) {
+      const demo = document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode;
+      const localPython = Boolean(window.MarketDeskPublicHost?.resolve?.(location)?.localPython);
+      // Professional denser desk lives on Overview — land there on local Mac and public demo.
+      if (window.E && E.view !== 'overview' && (demo || localPython)) {
         go('overview');
       }
     }
