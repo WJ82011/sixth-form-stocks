@@ -244,8 +244,12 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   const node=$(target);
   const modeLabel=source?.live||source?.mode==='live'?'LIVE':(source?.mode==='snapshot'||(source?.items||[]).some(x=>x?.demo||/DEMO/i.test(String(x?.label||x?.source||'')))?'DEMO DATA':'');
   node.innerHTML=items.length?items.map(item=>{
-    const badge=item.live&&!item.demo?'LIVE':(item.demo||/DEMO/i.test(String(item.label||item.source||''))?'DEMO DATA':'');
-    return `<article class="desk-headline"><p>${esc(item.source)}${badge?` <span class="news-mode-badge ${badge==='LIVE'?'is-live':'is-demo'}">${badge}</span>`:''} <span>· published ${esc(time(item.datetime*1000))}</span></p><h3><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.headline)} <span aria-hidden="true">↗</span></a></h3><small>Publisher’s report · read the original article for context.</small></article>`;
+    const liveItem=Boolean(item.live&&!item.demo&&!item.demoMode);
+    const demoItem=Boolean(item.demo||item.demoMode||/DEMO/i.test(String(item.label||'')));
+    const badge=liveItem?'LIVE':demoItem?'DEMO DATA':'';
+    // Avoid "DEMO DATA DEMO DATA" when the publisher string already carries the label.
+    const publisher=String(item.source||'Unspecified source').replace(/\s*·?\s*DEMO DATA\s*$/i,'').trim()||'Unspecified source';
+    return `<article class="desk-headline"><p>${esc(publisher)}${badge?` <span class="news-mode-badge ${badge==='LIVE'?'is-live':'is-demo'}">${badge}</span>`:''} <span>· published ${esc(time(item.datetime*1000))}</span></p><h3><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.headline)} <span aria-hidden="true">↗</span></a></h3><small>Publisher’s report · read the original article for context.</small></article>`;
   }).join(''):`<div class="desk-empty"><h3>${scope==='general'?'No recent linked headlines saved.':'No recent company headlines saved.'}</h3><p>${scope==='general'?'Refresh the briefing':'Choose Update this company & news'} to request headlines. Provider access and availability can vary.</p></div>`;
   $(label).textContent=source?.fetchedAt?(modeLabel?modeLabel+' · ':'')+'Headline list retrieved '+time(source.fetchedAt)+'. '+(scope==='general'||source?.symbolScoped?'Showing recent linked reports for this desk.':'Showing company-name or ticker title matches from the past seven days; relevant reports may be missed.'):'No saved headline retrieval date. Nothing has been inferred from the chart.';
  }
@@ -283,6 +287,14 @@ if(typeof window!=='undefined')window.Desk=(()=>{
      if(value?.live||(value?.items||[]).some(item=>item&&item.live&&!item.demo))data.news[key]=value;
     }
     for(const row of r.rows||[]){if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||!Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;const t=row.quoteTime/1000;if(!Number.isInteger(t)||(E.quotes.get(row.symbol)?.quote?.t||0)>=t)continue;E.quotes.set(row.symbol,{symbol:row.symbol,quote:{c:row.price,pc:row.previousClose,t},cached:true,source:'Finnhub saved quote snapshot',receivedAt:row.quoteFetchedAt});}
+    // Public host: upgrade DEMO desk headlines to LIVE /api/news without waiting for a manual refresh.
+    const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
+    if(publicHost){
+     try{
+      const liveNews=await fetchPublicNews(mode==='stock'?'company':'briefing',mode==='stock'?[E.selected]:browseSymbols().slice(0,8));
+      if(id===sequence)adoptNews(liveNews);
+     }catch(_){/* keep labelled DEMO desk pack if Finnhub news fails */}
+    }
     lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Saved data checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
  }
  function setMode(next){
@@ -338,12 +350,12 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   return news;
  }
  async function refresh(modeName){
-  if(busy)return;if(!E.configured){$('desk-status').textContent='Add your Finnhub connection in Settings to request prices and news. Saved history can still be viewed.';return}
+  const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
+  if(busy)return;if(!E.configured&&!publicHost){$('desk-status').textContent='Add your Finnhub connection in Settings to request prices and news. Saved history can still be viewed.';return}
   const all=rows(),chosen=modeName==='company'?[E.selected]:all.slice().sort((a,b)=>Math.max(a.quoteFetchedAt||0,refreshAttempts.get(a.symbol)||0)-Math.max(b.quoteFetchedAt||0,refreshAttempts.get(b.symbol)||0)).slice(0,8).map(r=>r.symbol);
   if(!chosen.length||(modeName==='company'&&!E.selected)){$('desk-status').textContent='Add a company to your watchlist first.';return}
   busy=true;$('desk-refresh-brief').disabled=true;$('desk-refresh-company').disabled=true;chosen.forEach(sym=>refreshAttempts.set(sym,Date.now()));$('desk-status').textContent='Requesting '+chosen.join(', ')+(modeName==='company'?' details and company news…':' prices and market headlines…');
   try{
-   const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
    let warnings=[];
    if(publicHost){
     // Prefer serverless /api/quotes + /api/news on the public host (LIVE when keys exist).

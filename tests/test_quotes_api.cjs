@@ -130,12 +130,15 @@ async function main() {
     const secret = 'fh-secret-unit-test-do-not-leak-001';
     const cache = new Map();
     const calls = [];
+    // Tuesday 2026-12-01 15:00 ET ≈ regular session open.
+    const openNow = Date.parse('2026-12-01T20:00:00Z');
+    const freshTs = Math.floor(openNow / 1000) - 60;
     const fetchImpl = fakeFetchFactory((url) => {
       calls.push(url);
       assert.ok(url.includes('token='));
       assert.ok(!url.includes(secret) || url.includes(`token=${encodeURIComponent(secret)}`));
       const sym = new URL(url).searchParams.get('symbol');
-      const prices = { AAPL: { c: 190.5, pc: 188.0, t: 1_700_000_100 }, NVDA: { c: 880.2, pc: 870.1, t: 1_700_000_100 } };
+      const prices = { AAPL: { c: 190.5, pc: 188.0, t: freshTs }, NVDA: { c: 880.2, pc: 870.1, t: freshTs } };
       const q = prices[sym];
       return jsonResponse(200, { c: q.c, pc: q.pc, t: q.t, o: q.c - 1, h: q.c + 2, l: q.c - 2, dp: ((q.c - q.pc) / q.pc) * 100 });
     });
@@ -146,7 +149,7 @@ async function main() {
       cwd: root,
       cache,
       fetchImpl,
-      now: 1_700_000_200_000,
+      now: openNow,
     });
     assert.equal(result.statusCode, 200);
     assert.equal(result.body.demoMode, false);
@@ -155,7 +158,7 @@ async function main() {
     assert.equal(result.body.massiveConfigured, true);
     assert.equal(result.body.items.length, 2);
     assert.ok(result.body.items.every((it) => it.status === 'ok' && it.quote.c > 0));
-    assert.ok(result.body.items.every((it) => it.live === true && (it.mode === 'live' || it.mode === 'stale')));
+    assert.ok(result.body.items.every((it) => it.live === true && it.mode === 'live' && it.stale === false));
     assert.equal(result.body.live_fetched, 2);
     assert.ok(result.body.max_symbols >= 16);
     assert.ok(result.body.allowlist_size >= 16);
@@ -176,10 +179,34 @@ async function main() {
       cwd: root,
       cache,
       fetchImpl,
-      now: 1_700_000_200_000 + 10_000,
+      now: openNow + 10_000,
     });
     assert.equal(again.body.items.every((it) => it.cached === true), true);
     assert.equal(calls.length, 2, 'TTL cache should avoid extra Finnhub calls');
+  }
+
+  // Overnight last-close must stay LIVE · CACHED (not false STALE).
+  {
+    const secret = 'fh-secret-after-hours-test';
+    const afterHoursNow = Date.parse('2026-12-01T11:53:00Z'); // before US open
+    const priorClose = Math.floor(Date.parse('2026-11-30T21:00:00Z') / 1000);
+    const result = await handleQuotesRequest({
+      mode: 'quote',
+      query: { symbol: 'AAPL' },
+      env: { FINNHUB_API_KEY: secret },
+      cwd: root,
+      cache: new Map(),
+      fetchImpl: fakeFetchFactory(() =>
+        jsonResponse(200, { c: 354, pc: 358.54, t: priorClose, o: 359, h: 359.4, l: 352.1, dp: -1.26 })
+      ),
+      now: afterHoursNow,
+    });
+    assert.equal(result.body.demoMode, false);
+    assert.equal(result.body.live, true);
+    assert.equal(result.body.items[0].live, true);
+    assert.equal(result.body.items[0].stale, false);
+    assert.equal(result.body.items[0].mode, 'live');
+    assert.ok(['closed', 'premarket', 'afterhours'].includes(result.body.items[0].session));
   }
 
   // Provider 429 → structured fallback to snapshot (still usable UI payload).

@@ -116,11 +116,12 @@ async function manualRefreshQuotes(origin='overview'){
 }
 function quoteModeBadge(sym){
   const q=quoteFor(sym);
+  const item=E.quotes.get(sym);
   if(!q)return {text:'NO DATA',cls:'is-empty'};
-  if(q.stale||q.type==='stale')return {text:'STALE',cls:'is-stale'};
-  if(publicLiveQuotes()&&!E.quotes.get(sym)?.demoMode)return {text:'LIVE · CACHED',cls:'is-live'};
-  if(E.demoMode)return {text:'SNAPSHOT',cls:'is-snapshot'};
   if(q.type==='live')return {text:'LIVE TRADE',cls:'is-live'};
+  if(q.stale||q.type==='stale')return {text:'STALE',cls:'is-stale'};
+  if(publicLiveQuotes()&&item&&!item.demoMode&&item.live!==false)return {text:'LIVE · CACHED',cls:'is-live'};
+  if(E.demoMode)return {text:item?.mode==='snapshot'||item?.demoMode?'SNAPSHOT':'DEMO',cls:'is-snapshot'};
   return {text:'QUOTE',cls:'is-quote'};
 }
 function switchMarketsTab(tab,focus=false){
@@ -150,8 +151,8 @@ function freshnessInfo(sym,at=nowMs()){
  let label=!q?'No price received':q.type==='live'?'Recent confirmed trade':q.stale?'Old price · not live':'Price quote · not a confirmed trade';
  if(E.demoMode){
   if(!q)label='No price received';
-  else if(q.stale||q.type==='stale')label='STALE · old provider quote · not a live tick';
-  else if(publicLiveQuotes()&&!E.quotes.get(sym)?.demoMode)label='LIVE · cached Finnhub quote · not a WebSocket tick';
+  else if(q.stale||q.type==='stale')label='STALE · provider stamp old while the US session is open · not a live tick';
+  else if(publicLiveQuotes()&&!E.quotes.get(sym)?.demoMode)label='LIVE · CACHED Finnhub REST quote · latest print, not a recorded trade tape';
   else label='SNAPSHOT · labelled demo / bundled quote';
  }
  const age=q?Math.max(0,at-q.t):null;
@@ -269,8 +270,20 @@ function quoteFor(sym){
     return {p:t.p,t:t.t,source:'VERIFIED FINNHUB TRADE',type:'live',receivedAt:t.receivedAt,change:q?.quote?.pc?100*(t.p-q.quote.pc)/q.quote.pc:null};
   if(q?.quote){
     const providerTime=q.quote.t*1000;
-    const stale=time-providerTime>15*60000;
-    return {p:q.quote.c,t:providerTime,source:stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE',type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale};
+    const age=time-providerTime;
+    const livePublic=publicLiveQuotes()&&!q.demoMode&&q.live!==false;
+    let stale;
+    if(livePublic){
+      // Trust serverless session-aware freshness — overnight last-close is LIVE · CACHED, not STALE.
+      stale=Boolean(q.stale||q.mode==='stale');
+    }else{
+      const sessionOpen=typeof marketSessionFor==='function'?Boolean(marketSessionFor(sym,new Date(time)).isOpen):true;
+      stale=sessionOpen&&age>15*60000;
+    }
+    const source=livePublic
+      ?(stale?'STALE FINNHUB QUOTE':'LIVE · CACHED FINNHUB QUOTE')
+      :(stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE');
+    return {p:q.quote.c,t:providerTime,source,type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale,session:q.session||q.sessionLabel||''};
   }
   return null;
 }

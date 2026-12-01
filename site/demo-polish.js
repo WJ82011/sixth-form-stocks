@@ -22,7 +22,7 @@
     // Markets eyebrow is owned by demo-wiring assertDemoChrome (LIVE vs SNAPSHOT).
     ['#view-markets .page-title .eyebrow', null],
     ['#view-tape .tape-head .eyebrow', 'PUBLIC PORTFOLIO / DEMO TAPE'],
-    ['#view-tape .tape-head > div > p', 'Replay labelled sample trades from the demo bundle. Marquee quotes stay SNAPSHOT or LIVE · CACHED; the table is not a Finnhub socket. Live ticks need server.py on your Mac.'],
+    ['#view-tape .tape-head > div > p', 'DEMO TAPE · remapped sample trades. Marquee may show LIVE · CACHED Finnhub REST quotes (latest print ≠ recorded trades). True tick tape needs Finnhub WS via server.py.'],
     ['#view-forecast .page-title .eyebrow', 'PRICE ESTIMATES / DEMO DATA'],
     ['#view-forecast .forecast-banner p', 'Bundled daily closes only on this host. Calculate shows a labelled learned or withheld path, then links DEMO or LIVE headlines as student evidence — never silent inputs that nudge the purple line.'],
     ['#view-reports .page-title .eyebrow', 'INVESTMENT RESEARCH / DEMO BROWSER'],
