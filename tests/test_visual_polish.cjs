@@ -18,7 +18,8 @@ assert.match(chrome, /#view-crypto \.crypto38-panel/);
 assert.match(chrome, /body\.look43-on \.desk-ribbon/);
 assert.match(chrome, /\.news-mode-badge/);
 assert.match(chrome, /\.quote-mode-badge/);
-assert.match(index, /demo-chrome\.css\?v=6\.8\.14/);
-assert.match(index, /look43\.css\?v=6\.8\.14/);
+assert.match(index, /demo-chrome\.css\?v=6\.9\.4/);
+assert.match(index, /pro-dashboard\.css\?v=6\.9\.4/);
+assert.match(index, /look43\.css\?v=6\.9\.4/);
 
 console.log('PASS visual polish admissions guards');

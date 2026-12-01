@@ -52,6 +52,7 @@
       snapshot = data;
       if (window.MarketDeskHost) {
         window.MarketDeskHost.snapshotReady = Boolean(snapshot);
+        window.MarketDeskHost.snapshot = snapshot;
         if (data?.generated) window.MarketDeskHost.snapshotGenerated = data.generated;
         else if (data?.heatmap?.end) window.MarketDeskHost.snapshotGenerated = data.heatmap.end;
         if (data?.label && window.MarketDeskHost.quoteSource !== 'live') {
@@ -1062,8 +1063,9 @@
             notes: ws?.notes || [],
             reports: ws?.reports || [],
             portfolio: ws?.portfolio || { capital: 10000, trades: [] },
-            preferences: {},
-            design: {},
+            // Leave appearance prefs to the browser; empty objects used to wipe Professional mode on reload.
+            preferences: ws?.preferences || undefined,
+            design: ws?.design || undefined,
             v3: ws?.v3 ? clone(ws.v3) : defaultV3State(),
             tapeSymbol: 'AAPL',
             analystDrafts: { version: 1, records: [] },
@@ -2084,6 +2086,7 @@
     quoteSource: 'snapshot',
     newsSource: 'snapshot',
     liveMarks: {},
+    snapshot: null,
     snapshotGenerated: '',
     bundleLabel: '',
     label: 'Public portfolio · SNAPSHOT · DEMO DATA',
