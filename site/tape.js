@@ -522,12 +522,14 @@ function tapeRenderHealth(){
   const demoReplay=E.demoMode&&T.events.length>0;
   const demoWaiting=E.demoMode&&!T.events.length;
   const live=!demoReplay&&!demoWaiting&&E.wsOpen&&E.subscribed.has(T.symbol)&&latest&&nowMs()-latest.receivedAt<180000&&nowMs()-latest.t<300000;
+  const connecting=!demoReplay&&!demoWaiting&&E.configured&&!E.wsOpen;
+  const missingKey=!demoReplay&&!demoWaiting&&!E.configured;
   // One honest pill string — demo-polish must not fight this label.
-  const pill=live?'● VERIFIED TRADE STREAM':demoReplay?'● DEMO TAPE · BUNDLED REPLAY':demoWaiting?'● DEMO TAPE · LOADING':E.wsOpen?'● CONNECTED / AWAITING TRADE':'● STREAM NOT CONNECTED';
+  const pill=live?'● VERIFIED TRADE STREAM':demoReplay?'● DEMO TAPE · BUNDLED REPLAY':demoWaiting?'● DEMO TAPE · LOADING':E.wsOpen?'● CONNECTED / AWAITING TRADE':connecting?'● CONNECTING TO FINNHUB':missingKey?'● NO FINNHUB KEY':'● STREAM NOT CONNECTED';
   $('tape-feed-pill').textContent=pill;
-  $('tape-feed-pill').className='tape-feed-pill '+(live?'tape-pill-live':demoReplay||demoWaiting?'tape-pill-demo':E.wsOpen?'tape-pill-idle':'tape-pill-offline');
-  $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting?'idle':E.wsOpen?'idle':'offline');
-  $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':E.wsOpen?'CONNECTED · TRANSPORT ONLY':E.wsError||'DISCONNECTED';
+  $('tape-feed-pill').className='tape-feed-pill '+(live?'tape-pill-live':demoReplay||demoWaiting?'tape-pill-demo':E.wsOpen||connecting?'tape-pill-idle':'tape-pill-offline');
+  $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting||connecting||E.wsOpen?'idle':'offline');
+  $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':E.wsOpen?'CONNECTED · TRANSPORT ONLY':missingKey?'NO FINNHUB KEY':E.wsError||(connecting?'CONNECTING':'DISCONNECTED');
   // Demo replay lives in T.events, not the live E.trades map — avoid "NONE CONFIRMED" while the table is full.
   const healthTrade=latest||T.lastSeenTrade||T.events[T.events.length-1]||null;
   $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):'NONE CONFIRMED';
@@ -659,7 +661,7 @@ function tapeSetup(){
   const selected=savedJSON('md-tape-symbol','AAPL');
   T.symbol=typeof selected==='string'&&tapeCanOpen(selected)?selected:(E.watch.includes('AAPL')?'AAPL':E.watch[0]||'AAPL');
   $('tape-timezone').textContent='CHART TIME · '+(Intl.DateTimeFormat().resolvedOptions().timeZone||'LOCAL');
-  $('tape-reconnect').addEventListener('click',()=>{if(E.demoMode){tapeReload();toast('Reloaded bundled tape replay for this symbol.');return}if(!E.configured){changeView('settings');return}connectWS();toast('Finnhub WebSocket reconnect requested. Wait for a verified trade before calling it live.')});
+  $('tape-reconnect').addEventListener('click',()=>{if(E.demoMode){tapeReload();toast('Reloaded bundled tape replay for this symbol.');return}if(!E.configured){changeView('settings');toast('Add a Finnhub key in Settings before reconnecting the trade stream.');return}connectWS();toast('Finnhub reconnect requested · auto-retry stays on. Wait for a verified trade before calling it live.')});
   $('tape-export').addEventListener('click',tapeExport);
   $('tape-review').addEventListener('click',()=>tapeLoadReview());
   $('tape-date').addEventListener('change',event=>tapeLoadReview(event.target.value));

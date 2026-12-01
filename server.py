@@ -70,6 +70,59 @@ import collector40
 import coverage41
 COLLECTOR = None
 
+SITE_CONTENT_TYPES = {
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.html': 'text/html; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.map': 'application/json; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
+    '.woff2': 'font/woff2',
+}
+# Critical UI files — local_health fails loudly if any are missing from site/.
+CRITICAL_SITE_ASSETS = (
+    'index.html', 'app.js', 'view-loader.js', 'release.js', 'cloud-host.js',
+    'public-host-mode.js', 'demo-wiring.js', 'demo-polish.js', 'demo-chrome.css',
+    'pro-dashboard.js', 'pro-dashboard.css', 'pro.js', 'pro.css', 'terminal.js',
+    'terminal.css', 'look43.js', 'look43.css', 'styles.css', 'tape.js', 'tape.css',
+)
+
+
+def resolve_site_asset(url_path):
+    """Map a request path to a file under site/ with an allowed suffix.
+
+    Hard-coded allowlists drifted behind new Overview/Professional assets and
+    404'd them on server.py, which left buttons and the feed dead. Path traversal
+    stays blocked; only known static suffixes are served.
+    """
+    if not isinstance(url_path, str) or url_path.startswith('/api/'):
+        return None
+    path = url_path.split('?', 1)[0]
+    if path == '/':
+        path = '/index.html'
+    if not path.startswith('/') or '\\' in path:
+        return None
+    rel = path.lstrip('/')
+    if not rel or any(part in ('', '.', '..') for part in rel.split('/')):
+        return None
+    root = SITE.resolve()
+    candidate = (SITE / rel).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    if not candidate.is_file():
+        return None
+    content_type = SITE_CONTENT_TYPES.get(candidate.suffix.lower())
+    if not content_type:
+        return None
+    return candidate, content_type
+
+
 
 def valid_symbol(raw):
     if not isinstance(raw,str):raise ValueError('Use a ticker written as text.')
@@ -951,8 +1004,9 @@ def local_health():
         add('Market data database',status=='ok',f'SQLite check: {status}; {count} observations, {trades} stored trades, {eod} verified Massive EOD bars; {alerts} saved alerts, {events} trigger records')
     except (sqlite3.Error,OSError) as exc:
         add('Market data database',False,'SQLite could not be read: '+type(exc).__name__)
-    assets=['workbench40.js','crypto38.js','crypto57.js','stress58.js','pack59.js','workspace60.js','annotate60.js','overview60.js','desk61.js','showcase61.js','earnings62.js','tracker65.js','practice67.js','desk68.js','desk61.css','crypto38.css','truth36.js','truth36.css','research35.js','research35.css','analyst34.js','analyst34.css','briefing33.js','briefing33.css','projects32.js','projects32.css','v3.js','v3.css','financial-health.js','financial-health.css','events42.js','v43.js','v43.css','chart43.js','replay43.js','shell43.js','shell43.css','look43.js','look43.css','smoke431.js','move44.js','design.js','design.css','desk.js','desk.css','heatmap.js','heatmap.css','motion.css','screener.js','screener.css','navigation.js','sidebar.css','ai-research.js','ai-research.css','modern.css','alerts.js','alerts.css','stock-directory.css','intelligence.js','ask48.js','journal49.js','desk50.js','overnight51.js','compare52.js','scenario53.js','strategy54.js','scanner55.js','intelligence.css','index.html','app.js','release.js','cloud-host.js','compare.js','reports.js','macro.js','research-v17.css','research-v18.css','v19.css','v19-models.js','v19.js','tape.js','terminal.js','pro.js','styles.css','signal.css','tape.css','terminal.css','pro.css','market-hours.js','chart-research.js','brand-mark.svg','favicon.svg','apple-touch-icon.png']
+    assets=list(CRITICAL_SITE_ASSETS)
     missing=[name for name in assets if not (SITE/name).is_file()]
+
     add('Website files',not missing,('All %s essential assets present'%len(assets)) if not missing else 'Missing: '+', '.join(missing))
     add('Finnhub key permissions',not KEY_FILE.exists() or (KEY_FILE.stat().st_mode & 0o077)==0,
         'Saved in a private file' if KEY_FILE.exists() else 'No key saved')
@@ -1586,19 +1640,18 @@ class AppHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 print('Request failure',repr(e),file=sys.stderr)
                 return self.respond({'error':'Unexpected server error; see local Terminal.'},500)
-        mapping={'/workbench40.js':'workbench40.js','/crypto38.js':'crypto38.js','/crypto57.js':'crypto57.js','/stress58.js':'stress58.js','/pack59.js':'pack59.js','/workspace60.js':'workspace60.js','/annotate60.js':'annotate60.js','/overview60.js':'overview60.js','/desk61.js':'desk61.js','/showcase61.js':'showcase61.js','/earnings62.js':'earnings62.js','/tracker65.js':'tracker65.js','/practice67.js':'practice67.js','/desk68.js':'desk68.js','/desk61.css':'desk61.css','/crypto38.css':'crypto38.css','/truth36.js':'truth36.js','/truth36.css':'truth36.css','/research35.js':'research35.js','/research35.css':'research35.css','/analyst34.js':'analyst34.js','/analyst34.css':'analyst34.css','/briefing33.js':'briefing33.js','/briefing33.css':'briefing33.css','/projects32.js':'projects32.js','/projects32.css':'projects32.css','/v3.js':'v3.js','/v3.css':'v3.css','/financial-health.js':'financial-health.js','/events42.js':'events42.js','/v43.js':'v43.js','/v43.css':'v43.css','/chart43.js':'chart43.js','/replay43.js':'replay43.js','/shell43.js':'shell43.js','/shell43.css':'shell43.css','/look43.js':'look43.js','/look43.css':'look43.css','/smoke431.js':'smoke431.js','/move44.js':'move44.js','/financial-health.css':'financial-health.css','/design.js':'design.js','/design.css':'design.css','/desk.js':'desk.js','/desk.css':'desk.css','/heatmap.js':'heatmap.js','/heatmap.css':'heatmap.css','/motion.css':'motion.css','/screener.js':'screener.js','/screener.css':'screener.css','/navigation.js':'navigation.js','/sidebar.css':'sidebar.css','/ai-research.js':'ai-research.js','/modern.css':'modern.css','/ai-research.css':'ai-research.css','/alerts.js':'alerts.js','/alerts.css':'alerts.css','/stock-directory.css':'stock-directory.css','/intelligence.js':'intelligence.js','/ask48.js':'ask48.js','/journal49.js':'journal49.js','/desk50.js':'desk50.js','/overnight51.js':'overnight51.js','/compare52.js':'compare52.js','/scenario53.js':'scenario53.js','/strategy54.js':'strategy54.js','/scanner55.js':'scanner55.js','/intelligence.css':'intelligence.css','/':'index.html','/index.html':'index.html','/app.js':'app.js','/release.js':'release.js','/cloud-host.js':'cloud-host.js','/view-loader.js':'view-loader.js','/stock-directory.json':'stock-directory.json','/compare.js':'compare.js','/reports.js':'reports.js','/research-v17.css':'research-v17.css','/research-v18.css':'research-v18.css','/macro.js':'macro.js','/v19.js':'v19.js','/v19-models.js':'v19-models.js','/v19.css':'v19.css','/chart-research.js':'chart-research.js','/styles.css':'styles.css','/tape.js':'tape.js','/tape.css':'tape.css','/market-hours.js':'market-hours.js','/signal.css':'signal.css','/signal.js':'signal.js','/pro.css':'pro.css','/pro.js':'pro.js','/terminal.css':'terminal.css','/terminal.js':'terminal.js','/brand-mark.svg':'brand-mark.svg','/favicon.svg':'favicon.svg','/apple-touch-icon.png':'apple-touch-icon.png'}
-        filename=mapping.get(split.path)
-        if not filename: return self.send_error(404)
-        p=SITE/filename
+        resolved=resolve_site_asset(split.path)
+        if not resolved: return self.send_error(404)
+        p, content_type = resolved
         try: content=p.read_bytes()
         except OSError: return self.send_error(404)
         self.send_response(200)
-        self.send_header('Content-Type',{'workbench40.js':'text/javascript; charset=utf-8','crypto38.js':'text/javascript; charset=utf-8','crypto57.js':'text/javascript; charset=utf-8','stress58.js':'text/javascript; charset=utf-8','pack59.js':'text/javascript; charset=utf-8','workspace60.js':'text/javascript; charset=utf-8','annotate60.js':'text/javascript; charset=utf-8','overview60.js':'text/javascript; charset=utf-8','desk61.js':'text/javascript; charset=utf-8','showcase61.js':'text/javascript; charset=utf-8','earnings62.js':'text/javascript; charset=utf-8','tracker65.js':'text/javascript; charset=utf-8','practice67.js':'text/javascript; charset=utf-8','desk68.js':'text/javascript; charset=utf-8','desk61.css':'text/css; charset=utf-8','crypto38.css':'text/css; charset=utf-8','truth36.js':'text/javascript; charset=utf-8','truth36.css':'text/css; charset=utf-8','research35.js':'text/javascript; charset=utf-8','research35.css':'text/css; charset=utf-8','analyst34.js':'text/javascript; charset=utf-8','analyst34.css':'text/css; charset=utf-8','briefing33.js':'text/javascript; charset=utf-8','briefing33.css':'text/css; charset=utf-8','projects32.js':'text/javascript; charset=utf-8','projects32.css':'text/css; charset=utf-8','v3.js':'text/javascript; charset=utf-8','v3.css':'text/css; charset=utf-8','financial-health.js':'text/javascript; charset=utf-8','events42.js':'text/javascript; charset=utf-8','v43.js':'text/javascript; charset=utf-8','v43.css':'text/css; charset=utf-8','chart43.js':'text/javascript; charset=utf-8','replay43.js':'text/javascript; charset=utf-8','shell43.js':'text/javascript; charset=utf-8','shell43.css':'text/css; charset=utf-8','look43.js':'text/javascript; charset=utf-8','look43.css':'text/css; charset=utf-8','smoke431.js':'text/javascript; charset=utf-8','move44.js':'text/javascript; charset=utf-8','financial-health.css':'text/css; charset=utf-8','design.js':'text/javascript; charset=utf-8','design.css':'text/css; charset=utf-8','desk.js':'text/javascript; charset=utf-8','desk.css':'text/css; charset=utf-8','heatmap.js':'text/javascript; charset=utf-8','heatmap.css':'text/css; charset=utf-8','motion.css':'text/css; charset=utf-8','screener.js':'text/javascript; charset=utf-8','screener.css':'text/css; charset=utf-8','navigation.js':'text/javascript; charset=utf-8','sidebar.css':'text/css; charset=utf-8','ai-research.js':'text/javascript; charset=utf-8','modern.css':'text/css; charset=utf-8','ai-research.css':'text/css; charset=utf-8','alerts.js':'text/javascript; charset=utf-8','alerts.css':'text/css; charset=utf-8','stock-directory.css':'text/css; charset=utf-8','intelligence.js':'text/javascript; charset=utf-8','ask48.js':'text/javascript; charset=utf-8','journal49.js':'text/javascript; charset=utf-8','desk50.js':'text/javascript; charset=utf-8','overnight51.js':'text/javascript; charset=utf-8','compare52.js':'text/javascript; charset=utf-8','scenario53.js':'text/javascript; charset=utf-8','strategy54.js':'text/javascript; charset=utf-8','scanner55.js':'text/javascript; charset=utf-8','intelligence.css':'text/css; charset=utf-8','index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','release.js':'text/javascript; charset=utf-8','cloud-host.js':'text/javascript; charset=utf-8','view-loader.js':'text/javascript; charset=utf-8','stock-directory.json':'application/json; charset=utf-8','compare.js':'text/javascript; charset=utf-8','reports.js':'text/javascript; charset=utf-8','research-v17.css':'text/css; charset=utf-8','research-v18.css':'text/css; charset=utf-8','macro.js':'text/javascript; charset=utf-8','v19.js':'text/javascript; charset=utf-8','v19-models.js':'text/javascript; charset=utf-8','v19.css':'text/css; charset=utf-8','chart-research.js':'text/javascript; charset=utf-8','styles.css':'text/css; charset=utf-8','tape.js':'text/javascript; charset=utf-8','market-hours.js':'text/javascript; charset=utf-8','tape.css':'text/css; charset=utf-8','signal.css':'text/css; charset=utf-8','signal.js':'text/javascript; charset=utf-8','pro.css':'text/css; charset=utf-8','pro.js':'text/javascript; charset=utf-8','terminal.css':'text/css; charset=utf-8','terminal.js':'text/javascript; charset=utf-8','brand-mark.svg':'image/svg+xml','favicon.svg':'image/svg+xml','apple-touch-icon.png':'image/png'}[filename])
+        self.send_header('Content-Type', content_type)
         self.send_header('Content-Length',str(len(content)))
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Cache-Control','no-cache')
-        self.send_header('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://finnhub.io wss://ws-feed.exchange.coinbase.com; img-src 'self' https: data:; script-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://finnhub.io wss://ws-feed.exchange.coinbase.com; img-src 'self' https: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         self.end_headers(); self.wfile.write(content)
     def do_POST(self):
         if not self.same_origin() or self.headers.get('X-MD-Request')!='1':

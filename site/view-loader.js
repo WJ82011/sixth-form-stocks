@@ -1,4 +1,4 @@
-/* Lazy view bundles for faster first paint on static hosts. Mac server.py unchanged. */
+/* Lazy view bundles for faster first paint on static hosts. Mac server.py serves site/ by suffix. */
 (function () {
   'use strict';
 
@@ -8,14 +8,14 @@
     '/navigation.js',
     '/market-hours.js',
     '/chart-research.js',
-    '/shell43.js?v=6.9.4',
-    '/look43.js?v=6.9.4',
+    '/shell43.js?v=6.9.6',
+    '/look43.js?v=6.9.6',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
-    '/pro.js?v=6.9.4',
-    '/terminal.js?v=6.9.4',
-    '/pro-dashboard.js?v=6.9.4',
+    '/pro.js?v=6.9.6',
+    '/terminal.js?v=6.9.6',
+    '/pro-dashboard.js?v=6.9.6',
     '/desk.js?v=4.0.5',
     '/v3.js?v=4.6.1',
     '/desk50.js?v=6.5.0',
@@ -27,7 +27,7 @@
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
     '/events42.js?v=6.6.0',
-    '/v43.js?v=6.9.4',
+    '/v43.js?v=6.9.6',
   ];
 
   const BOOT_STYLES = [
@@ -35,7 +35,7 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.8.12',
-    '/pro-dashboard.css?v=6.9.4',
+    '/pro-dashboard.css?v=6.9.6',
   ];
 
   const BUNDLES = {
