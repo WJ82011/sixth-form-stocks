@@ -9,7 +9,7 @@
     '/market-hours.js',
     '/chart-research.js',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.9.6',
+    '/look43.js?v=6.9.7',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
@@ -22,7 +22,7 @@
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.0c',
-    '/chart43.js?v=6.8.12',
+    '/chart43.js?v=6.9.7',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
@@ -34,7 +34,7 @@
     '/desk.css?v=4.0.2',
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
-    '/v43.css?v=6.8.12',
+    '/v43.css?v=6.9.7',
     '/pro-dashboard.css?v=6.9.6',
   ];
 
@@ -52,8 +52,8 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=4.3.18'],
-      styles: ['/tape.css?v=4.3.17'],
+      scripts: ['/tape.js?v=4.3.19'],
+      styles: ['/tape.css?v=4.3.19'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {

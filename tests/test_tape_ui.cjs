@@ -67,4 +67,15 @@ assert(dom('tape-feed-pill').textContent.includes('DEMO TAPE'),'demo feed pill s
 assert(dom('tape-feed-pill').className.includes('tape-pill-demo'),'demo feed pill uses demo class');
 assert(dom('tape-metric-price-note').textContent.includes('DEMO REPLAY'),'metric note names DEMO replay');
 assert(dom('tape-trades-body').innerHTML.includes('DEMO'),'trade rows label DEMO feed');
+// Loading state must not look like a stuck empty rebuild while a symbol switch is in flight.
+vm.runInContext(`T.loading=true;T.events=[];T.lastTradeSignature='';tapeRenderTrades([]);tapeRenderHealth();`,context);
+assert(dom('tape-trades-body').innerHTML.includes('Loading recorded trades'),'loading row while tape reloads');
+assert(dom('tape-feed-pill').textContent.includes('DEMO TAPE')||dom('tape-feed-pill').textContent.includes('LOADING'),'loading/demo pill while waiting');
+vm.runInContext(`T.loading=false;T.events=[{t:${t-20000},p:110,v:100,id:1},{t:${t-5000},p:111,v:50,id:2}];tapeRenderTrades(tapeVisible());tapeRenderHealth();`,context);
+assert(dom('tape-trades-body').innerHTML.includes('DEMO'),'rows restore after load');
+// Empty-placeholder class alone must force a rebuild even when signature matches.
+dom('tape-marquee').innerHTML='<div class="tape-marquee-empty">still empty</div>';
+vm.runInContext('T.lastMarqueeSymbols="AAPL|NVDA";tapeRenderMarquee();',context);
+assert(dom('tape-marquee').innerHTML.includes('tape-mq-set'),'marquee rebuilds from empty placeholder class');
+assert(!dom('tape-marquee').innerHTML.includes('tape-marquee-empty'),'empty placeholder cleared after rebuild');
 console.log('Live Tape marquee rebuild + DEMO honesty assertions passed');

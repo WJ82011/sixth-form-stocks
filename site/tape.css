@@ -6,11 +6,15 @@
 #view-tape .tape-version{font-size:9px;letter-spacing:1.6px;color:#819989;font-weight:800;vertical-align:middle;white-space:nowrap}
 #view-tape .tape-top-actions,#view-tape .tape-chart-actions,#view-tape .tape-chart-controls,#view-tape .tape-table-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #view-tape .tape-top-actions{padding-top:25px;justify-content:flex-end}
-#view-tape .tape-feed-pill{font-size:9px;letter-spacing:1px;white-space:nowrap;font-weight:850;border:1px solid #495444;background:#242c22;color:#e5c77b;padding:10px 13px;border-radius:7px}
+#view-tape .tape-feed-pill{font-size:9px;letter-spacing:1px;white-space:nowrap;font-weight:850;border:1px solid #495444;background:#242c22;color:#e5c77b;padding:10px 13px;border-radius:7px;transition:background .18s,border-color .18s,color .18s,box-shadow .18s}
 #view-tape .tape-pill-live{color:#8af0b5;border-color:#38714e;background:#153026}
 #view-tape .tape-pill-demo{color:#e8d08a;border-color:#5a5132;background:#2a2618}
 #view-tape .tape-pill-idle{color:#d7c48a;border-color:#4a4634;background:#242218}
 #view-tape .tape-pill-offline{color:#f7a1a1;border-color:#623c44;background:#281a20}
+#view-tape .tape-pill-pulse{box-shadow:0 0 0 0 #70ecae55;animation:tapePillPulse 1.8s ease-out infinite}
+#view-tape .tape-pill-pulse-soft{box-shadow:0 0 0 0 #e5c77b33;animation:tapePillPulseSoft 2.4s ease-out infinite}
+@keyframes tapePillPulse{0%{box-shadow:0 0 0 0 #70ecae55}70%{box-shadow:0 0 0 8px #70ecae00}100%{box-shadow:0 0 0 0 #70ecae00}}
+@keyframes tapePillPulseSoft{0%{box-shadow:0 0 0 0 #e5c77b33}70%{box-shadow:0 0 0 7px #e5c77b00}100%{box-shadow:0 0 0 0 #e5c77b00}}
 #view-tape .tape-btn{border-radius:7px;background:#17222b;color:#b9c9d6;border:1px solid #344554;padding:10px 12px;min-height:35px;font-size:10px;font-weight:780;letter-spacing:.05px;transition:background .18s,border-color .18s,color .18s;white-space:nowrap}
 #view-tape .tape-btn:hover{background:#28373c;color:white;border-color:#718e83}
 #view-tape .tape-btn:active{transform:translateY(1px)}
@@ -21,8 +25,9 @@
 #view-tape .tape-marquee-shell:before,#view-tape .tape-marquee-shell:after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:72px;pointer-events:none}
 #view-tape .tape-marquee-shell:before{left:0;background:linear-gradient(90deg,#101a20,transparent)}
 #view-tape .tape-marquee-shell:after{right:0;background:linear-gradient(270deg,#101922,transparent)}
-#view-tape .tape-marquee-track{display:flex;align-items:stretch;width:max-content;min-width:100%;height:100%;will-change:transform;animation:tapeMarquee 38s linear infinite}
+#view-tape .tape-marquee-track{display:flex;align-items:stretch;width:max-content;min-width:100%;height:100%;will-change:transform;animation:tapeMarquee 38s linear infinite;backface-visibility:hidden;transform:translateZ(0)}
 #view-tape .tape-marquee-shell:hover .tape-marquee-track,#view-tape .tape-marquee-shell:focus-within .tape-marquee-track{animation-play-state:paused}
+#view-tape .tape-mq-item .mq-price,#view-tape .tape-mq-item .mq-pct{transition:color .18s ease}
 #view-tape .tape-mq-set{display:flex;align-items:center;gap:0;flex:none;height:100%}
 #view-tape .tape-mq-item{display:grid;grid-template-columns:auto auto auto auto;align-items:center;column-gap:12px;white-space:nowrap;padding:0 22px;height:100%;border-right:1px solid #34434b55;font-variant-numeric:tabular-nums}
 #view-tape .tape-mq-item.mq-up{background:linear-gradient(180deg,#16302822,transparent 70%)}
@@ -87,6 +92,9 @@
 #view-tape .tape-trades-table td.positive{color:#73e7aa}#view-tape .tape-trades-table td.negative{color:#ff8c93}
 #view-tape .tape-trades-table .tape-table-price{font-weight:750;color:#eef6f4}
 #view-tape .tape-trades-table .tape-empty-row{text-align:center;padding:55px 16px;color:#8fa0b1;font-size:12px}
+#view-tape .tape-trades-table .tape-loading-row{color:#c9e0cf}
+#view-tape #tape-trades-body.tape-table-flash{animation:tapeTableFlash .28s ease}
+@keyframes tapeTableFlash{from{opacity:.45}to{opacity:1}}
 #view-tape .tape-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace}
 #view-tape .tape-executed{font-size:9px;color:#76daa3;border:1px solid #305b48;border-radius:4px;padding:4px 6px;white-space:nowrap}
 #view-tape .tape-executed-demo{color:#e5c77b;border-color:#5a5132;background:#2a2618}
@@ -130,7 +138,7 @@ body.tape-expanded-body{overflow:hidden}
 @media(max-width:1150px){#view-tape .tape-head{flex-direction:column}#view-tape .tape-top-actions{padding:0}#view-tape .tape-grid{grid-template-columns:minmax(0,1fr)}#view-tape .tape-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#view-tape .tape-guide-panel{grid-column:1/-1}#view-tape .tape-symbol-list{max-height:360px}}
 @media(max-width:820px){#view-tape .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#view-tape .tape-secondary{grid-template-columns:1fr}#view-tape .tape-guide-panel{grid-column:auto}}
 @media(max-width:580px){#view-tape .tape-head h1{font-size:34px;flex-wrap:wrap}#view-tape .tape-version{font-size:8px}#view-tape .tape-top-actions{justify-content:flex-start}#view-tape .tape-metric-value{font-size:20px}#view-tape .tape-metric>span{font-size:8px}#view-tape .tape-panel{padding:16px 13px}#view-tape .tape-chart-heading{align-items:flex-start;flex-direction:column}#view-tape .tape-chart-controls{align-items:flex-start;flex-direction:column}#view-tape .tape-chart-subline{align-items:flex-start;flex-direction:column}#view-tape .tape-canvas-wrap{height:270px}#view-tape .tape-chart-panel.tape-expanded{inset:0;padding:16px 12px;border-radius:0}#view-tape .tape-chart-panel.tape-expanded .tape-canvas-wrap{height:max(280px,calc(100vh - 375px))}#view-tape .tape-chart-legend{justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){#view-tape .tape-marquee-track{animation:none;transform:none}#view-tape .tape-btn{transition:none}}
+@media(prefers-reduced-motion:reduce){#view-tape .tape-marquee-track,#view-tape .tape-pill-pulse,#view-tape .tape-pill-pulse-soft,#view-tape #tape-trades-body.tape-table-flash{animation:none;transform:none}#view-tape .tape-btn,#view-tape .tape-feed-pill,#view-tape .tape-mq-item .mq-price,#view-tape .tape-mq-item .mq-pct{transition:none}}
 
 /* 1.1.1 / Instrument switching: fast, responsive and always explicit about provenance */
 #view-tape .tape-switcher{position:relative;z-index:5;margin:0 0 15px;padding:16px 18px 12px;background:linear-gradient(110deg,#141f29,#12241f 52%,#111d28);border:1px solid #36564b;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff0a,0 12px 30px #00000015}

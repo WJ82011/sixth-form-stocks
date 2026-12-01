@@ -24,7 +24,30 @@ function loadStockDirectory() {
   return stockDirectoryReady;
 }
 
-const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null,chartUpdating:false,chartStale:false, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+function chartWrapEl(){return document.querySelector('#main-chart-panel .chart-wrap')||document.querySelector('.chart-wrap')}
+function setChartUpdating(on,message){
+  E.chartUpdating=Boolean(on);
+  const wrap=chartWrapEl();
+  if(wrap){
+    wrap.classList.toggle('is-updating',E.chartUpdating);
+    wrap.setAttribute('aria-busy',E.chartUpdating?'true':'false');
+  }
+  if(on&&message){
+    const cov=$('chart-data-coverage');
+    if(cov)cov.textContent=message;
+  }
+}
+function pulseChartSeriesSwap(){
+  if(window.Chart43?.reduced?.())return;
+  const wrap=chartWrapEl();
+  if(!wrap||document.body?.dataset?.motion==='off')return;
+  wrap.classList.remove('series-swap');
+  void wrap.offsetWidth;
+  wrap.classList.add('series-swap');
+  clearTimeout(pulseChartSeriesSwap._t);
+  pulseChartSeriesSwap._t=setTimeout(()=>wrap.classList.remove('series-swap'),320);
+}
 // Company aliases identify the listed parent; they are not separate securities.
 const STOCK_ALIASES = {TTWO:['Take Two','Take-Two','Take Two Interactive','Rockstar','Rockstar Games','GTA','GTA VI','GTA 6','Grand Theft Auto','Grand Theft Auto VI','Grand Theft Auto 6']};
 function localStockMatches(query){
@@ -390,7 +413,14 @@ function setSelected(sym){
   E.selected=sym;
   followInvestigation(previous,sym);
   E.selectionSeq=(E.selectionSeq||0)+1;
-  if(changed){E.forecastFocus=false;E.chartPoints=[];E.chartForecast=null;E.chartSource='Loading recorded prices';E.chartHover=null;drawChart()}
+  if(changed){
+    E.forecastFocus=false;E.chartForecast=null;E.chartHover=null;E.chartSource='Loading recorded prices';
+    // Keep the previous path dimmed while the next symbol loads — blanking the
+    // canvas first is what made symbol switches feel janky.
+    E.chartStale=E.chartPoints.length>0;
+    setChartUpdating(true,'Loading '+sym+'…');
+    drawChart();
+  }
   renderPickers();if($('company-select'))$('company-select').value=sym;
   if($('forecast-select'))$('forecast-select').value=sym;
   if(changed&&E.view==='overview')resubscribe();
@@ -796,9 +826,13 @@ function forecastHorizon(range){return ({'1W':5,'1M':10,'3M':20,'1Y':60,'2Y':60,
 function setChartRange(range){
   if(!['1H','1D','1W','1M','3M','6M','1Y','2Y','5Y','10Y'].includes(range))return;
   resetSessionReplay();
-  E.heatmapWindow=null;E.forecastFocus=false;E.range=range;E.chartPoints=[];E.chartForecast=null;E.chartSource='Loading your chosen period';window.Chart43?.backToLive();window.Move44?.clear();
+  E.heatmapWindow=null;E.forecastFocus=false;E.range=range;E.chartForecast=null;E.chartSource='Loading your chosen period';
+  E.chartStale=E.chartPoints.length>0;
+  window.Chart43?.backToLive();window.Move44?.clear();
   document.querySelectorAll('#overview-ranges button').forEach(el=>el.classList.toggle('active',el.dataset.range===range));
-  $('chart-data-coverage').textContent='Loading '+range+' past prices…';drawChart();loadChart();
+  setChartUpdating(true,'Loading '+range+' past prices…');
+  // Keep the last path on screen until loadChart swaps in the new window.
+  drawChart();loadChart();
 }
 let chartReq=0,sessionRequest=0,newsReq=0,companyReq=0;
 
@@ -839,7 +873,7 @@ function renderSessionReplay(replay){
   const cutoff=E.range==='1H'?end-3600000:(rows[0]?.t||end)-60000;
   E.chartPoints=rows.filter(point=>point.t>cutoff);
   E.chartDomain={from:cutoff,to:end,range:E.range};
-  E.savedSession=false;E.chartForecast=null;
+  E.savedSession=false;E.chartForecast=null;E.chartStale=false;setChartUpdating(false);
   E.chartSource='MASSIVE · '+replay.day+' NEW YORK DATE';
   E.lastHistoryStatus='Massive split-adjusted minute history';
   $('chart-data-coverage').textContent=(replay.coverage?ChartResearch.describeCoverage(replay.coverage)+' · ':'')+E.chartPoints.length+' minute closes · '+replay.day+' New York date'+(E.range==='1H'?' · final recorded hour':'');
@@ -923,8 +957,10 @@ function coverageStatus(points,cutoff,end,rawCount){
   return `${result.count} recorded prices · ${earliest} – ${latest}${rawCount>result.count?' · filtered for '+(E.heatmapWindow?.label||E.range):''}`;
 }
 async function loadChart(fetchHistorical=true,refreshDaily=false){
-  if(!E.selected){E.chartPoints=[];E.chartForecast=null;E.chartSource='No stock selected';drawChart();return}
+  if(!E.selected){E.chartPoints=[];E.chartForecast=null;E.chartSource='No stock selected';E.chartStale=false;setChartUpdating(false);drawChart();return}
   const id=++chartReq,sym=E.selected,range=E.range;
+  // Only dim the canvas for symbol/range switches — quiet background refreshes stay solid.
+  if(!E.chartUpdating&&(E.chartStale||!E.chartPoints.length))setChartUpdating(true,'Loading '+range+' past prices…');
   if(E.sessionReplay?.symbol===sym){renderSessionReplay(E.sessionReplay);return;}
   let end=nowMs(),cutoff=end-timeWindow(range),savedSession=false;
   if(E.heatmapWindow){cutoff=Date.parse(E.heatmapWindow.start+'T00:00:00Z');end=Date.parse(E.heatmapWindow.end+'T23:59:59Z');}
@@ -987,6 +1023,7 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     }else unique.push(pt);
   }
   E.savedSession=savedSession;E.chartPoints=unique.slice(-5000);E.chartSource=source+(savedSession?' · LAST SAVED SESSION · NOT CURRENT':'');
+  E.chartStale=false;setChartUpdating(false);
   if(window.Chart43&&!Chart43.fits(E.chartPoints)){Chart43.backToLive();E.chartSource+=' · previous window had no prices here, so the full period is shown';}
   E.lastHistoryStatus=['1H','1D'].includes(range)?'Intraday: local verified observations only':
     historical?.status==='ok'?(historical.provider==='imported'?'User-imported daily prices (unverified)':historical.provider==='massive'?(historical.refreshError?'Massive cached history · refresh unavailable':'Massive historical daily bars received (EOD)'):'Finnhub historical closes received'):
@@ -1060,6 +1097,8 @@ function drawChart(){
   const base=replaying?Replay43.prices():loaded;
   const lens=window.Chart43?.lens(base);
   const points=(lens?lens.points:base).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
+  const holdPrevious=Boolean((E.chartUpdating||E.chartStale)&&points.length&&!replaying);
+  if(holdPrevious){ctx.save();ctx.globalAlpha=0.48}
   if(typeof MarketTruth36!=='undefined')MarketTruth36.updateLabel(E.selected);
   const plottedLabel=$('chart-observed-summary');if(plottedLabel){
     const first=points[0],last=points.at(-1),change=points.length>1?(last.p/first.p-1)*100:null;
@@ -1097,7 +1136,7 @@ function drawChart(){
   const FX=d=>divide+(w-pad.right-divide)*d/Math.max(1,forecast?.rows?.at(-1).day||1);
   if(!points.length){
     ctx.fillStyle='#91a3b3';ctx.font='12px -apple-system, sans-serif';ctx.textAlign='center';
-    ctx.fillText('No recorded prices for '+E.range+' · review data coverage below',w/2,h/2);
+    ctx.fillText(E.chartUpdating?'Loading recorded prices…':'No recorded prices for '+E.range+' · review data coverage below',w/2,h/2);
     $('overview-tooltip').classList.add('hidden');return;
   }
   const sessionReference=!replaying&&!E.sessionReplay&&typeof MarketTruth36!=='undefined'?MarketTruth36.context(E.selected,points):null;
@@ -1189,6 +1228,12 @@ function drawChart(){
     const p=points.at(-1);ctx.fillStyle=colour;ctx.beginPath();ctx.arc(X(p.t),Y(p.p),3.5,0,Math.PI*2);ctx.fill();
   }
   if(window.Chart43)Chart43.paint(ctx,X,Y,points);
+  if(holdPrevious){
+    ctx.restore();
+    ctx.fillStyle='rgba(8,14,22,.28)';ctx.fillRect(pad.left,pad.top,pw,ph);
+    ctx.fillStyle='#c5d7eb';ctx.font='600 12px -apple-system, sans-serif';ctx.textAlign='center';
+    ctx.fillText(E.chartUpdating?'Updating chart…':'Refreshing…',w/2,pad.top+18);
+  }
   if(E.chartHover!==null){
     const mx=E.chartHover;
     if(!focus&&mx<=divide){
