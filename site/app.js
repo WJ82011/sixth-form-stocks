@@ -910,7 +910,12 @@ async function historicalFor(sym,range=E.range,useImported=true,refreshDaily=fal
       // Forecast research keeps its existing provider path and source separation.
       let res;
       if(useImported&&!refreshDaily){
-        try{res=await api('/api/saved-daily'+query)}catch{/* Try the existing provider route only if no saved response is readable. */}
+        // Public Vercel: prefer /api/candles so Finnhub history is not shadowed by bundled saved-daily.
+        if(E.demoMode){
+          try{res=await api('/api/candles'+query)}catch{/* fall through to saved-daily / provider paths */}
+        }else{
+          try{res=await api('/api/saved-daily'+query)}catch{/* Try the existing provider route only if no saved response is readable. */}
+        }
       }
       if(res?.status!=='ok'){
         const historyPath=!E.massiveConfigured&&!E.configured?'/api/saved-daily':'/api/candles';
@@ -923,7 +928,7 @@ async function historicalFor(sym,range=E.range,useImported=true,refreshDaily=fal
           if(saved?.status==='ok')res={...saved,refresh_error:res.message||'New prices unavailable'};
         }
       }
-      let state={savedAt:nowMs(),status:res.status||'no_data',points:[],message:res.message||'',symbol:sym,provider:res.provider||(E.massiveConfigured?'massive':'finnhub'),source:res.source||'',cached:Boolean(res.cached),refreshError:res.refresh_error||'',notice:res.notice||'',kind:res.kind||'',coverage:res.coverage||null};
+      let state={savedAt:nowMs(),status:res.status||'no_data',points:[],message:res.message||'',symbol:sym,provider:res.provider||(E.massiveConfigured?'massive':'finnhub'),source:res.source||'',cached:Boolean(res.cached),refreshError:res.refresh_error||'',notice:res.notice||'',kind:res.kind||'',coverage:res.coverage||null,live:Boolean(res.live),mode:res.mode||'',demoMode:res.demoMode,label:res.label||''};
       if(res.status==='ok'&&res.candles){
         const c=res.candles;
         state.points=ChartResearch.normaliseDaily((c.t||[]).map((ts,i)=>({t:Number(ts)*1000,p:Number(c.c?.[i])})));
@@ -995,7 +1000,11 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     const candleSource=historical.provider==='imported'?'user_imported_daily':historical.provider==='massive'?'massive_daily':'finnhub_candle';
     actual=historical.points.filter(valid).map(x=>({...x,source:candleSource}));
     if(E.demoMode){
-      source='BUNDLED DEMO DAILY CLOSES';
+      if(historical.live||historical.mode==='live'||(historical.provider==='finnhub'&&historical.demoMode===false)){
+        source='LIVE FINNHUB DAILY CLOSES (CACHED)';
+      }else{
+        source='BUNDLED DEMO DAILY CLOSES';
+      }
     }else{
       source=historical.provider==='imported'?'IMPORTED DAILY PRICES · UNVERIFIED':historical.provider==='massive'?'MASSIVE EOD DAILY CLOSES (SPLIT-ADJUSTED)':'FINNHUB HISTORICAL DAILY CLOSES';
       if(historical.provider==='massive'&&historical.cached)source+=' · VERIFIED LOCAL CACHE';
@@ -1026,7 +1035,7 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   E.chartStale=false;setChartUpdating(false);
   if(window.Chart43&&!Chart43.fits(E.chartPoints)){Chart43.backToLive();E.chartSource+=' · previous window had no prices here, so the full period is shown';}
   E.lastHistoryStatus=['1H','1D'].includes(range)?'Intraday: local verified observations only':
-    historical?.status==='ok'?(historical.provider==='imported'?'User-imported daily prices (unverified)':historical.provider==='massive'?(historical.refreshError?'Massive cached history · refresh unavailable':'Massive historical daily bars received (EOD)'):'Finnhub historical closes received'):
+    historical?.status==='ok'?(historical.provider==='imported'?'User-imported daily prices (unverified)':historical.provider==='massive'?(historical.refreshError?'Massive cached history · refresh unavailable':'Massive historical daily bars received (EOD)'):historical.live||historical.mode==='live'?'LIVE · CACHED Finnhub daily closes (REST)':historical.provider==='demo'?'Bundled snapshot daily closes (DEMO)':'Finnhub historical closes received'):
     historical?.status==='entitlement'?'Price history is not included in your plan':
     historical?.status==='error'?'Historical request failed':
     'No verified daily historical candles available';

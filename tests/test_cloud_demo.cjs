@@ -307,7 +307,11 @@ assert.ok(
 );
 assert.ok(fs.existsSync(path.join(root, 'api/quotes.js')), 'Vercel /api/quotes handler present');
 assert.ok(fs.existsSync(path.join(root, 'api/quote.js')), 'Vercel /api/quote handler present');
+assert.ok(fs.existsSync(path.join(root, 'api/candles.js')), 'Vercel /api/candles handler present');
+assert.ok(fs.existsSync(path.join(root, 'api/saved-daily.js')), 'Vercel /api/saved-daily handler present');
 assert.ok(fs.existsSync(path.join(root, 'lib/quotes-api.js')), 'shared quotes helper present');
+assert.ok(fs.existsSync(path.join(root, 'lib/candles-api.js')), 'shared candles helper present');
+assert.ok(cloud.includes('tryLiveCandlesApi'), 'cloud-host probes serverless chart history');
 assert.ok(fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('window.Desk='), 'desk assigns window.Desk to avoid TDZ race');
 assert.ok(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8').includes('BUNDLED DEMO OBSERVATIONS'), 'overview chart source honest on demo');
 assert.ok(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8').includes('hydrateDemoForecast'), 'forecast auto-hydrates on demo');

@@ -54,9 +54,11 @@ const Look43=window.Look43=(()=>{
       const end=Math.floor(Date.now()/1000),start=end-86400*420;
       const query='?symbol='+encodeURIComponent(symbol)+'&resolution=D&from='+start+'&to='+end;
       let data=null;
-      try{data=await api('/api/saved-daily'+query)}catch{/* Prefer saved/snapshot bars; fall through to /api/candles. */}
+      const demoHost=E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true';
+      const primary=demoHost?'/api/candles':'/api/saved-daily',secondary=demoHost?'/api/saved-daily':'/api/candles';
+      try{data=await api(primary+query)}catch{/* Try alternate history path. */}
       if(data?.status!=='ok'||!data?.candles?.t?.length){
-        try{data=await api('/api/candles'+query)}catch(error){
+        try{data=await api(secondary+query)}catch(error){
           if(symbol===E.selected&&!bars.length){
             bars=[];barsSymbol='';barsSource='';
             if(wantsCandles())notice('OHLC bars unavailable · '+error.message);
@@ -71,9 +73,12 @@ const Look43=window.Look43=(()=>{
       barsSource=data?.source||data?.notice||(next.length?'Daily OHLC bars':'');
       if(typeof drawChart==='function')drawChart();
       if(wantsCandles()&&!next.length)notice('No OHLC bars for '+symbol+' in the snapshot or API.');
-      else if(wantsCandles()&&next.length&&(E.demoMode||window.MarketDeskHost?.demoMode)&&barsSource){
+      else if(wantsCandles()&&next.length&&demoHost&&barsSource){
         const feed=document.getElementById('look43-feed');
-        if(feed)feed.textContent='Candles · '+(barsSource.includes('DEMO')||barsSource.includes('demo')||barsSource.includes('Portfolio')?barsSource:'bundled daily OHLC');
+        if(feed){
+          const live=data?.live||data?.mode==='live';
+          feed.textContent=live?'Candles · LIVE · CACHED Finnhub daily OHLC':('Candles · '+(barsSource.includes('DEMO')||barsSource.includes('demo')||barsSource.includes('Portfolio')?barsSource:'bundled daily OHLC'));
+        }
       }
     }finally{if(loadingSymbol===symbol)loadingSymbol=''}
   }
