@@ -293,6 +293,16 @@ const MoversBoard = (() => {
   let activeWindow = '1d';
   let lastBoard = null;
   let bound = false;
+  let liveWatchBound = false;
+  let lastLiveFlag = null;
+
+  /** True once the public host has upgraded to LIVE · CACHED quotes (not DEMO tape). */
+  function hostLiveQuotes() {
+    if (window.MarketDeskHost?.quoteSource === 'live') return true;
+    if (document.documentElement?.dataset?.quoteSource === 'live') return true;
+    const marks = window.MarketDeskHost?.liveMarks;
+    return Boolean(marks && Object.keys(marks).length > 0);
+  }
 
   function quoteMap() {
     const map = new Map();
@@ -369,7 +379,7 @@ const MoversBoard = (() => {
     const quotes = quoteMap();
     const dailyBars = window.MarketDeskHost?.snapshot?.dailyBars || {};
     const tape = window.MarketDeskHost?.snapshot?.tape || {};
-    const liveQuotes = window.MarketDeskHost?.quoteSource === 'live';
+    const liveQuotes = hostLiveQuotes();
     const windows = {};
 
     // 1D — Finnhub-style quotes (LIVE · CACHED when host says live, else SNAPSHOT).
@@ -507,6 +517,7 @@ const MoversBoard = (() => {
 
   function refresh() {
     lastBoard = null;
+    lastLiveFlag = hostLiveQuotes();
     return paint();
   }
 
@@ -514,7 +525,8 @@ const MoversBoard = (() => {
     const tab = event.target.closest('[data-movers-window]');
     if (tab) {
       activeWindow = tab.dataset.moversWindow || '1d';
-      paint();
+      // Always recollect — never paint a board frozen before LIVE quotes landed.
+      refresh();
       return;
     }
     const row = event.target.closest('[data-desk-stock],[data-select]');
@@ -525,6 +537,25 @@ const MoversBoard = (() => {
     else if (typeof openStock === 'function') openStock(sym);
   }
 
+  function onHostQuotesChanged() {
+    const live = hostLiveQuotes();
+    if (live === lastLiveFlag && lastBoard) return;
+    refresh();
+  }
+
+  function bindLiveWatch() {
+    if (liveWatchBound) return;
+    liveWatchBound = true;
+    window.addEventListener('marketdesk:quotes-live', onHostQuotesChanged);
+    // Cover late LIVE upgrades when Standard desk does not re-render the briefing.
+    setInterval(() => {
+      if (!document.getElementById('desk-movers') && !document.getElementById('pd-movers')) return;
+      const live = hostLiveQuotes();
+      if (live === lastLiveFlag) return;
+      refresh();
+    }, 2500);
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
@@ -532,6 +563,7 @@ const MoversBoard = (() => {
       if (!event.target.closest('#desk-movers, #pd-movers')) return;
       onClick(event);
     });
+    bindLiveWatch();
   }
 
   function ensureProMount() {

@@ -1836,6 +1836,17 @@
     }
     window.MarketDeskDemo?.assertDemoChrome?.();
     window.MarketDeskDemoPolish?.refresh?.();
+    // Movers board can paint before /api/quotes upgrades SNAPSHOT → LIVE; force a recollect.
+    try {
+      window.MoversBoard?.refresh?.();
+    } catch (_) {
+      /* ignore */
+    }
+    window.dispatchEvent(
+      new CustomEvent('marketdesk:quotes-live', {
+        detail: { quoteSource: host.quoteSource, live: host.quoteSource === 'live' },
+      })
+    );
   }
 
   function usableQuoteItem(item) {
