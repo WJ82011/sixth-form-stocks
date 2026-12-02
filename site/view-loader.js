@@ -16,7 +16,7 @@
     '/pro.js?v=6.9.6',
     '/terminal.js?v=6.9.6',
     '/pro-dashboard.js?v=6.9.9',
-    '/movers.js?v=6.9.9',
+    '/movers.js?v=6.9.10',
     '/desk.js?v=4.0.6',
     '/v3.js?v=4.6.1',
     '/desk50.js?v=6.5.0',
@@ -32,7 +32,7 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=4.0.3',
+    '/desk.css?v=4.0.4',
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',

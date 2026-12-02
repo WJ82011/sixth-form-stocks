@@ -1736,6 +1736,9 @@
       host.liveMarks[item.symbol] = {
         c: q.c,
         pc: q.pc,
+        o: Number.isFinite(q.o) && q.o > 0 ? q.o : undefined,
+        h: Number.isFinite(q.h) && q.h > 0 ? q.h : undefined,
+        l: Number.isFinite(q.l) && q.l > 0 ? q.l : undefined,
         dp: Number.isFinite(q.dp) ? q.dp : ((q.c - q.pc) / q.pc) * 100,
         t: Number.isInteger(q.t) ? q.t : Math.floor(Date.now() / 1000),
         stale: Boolean(item.stale || item.mode === 'stale'),
