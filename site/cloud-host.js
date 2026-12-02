@@ -1799,7 +1799,6 @@
           'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Overview daily charts use LIVE · CACHED Finnhub history when the key is set; otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
         alert.classList.remove('hidden');
       }
-      window.MarketDeskDemoPolish?.refresh?.();
     } else {
       bind('top-status', stamp ? 'SNAPSHOT · ' + stamp : 'SNAPSHOT · DEMO DATA');
       bind('side-identity-tagline', 'PUBLIC PORTFOLIO · SNAPSHOT');
@@ -1831,7 +1830,8 @@
         if (dot) dot.className = 'status-dot amber';
       }
     }
-    window.MarketDeskDemoWiring?.assertDemoChrome?.();
+    window.MarketDeskDemo?.assertDemoChrome?.();
+    window.MarketDeskDemoPolish?.refresh?.();
   }
 
   function usableQuoteItem(item) {
@@ -2172,7 +2172,7 @@
     // Default honest SNAPSHOT; live proxy upgrades via markQuoteSource when /api/quotes succeeds.
     // Do not clobber an already-upgraded LIVE state if applyChrome re-runs after quotes land.
     if (window.MarketDeskHost?.quoteSource === 'live') {
-      window.MarketDeskDemoWiring?.assertDemoChrome?.();
+      window.MarketDeskDemo?.assertDemoChrome?.();
       return;
     }
     // Public Vercel host: avoid a false DEMO flash before the quotes probe finishes.
