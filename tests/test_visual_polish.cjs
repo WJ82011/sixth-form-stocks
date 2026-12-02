@@ -19,7 +19,8 @@ assert.match(chrome, /body\.look43-on \.desk-ribbon/);
 assert.match(chrome, /\.news-mode-badge/);
 assert.match(chrome, /\.quote-mode-badge/);
 assert.match(index, /demo-chrome\.css\?v=6\.9\.6/);
-assert.match(index, /pro-dashboard\.css\?v=6\.9\.6/);
-assert.match(index, /look43\.css\?v=6\.9\.6/);
+assert.match(index, /pro-dashboard\.css\?v=6\.9\.8/);
+assert.match(fs.readFileSync(path.join(root, 'site/pro-dashboard.css'), 'utf8'), /--pd-gap:/);
+assert.match(index, /look43\.css\?v=6\.9\.7/);
 
 console.log('PASS visual polish admissions guards');

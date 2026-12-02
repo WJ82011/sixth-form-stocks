@@ -35,7 +35,7 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.6',
+    '/pro-dashboard.css?v=6.9.8',
   ];
 
   const BUNDLES = {
