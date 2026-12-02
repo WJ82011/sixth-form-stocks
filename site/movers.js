@@ -1,0 +1,432 @@
+/* Market Desk · multi-window movers board (pure math + thin render helpers).
+   Free Finnhub / Massive / bundled snapshot only. Never invents prices.
+   CommonJS-exportable for Node tests; browser attaches window.MoversMath / MoversBoard. */
+const MoversMath = (() => {
+  'use strict';
+  const HOUR = 3600000;
+  const DAY = 86400000;
+  const WINDOWS = {
+    '1h': { key: '1h', label: '1 hour', ms: HOUR },
+    '1d': { key: '1d', label: '1 day', ms: DAY },
+    '1m': { key: '1m', label: '1 month', ms: 30 * DAY },
+    '1y': { key: '1y', label: '1 year', ms: 365 * DAY },
+  };
+  const finite = (x) => typeof x === 'number' && Number.isFinite(x);
+  const positive = (x) => finite(x) && x > 0 && x <= 1e9;
+
+  function stampMs(value) {
+    if (!finite(value)) return null;
+    return value > 1e12 ? value : value * 1000;
+  }
+
+  function pctChange(start, end) {
+    if (!positive(start) || !positive(end)) return null;
+    return ((end / start) - 1) * 100;
+  }
+
+  function normalizeBars(bars) {
+    if (!bars || !Array.isArray(bars.t) || !Array.isArray(bars.c)) return [];
+    const out = [];
+    const n = Math.min(bars.t.length, bars.c.length);
+    for (let i = 0; i < n; i += 1) {
+      const t = stampMs(bars.t[i]);
+      const c = Number(bars.c[i]);
+      if (!finite(t) || !positive(c)) continue;
+      out.push({ t, c });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  /** Close-to-close % inside a calendar window from daily (or finer) bars.
+   *  When the newest bar is more than two days behind wall-clock now (typical
+   *  bundled snapshot), the window is anchored to that last close so DEMO/SNAPSHOT
+   *  movers stay useful without pretending the series is live. */
+  function changeFromBars(bars, windowMs, now = Date.now()) {
+    const points = normalizeBars(bars);
+    if (points.length < 2 || !finite(windowMs) || windowMs <= 0) {
+      return { usable: false, reason: 'Needs at least two recorded closes in range' };
+    }
+    const newest = points[points.length - 1].t;
+    const staleBundle = now - newest > 2 * DAY;
+    const end = staleBundle ? newest : Math.min(now, newest);
+    const start = end - windowMs;
+    let series = points.filter((p) => p.t >= start && p.t <= end);
+    if (series.length < 2) {
+      const before = [...points].reverse().find((p) => p.t < start);
+      if (before && series.length) series = [before, ...series];
+    }
+    if (series.length < 2) return { usable: false, reason: 'Not enough closes in this window' };
+    const first = series[0];
+    const last = series[series.length - 1];
+    const change = pctChange(first.c, last.c);
+    if (change === null) return { usable: false, reason: 'Invalid close pair' };
+    return {
+      usable: true,
+      change,
+      startPrice: first.c,
+      endPrice: last.c,
+      startTime: first.t,
+      endTime: last.t,
+      points: series.length,
+      anchoredToLastClose: staleBundle,
+    };
+  }
+
+  /** Session % from Finnhub-style quote (c vs pc) — honest 1D basis. */
+  function changeFromQuote(quote, now = Date.now()) {
+    const c = Number(quote?.c ?? quote?.price);
+    const pc = Number(quote?.pc ?? quote?.previousClose);
+    const t = stampMs(quote?.t ?? quote?.quoteTime);
+    if (!positive(c) || !positive(pc)) return { usable: false, reason: 'Needs price and previous close' };
+    if (finite(t) && (t > now || now - t > 3 * DAY)) return { usable: false, reason: 'Quote too old or dated in the future' };
+    const change = finite(quote?.dp) ? Number(quote.dp) : pctChange(pc, c);
+    if (change === null) return { usable: false, reason: 'Invalid quote change' };
+    return {
+      usable: true,
+      change,
+      startPrice: pc,
+      endPrice: c,
+      startTime: null,
+      endTime: finite(t) ? t : null,
+      points: 2,
+    };
+  }
+
+  /** Short-window % from tape / trade prints (best available 1H source). */
+  function changeFromTape(events, windowMs = HOUR, now = Date.now()) {
+    const list = (Array.isArray(events) ? events : [])
+      .map((e) => ({ t: stampMs(e?.t), p: Number(e?.p ?? e?.price) }))
+      .filter((e) => finite(e.t) && positive(e.p) && e.t <= now && e.t >= now - windowMs)
+      .sort((a, b) => a.t - b.t);
+    if (list.length < 2) return { usable: false, reason: 'Needs at least two prints in the hour' };
+    const first = list[0];
+    const last = list[list.length - 1];
+    const change = pctChange(first.p, last.p);
+    if (change === null) return { usable: false, reason: 'Invalid tape pair' };
+    return {
+      usable: true,
+      change,
+      startPrice: first.p,
+      endPrice: last.p,
+      startTime: first.t,
+      endTime: last.t,
+      points: list.length,
+    };
+  }
+
+  function rankMovers(rows, limit = 5) {
+    const usable = (Array.isArray(rows) ? rows : []).filter((r) => r && r.usable && finite(r.change));
+    const gainers = [...usable].filter((r) => r.change > 0).sort((a, b) => b.change - a.change).slice(0, limit);
+    const losers = [...usable].filter((r) => r.change < 0).sort((a, b) => a.change - b.change).slice(0, limit);
+    return {
+      gainers,
+      losers,
+      available: usable.length,
+      up: usable.filter((r) => r.change > 0).length,
+      down: usable.filter((r) => r.change < 0).length,
+      flat: usable.filter((r) => r.change === 0).length,
+    };
+  }
+
+  /**
+   * Build the four-window board from already-resolved per-symbol moves.
+   * input.windows[windowKey] = { label, sourceLabel, mode, rows:[{symbol,name,change,usable,...}] }
+   */
+  function board(input = {}) {
+    const limit = Math.max(1, Math.min(12, Number(input.limit) || 5));
+    const out = {};
+    for (const key of Object.keys(WINDOWS)) {
+      const pack = input.windows?.[key] || {};
+      const ranked = rankMovers(pack.rows || [], limit);
+      out[key] = {
+        key,
+        label: pack.label || WINDOWS[key].label,
+        sourceLabel: pack.sourceLabel || 'SNAPSHOT',
+        mode: pack.mode || 'snapshot',
+        notice: pack.notice || '',
+        ...ranked,
+      };
+    }
+    return { windows: out, asOf: input.asOf || null, universe: Number(input.universe) || 0 };
+  }
+
+  function honestyMode(flags = {}) {
+    if (flags.live) return { mode: 'live', sourceLabel: flags.sourceLabel || 'LIVE · CACHED' };
+    if (flags.demoTape) return { mode: 'demo', sourceLabel: flags.sourceLabel || 'DEMO TAPE' };
+    if (flags.trades) return { mode: 'live', sourceLabel: flags.sourceLabel || 'LIVE TRADES' };
+    return { mode: 'snapshot', sourceLabel: flags.sourceLabel || 'SNAPSHOT · DEMO DATA' };
+  }
+
+  return {
+    WINDOWS,
+    stampMs,
+    pctChange,
+    normalizeBars,
+    changeFromBars,
+    changeFromQuote,
+    changeFromTape,
+    rankMovers,
+    board,
+    honestyMode,
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = MoversMath;
+
+const MoversBoard = (() => {
+  'use strict';
+  if (typeof document === 'undefined') return {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const signed = (n) => (Number.isFinite(n) ? `${n >= 0 ? '+' : ''}${n.toFixed(2)}%` : '—');
+  const tone = (n) => (n > 0 ? 'desk-up' : n < 0 ? 'desk-down' : 'desk-flat');
+  let activeWindow = '1d';
+  let lastBoard = null;
+  let bound = false;
+
+  function quoteMap() {
+    const map = new Map();
+    if (typeof E !== 'undefined' && E.quotes) {
+      for (const [sym, packet] of E.quotes.entries()) {
+        const q = packet?.quote || packet;
+        if (q) map.set(String(sym).toUpperCase(), q);
+      }
+    }
+    const snapQuotes = window.MarketDeskHost?.snapshot?.quotes || {};
+    for (const [sym, q] of Object.entries(snapQuotes)) {
+      const key = String(sym).toUpperCase();
+      if (!map.has(key) && q) map.set(key, q);
+    }
+    const liveMarks = window.MarketDeskHost?.liveMarks || {};
+    for (const [sym, mark] of Object.entries(liveMarks)) {
+      const key = String(sym).toUpperCase();
+      if (mark && Number.isFinite(mark.c)) map.set(key, { ...map.get(key), ...mark });
+    }
+    return map;
+  }
+
+  function namesFor(sym) {
+    if (typeof E !== 'undefined' && E.names?.[sym]) return E.names[sym];
+    if (typeof safeName === 'function') return safeName(sym);
+    const heat = window.MarketDeskHost?.snapshot?.heatmap?.rows?.find((r) => r.symbol === sym);
+    return heat?.name || sym;
+  }
+
+  function universeSymbols() {
+    const bars = window.MarketDeskHost?.snapshot?.dailyBars || {};
+    const fromBars = Object.keys(bars);
+    if (fromBars.length >= 20) return fromBars.map((s) => String(s).toUpperCase());
+    const heat = window.MarketDeskHost?.snapshot?.heatmap?.rows || [];
+    if (heat.length >= 20) return heat.map((r) => String(r.symbol).toUpperCase());
+    if (typeof E !== 'undefined' && Array.isArray(E.watch) && E.watch.length) return E.watch.map((s) => String(s).toUpperCase());
+    return ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN'];
+  }
+
+  function collectWindows() {
+    const now = Date.now();
+    const symbols = universeSymbols();
+    const quotes = quoteMap();
+    const dailyBars = window.MarketDeskHost?.snapshot?.dailyBars || {};
+    const tape = window.MarketDeskHost?.snapshot?.tape || {};
+    const liveQuotes = window.MarketDeskHost?.quoteSource === 'live';
+    const windows = {};
+
+    // 1D — Finnhub-style quotes (LIVE · CACHED when host says live, else SNAPSHOT).
+    {
+      const rows = symbols.map((symbol) => {
+        const move = MoversMath.changeFromQuote(quotes.get(symbol), now);
+        return { symbol, name: namesFor(symbol), ...move };
+      });
+      const honesty = MoversMath.honestyMode({
+        live: liveQuotes,
+        sourceLabel: liveQuotes ? 'LIVE · CACHED · vs previous close' : 'SNAPSHOT · vs previous close',
+      });
+      windows['1d'] = {
+        label: '1 day',
+        ...honesty,
+        notice: liveQuotes
+          ? 'Day move uses cached Finnhub REST quotes vs each stock’s previous close — not a WebSocket tick feed.'
+          : 'Day move uses bundled snapshot quotes vs previous close. Missing quotes stay missing.',
+        rows,
+      };
+    }
+
+    // 1M / 1Y — bundled dailyBars (honest SNAPSHOT; Finnhub candle 403 stays snapshot).
+    for (const [key, ms] of [['1m', 30 * 86400000], ['1y', 365 * 86400000]]) {
+      const rows = symbols.map((symbol) => {
+        const move = MoversMath.changeFromBars(dailyBars[symbol], ms, now);
+        return { symbol, name: namesFor(symbol), ...move };
+      });
+      windows[key] = {
+        label: key === '1m' ? '1 month' : '1 year',
+        ...MoversMath.honestyMode({ sourceLabel: 'SNAPSHOT · DEMO DATA · daily closes' }),
+        notice:
+          key === '1m'
+            ? 'Month move uses bundled daily closes across ~30 calendar days. Not live Massive downloads on the public host.'
+            : 'Year move uses bundled daily closes across ~365 calendar days when the snapshot holds them.',
+        rows,
+      };
+    }
+
+    // 1H — live Mac trades when present; else remapped DEMO tape for symbols that have it.
+    {
+      const rows = [];
+      let usedLiveTrades = 0;
+      let usedDemoTape = 0;
+      for (const symbol of symbols) {
+        let move = { usable: false, reason: 'No hour prints' };
+        const liveTrade = typeof E !== 'undefined' ? E.trades?.get?.(symbol) : null;
+        const liveList = [];
+        if (liveTrade && Number.isFinite(liveTrade.t) && Number.isFinite(liveTrade.p)) {
+          // Single last trade is not enough; gather any recorded trades map values for this symbol if array-like.
+          liveList.push(liveTrade);
+        }
+        // Demo / remapped tape events (cloud-host remaps on /api/tape; snapshot stamps are remapped at read time below).
+        let events = tape[symbol]?.events || [];
+        if (events.length) {
+          const lastT = events[events.length - 1]?.t;
+          const STALE_MS = 60 * 1000;
+          if (Number.isFinite(lastT) && now - lastT > STALE_MS) {
+            const span = Math.max(1000, lastT - events[0].t);
+            const anchor = now - Math.min(span, 6 * 3600000);
+            const origin = events[0].t;
+            events = events.map((e, index) => {
+              const t = anchor + (e.t - origin);
+              return { ...e, t, receivedAt: t + 12, id: index + 1, s: symbol };
+            });
+          }
+          move = MoversMath.changeFromTape(events, MoversMath.WINDOWS['1h'].ms, now);
+          if (move.usable) usedDemoTape += 1;
+        }
+        if (!move.usable && liveList.length >= 2) {
+          move = MoversMath.changeFromTape(liveList, MoversMath.WINDOWS['1h'].ms, now);
+          if (move.usable) usedLiveTrades += 1;
+        }
+        rows.push({ symbol, name: namesFor(symbol), ...move });
+      }
+      const liveHour = usedLiveTrades > 0 && usedDemoTape === 0;
+      windows['1h'] = {
+        label: '1 hour',
+        ...MoversMath.honestyMode({
+          live: liveHour,
+          demoTape: !liveHour && usedDemoTape > 0,
+          trades: liveHour,
+          sourceLabel: liveHour
+            ? 'LIVE TRADES · recorded prints'
+            : usedDemoTape
+              ? 'DEMO TAPE · remapped samples'
+              : 'UNAVAILABLE · no hour prints',
+        }),
+        notice: liveHour
+          ? 'Hour move uses verified trade prints recorded while Market Desk was running on this Mac.'
+          : usedDemoTape
+            ? 'Hour move uses remapped DEMO tape samples for symbols that carry a partial tape in the bundle — not a live Finnhub socket, and not every directory name.'
+            : 'No honest 1-hour equity prints are available on this host yet. Public Finnhub candles are daily-only.',
+        rows,
+      };
+    }
+
+    return MoversMath.board({ windows, asOf: now, universe: symbols.length, limit: 5 });
+  }
+
+  function listHTML(items, emptyLabel) {
+    if (!items.length) {
+      return `<div class="movers-empty">${esc(emptyLabel)}</div>`;
+    }
+    return `<ol class="movers-list">${items
+      .map(
+        (item, index) =>
+          `<li><button type="button" class="movers-row ${tone(item.change)}" data-desk-stock="${esc(item.symbol)}" data-select="${esc(item.symbol)}"><span class="movers-rank">${index + 1}</span><span class="movers-meta"><strong>${esc(item.symbol)}</strong><small>${esc(item.name)}</small></span><b>${esc(signed(item.change))}</b></button></li>`
+      )
+      .join('')}</ol>`;
+  }
+
+  function paint(targetIds) {
+    const board = lastBoard || collectWindows();
+    lastBoard = board;
+    const pack = board.windows[activeWindow] || board.windows['1d'];
+    const targets = (targetIds || ['desk-movers', 'pd-movers']).map($).filter(Boolean);
+    if (!targets.length) return board;
+
+    const tabs = Object.keys(MoversMath.WINDOWS)
+      .map((key) => {
+        const w = board.windows[key];
+        const pressed = key === activeWindow;
+        return `<button type="button" class="movers-tab" data-movers-window="${key}" aria-pressed="${pressed}">${esc(w.label)}</button>`;
+      })
+      .join('');
+
+    const html = `<div class="movers-board" data-movers-mode="${esc(pack.mode)}">
+      <div class="movers-head">
+        <div>
+          <p class="desk-eyebrow">MARKET MOVERS</p>
+          <h3 class="movers-title">Biggest rises and falls</h3>
+          <p class="movers-sub">Major increases and decreases across ${esc(String(board.universe))} listed names — one window at a time.</p>
+        </div>
+        <span class="movers-badge movers-badge-${esc(pack.mode)}">${esc(pack.sourceLabel)}</span>
+      </div>
+      <div class="movers-tabs" role="tablist" aria-label="Movers timeframe">${tabs}</div>
+      <p class="movers-note">${esc(pack.notice)}</p>
+      <div class="movers-columns">
+        <section class="movers-col" aria-label="Biggest increases">
+          <h4>Major increases <span>${esc(pack.label)}</span></h4>
+          ${listHTML(pack.gainers, 'No rises in this window with usable data.')}
+        </section>
+        <section class="movers-col" aria-label="Biggest decreases">
+          <h4>Major decreases <span>${esc(pack.label)}</span></h4>
+          ${listHTML(pack.losers, 'No falls in this window with usable data.')}
+        </section>
+      </div>
+    </div>`;
+
+    for (const node of targets) node.innerHTML = html;
+    return board;
+  }
+
+  function refresh() {
+    lastBoard = null;
+    return paint();
+  }
+
+  function onClick(event) {
+    const tab = event.target.closest('[data-movers-window]');
+    if (tab) {
+      activeWindow = tab.dataset.moversWindow || '1d';
+      paint();
+      return;
+    }
+    const row = event.target.closest('[data-desk-stock],[data-select]');
+    if (!row) return;
+    const sym = row.dataset.deskStock || row.dataset.select;
+    if (!sym) return;
+    if (typeof setSelected === 'function') setSelected(sym);
+    else if (typeof openStock === 'function') openStock(sym);
+  }
+
+  function bind() {
+    if (bound) return;
+    bound = true;
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('#desk-movers, #pd-movers')) return;
+      onClick(event);
+    });
+  }
+
+  function ensureProMount() {
+    if ($('pd-movers')) return;
+    const hero = document.querySelector('#pro-dashboard .pd-hero');
+    if (!hero || !hero.parentElement) return;
+    const section = document.createElement('section');
+    section.className = 'pd-card pd-movers-card';
+    section.id = 'pd-movers';
+    section.setAttribute('aria-label', 'Market movers');
+    hero.insertAdjacentElement('afterend', section);
+  }
+
+  return { refresh, paint, collectWindows, ensureProMount, bind, get activeWindow() { return activeWindow; } };
+})();
+
+if (typeof window !== 'undefined') {
+  window.MoversMath = MoversMath;
+  window.MoversBoard = MoversBoard;
+}

@@ -89,6 +89,7 @@
             <button type="button" data-pd-view="overview" aria-current="page">Dashboard</button>
             <button type="button" data-pd-view="tape">Live Tape</button>
             <button type="button" data-pd-view="markets">Live Market Board</button>
+            <button type="button" data-pd-scroll="pd-movers">Market Movers</button>
             <button type="button" data-pd-scroll="pd-performance">Performance Grid</button>
             <button type="button" data-pd-view="company">Company Intelligence</button>
             <button type="button" data-pd-view="macro">UK Macro &amp; Energy</button>
@@ -446,6 +447,13 @@
   }
 
   let paintKey = '';
+  function renderMovers() {
+    if (!window.MoversBoard) return;
+    window.MoversBoard.ensureProMount();
+    window.MoversBoard.bind();
+    window.MoversBoard.refresh();
+  }
+
   function render() {
     ensureMarkup();
     if (!professional() || typeof E === 'undefined') return;
@@ -456,6 +464,7 @@
       const badge = byId('pd-honesty');
       if (badge) badge.textContent = honesty();
       renderIndex();
+      renderMovers();
       renderTape();
       renderBoard();
       renderPerf();
