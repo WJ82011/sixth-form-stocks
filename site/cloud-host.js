@@ -1564,13 +1564,14 @@
     }
     if (p === '/api/v3/forecast61') {
       const sym = qs.get('symbol') || 'AAPL';
-      const packet = snapshot?.forecasts?.[sym] || snapshot?.forecasts?.AMD;
+      const packet = snapshot?.forecasts?.[sym];
       if (!packet) {
         return {
           symbol: sym,
           status: 'withheld',
           rows: [],
-          notice: 'No forecast bundle for this symbol.',
+          notice:
+            'No purple scenario on Overview for this symbol in the demo bundle. Forecast Lab: TTWO (shown path) or AMD (withheld).',
           demoMode: true,
         };
       }
