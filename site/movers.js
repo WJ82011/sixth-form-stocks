@@ -92,6 +92,51 @@ const MoversMath = (() => {
     };
   }
 
+  /** Detect the synthetic open stamped by snapshotQuoteItem (c-0.3 / h=c+1.5 / l=c-1.6). */
+  function isFabricatedSnapshotOpen(quote) {
+    const c = Number(quote?.c ?? quote?.price);
+    const o = Number(quote?.o ?? quote?.open);
+    const h = Number(quote?.h);
+    const l = Number(quote?.l);
+    if (!positive(c) || !positive(o)) return false;
+    return (
+      Math.abs(o - (c - 0.3)) < 1e-9 &&
+      Math.abs(h - (c + 1.5)) < 1e-9 &&
+      Math.abs(l - (c - 1.6)) < 1e-9
+    );
+  }
+
+  /** Intraday session % from Finnhub-style quote (c vs session open).
+   *  Honest stand-in when true 1h candles are unavailable — never claim LIVE 1h. */
+  function changeFromSession(quote, now = Date.now(), opts = {}) {
+    const requireLive = Boolean(opts.requireLive);
+    if (requireLive) {
+      if (quote?.demoMode === true || quote?.live === false || quote?.mode === 'snapshot') {
+        return { usable: false, reason: 'Session open only from live quotes' };
+      }
+    }
+    if (isFabricatedSnapshotOpen(quote)) {
+      return { usable: false, reason: 'Synthetic snapshot open rejected' };
+    }
+    const c = Number(quote?.c ?? quote?.price);
+    const o = Number(quote?.o ?? quote?.open);
+    const t = stampMs(quote?.t ?? quote?.quoteTime);
+    if (!positive(c) || !positive(o)) return { usable: false, reason: 'Needs price and session open' };
+    if (finite(t) && (t > now || now - t > 3 * DAY)) return { usable: false, reason: 'Quote too old or dated in the future' };
+    const change = pctChange(o, c);
+    if (change === null) return { usable: false, reason: 'Invalid session change' };
+    return {
+      usable: true,
+      change,
+      startPrice: o,
+      endPrice: c,
+      startTime: null,
+      endTime: finite(t) ? t : null,
+      points: 2,
+      basis: 'session_open',
+    };
+  }
+
   /** Short-window % from tape / trade prints (best available 1H source). */
   function changeFromTape(events, windowMs = HOUR, now = Date.now()) {
     const list = (Array.isArray(events) ? events : [])
@@ -151,10 +196,71 @@ const MoversMath = (() => {
   }
 
   function honestyMode(flags = {}) {
+    if (flags.trades) return { mode: 'live', sourceLabel: flags.sourceLabel || 'LIVE TRADES' };
+    if (flags.session) return { mode: 'session', sourceLabel: flags.sourceLabel || 'SESSION · LIVE' };
     if (flags.live) return { mode: 'live', sourceLabel: flags.sourceLabel || 'LIVE · CACHED' };
     if (flags.demoTape) return { mode: 'demo', sourceLabel: flags.sourceLabel || 'DEMO TAPE' };
-    if (flags.trades) return { mode: 'live', sourceLabel: flags.sourceLabel || 'LIVE TRADES' };
     return { mode: 'snapshot', sourceLabel: flags.sourceLabel || 'SNAPSHOT · DEMO DATA' };
+  }
+
+  /**
+   * Resolve one symbol’s 1h-slot move with honest priority:
+   * live multi-prints → session vs open (live only) → remapped DEMO tape.
+   */
+  function resolveHourMove(input = {}, now = Date.now()) {
+    const windowMs = finite(input.windowMs) && input.windowMs > 0 ? input.windowMs : HOUR;
+    const liveEvents = Array.isArray(input.liveEvents) ? input.liveEvents : [];
+    if (liveEvents.length >= 2) {
+      const tradeMove = changeFromTape(liveEvents, windowMs, now);
+      if (tradeMove.usable) return { ...tradeMove, hourSource: 'trades' };
+    }
+    if (input.liveQuotes) {
+      const sessionMove = changeFromSession(input.quote, now, { requireLive: true });
+      if (sessionMove.usable) return { ...sessionMove, hourSource: 'session' };
+    }
+    const demoEvents = Array.isArray(input.demoEvents) ? input.demoEvents : [];
+    if (demoEvents.length >= 2) {
+      const tapeMove = changeFromTape(demoEvents, windowMs, now);
+      if (tapeMove.usable) return { ...tapeMove, hourSource: 'demo' };
+    }
+    return { usable: false, reason: input.reason || 'No hour prints or session open', hourSource: null };
+  }
+
+  /** Board-level honesty for the 1h window from per-row hourSource counts. */
+  function hourHonesty(counts = {}) {
+    const trades = Number(counts.trades) || 0;
+    const session = Number(counts.session) || 0;
+    const demo = Number(counts.demo) || 0;
+    if (trades > 0 && session === 0 && demo === 0) {
+      return {
+        ...honestyMode({ trades: true, sourceLabel: 'LIVE TRADES · recorded prints' }),
+        notice: 'Hour move uses verified trade prints recorded while Market Desk was running on this Mac.',
+      };
+    }
+    if (session > 0) {
+      return {
+        ...honestyMode({
+          session: true,
+          sourceLabel: 'SESSION · LIVE · vs open',
+        }),
+        notice:
+          'Not a true 1-hour candle window — free Finnhub equity candles are daily-only on the public host. ' +
+          `Session change uses live Finnhub REST quotes versus today’s open for ${session} name${session === 1 ? '' : 's'}. ` +
+          'DEMO tape is not mixed in while live opens are available.',
+      };
+    }
+    if (demo > 0) {
+      return {
+        ...honestyMode({ demoTape: true, sourceLabel: 'DEMO TAPE · remapped samples' }),
+        notice:
+          'Hour move uses remapped DEMO tape samples for symbols that carry a partial tape in the bundle — not a live Finnhub socket, and not every directory name.',
+      };
+    }
+    return {
+      ...honestyMode({ sourceLabel: 'UNAVAILABLE · no hour or session prints' }),
+      notice:
+        'No honest short-window equity prints are available on this host yet. Public Finnhub candles are daily-only; session movers need live quotes with a real open.',
+    };
   }
 
   return {
@@ -164,7 +270,11 @@ const MoversMath = (() => {
     normalizeBars,
     changeFromBars,
     changeFromQuote,
+    changeFromSession,
+    isFabricatedSnapshotOpen,
     changeFromTape,
+    resolveHourMove,
+    hourHonesty,
     rankMovers,
     board,
     honestyMode,
@@ -189,20 +299,51 @@ const MoversBoard = (() => {
     if (typeof E !== 'undefined' && E.quotes) {
       for (const [sym, packet] of E.quotes.entries()) {
         const q = packet?.quote || packet;
-        if (q) map.set(String(sym).toUpperCase(), q);
+        if (!q) continue;
+        map.set(String(sym).toUpperCase(), {
+          ...q,
+          live: packet?.live,
+          demoMode: packet?.demoMode,
+          mode: packet?.mode,
+        });
       }
     }
     const snapQuotes = window.MarketDeskHost?.snapshot?.quotes || {};
     for (const [sym, q] of Object.entries(snapQuotes)) {
       const key = String(sym).toUpperCase();
-      if (!map.has(key) && q) map.set(key, q);
+      if (!map.has(key) && q) {
+        map.set(key, { ...q, live: false, demoMode: true, mode: 'snapshot' });
+      }
     }
     const liveMarks = window.MarketDeskHost?.liveMarks || {};
     for (const [sym, mark] of Object.entries(liveMarks)) {
       const key = String(sym).toUpperCase();
-      if (mark && Number.isFinite(mark.c)) map.set(key, { ...map.get(key), ...mark });
+      if (mark && Number.isFinite(mark.c)) {
+        map.set(key, {
+          ...map.get(key),
+          ...mark,
+          live: true,
+          demoMode: false,
+          mode: mark.mode === 'stale' ? 'stale' : 'live',
+        });
+      }
     }
     return map;
+  }
+
+  function remapDemoTape(events, now) {
+    const list = Array.isArray(events) ? events : [];
+    if (!list.length) return [];
+    const lastT = list[list.length - 1]?.t;
+    const STALE_MS = 60 * 1000;
+    if (!Number.isFinite(lastT) || now - lastT <= STALE_MS) return list;
+    const span = Math.max(1000, lastT - list[0].t);
+    const anchor = now - Math.min(span, 6 * 3600000);
+    const origin = list[0].t;
+    return list.map((e, index) => {
+      const t = anchor + (e.t - origin);
+      return { ...e, t, receivedAt: t + 12, id: index + 1 };
+    });
   }
 
   function namesFor(sym) {
@@ -268,60 +409,41 @@ const MoversBoard = (() => {
       };
     }
 
-    // 1H — live Mac trades when present; else remapped DEMO tape for symbols that have it.
+    // 1H — Mac live trades → SESSION · LIVE (c vs open) → remapped DEMO tape fallback.
     {
       const rows = [];
-      let usedLiveTrades = 0;
-      let usedDemoTape = 0;
+      const counts = { trades: 0, session: 0, demo: 0 };
       for (const symbol of symbols) {
-        let move = { usable: false, reason: 'No hour prints' };
         const liveTrade = typeof E !== 'undefined' ? E.trades?.get?.(symbol) : null;
         const liveList = [];
         if (liveTrade && Number.isFinite(liveTrade.t) && Number.isFinite(liveTrade.p)) {
-          // Single last trade is not enough; gather any recorded trades map values for this symbol if array-like.
           liveList.push(liveTrade);
         }
-        // Demo / remapped tape events (cloud-host remaps on /api/tape; snapshot stamps are remapped at read time below).
-        let events = tape[symbol]?.events || [];
-        if (events.length) {
-          const lastT = events[events.length - 1]?.t;
-          const STALE_MS = 60 * 1000;
-          if (Number.isFinite(lastT) && now - lastT > STALE_MS) {
-            const span = Math.max(1000, lastT - events[0].t);
-            const anchor = now - Math.min(span, 6 * 3600000);
-            const origin = events[0].t;
-            events = events.map((e, index) => {
-              const t = anchor + (e.t - origin);
-              return { ...e, t, receivedAt: t + 12, id: index + 1, s: symbol };
-            });
-          }
-          move = MoversMath.changeFromTape(events, MoversMath.WINDOWS['1h'].ms, now);
-          if (move.usable) usedDemoTape += 1;
-        }
-        if (!move.usable && liveList.length >= 2) {
-          move = MoversMath.changeFromTape(liveList, MoversMath.WINDOWS['1h'].ms, now);
-          if (move.usable) usedLiveTrades += 1;
-        }
+        // DEMO tape is whole-window fallback only — never mix remapped samples under SESSION · LIVE.
+        const demoEvents = liveQuotes
+          ? []
+          : remapDemoTape(tape[symbol]?.events || [], now).map((e) => ({
+              ...e,
+              s: symbol,
+            }));
+        const move = MoversMath.resolveHourMove(
+          {
+            liveEvents: liveList,
+            liveQuotes,
+            quote: quotes.get(symbol),
+            demoEvents,
+          },
+          now
+        );
+        if (move.hourSource && counts[move.hourSource] !== undefined) counts[move.hourSource] += 1;
         rows.push({ symbol, name: namesFor(symbol), ...move });
       }
-      const liveHour = usedLiveTrades > 0 && usedDemoTape === 0;
+      const honesty = MoversMath.hourHonesty(counts);
       windows['1h'] = {
         label: '1 hour',
-        ...MoversMath.honestyMode({
-          live: liveHour,
-          demoTape: !liveHour && usedDemoTape > 0,
-          trades: liveHour,
-          sourceLabel: liveHour
-            ? 'LIVE TRADES · recorded prints'
-            : usedDemoTape
-              ? 'DEMO TAPE · remapped samples'
-              : 'UNAVAILABLE · no hour prints',
-        }),
-        notice: liveHour
-          ? 'Hour move uses verified trade prints recorded while Market Desk was running on this Mac.'
-          : usedDemoTape
-            ? 'Hour move uses remapped DEMO tape samples for symbols that carry a partial tape in the bundle — not a live Finnhub socket, and not every directory name.'
-            : 'No honest 1-hour equity prints are available on this host yet. Public Finnhub candles are daily-only.',
+        mode: honesty.mode,
+        sourceLabel: honesty.sourceLabel,
+        notice: honesty.notice,
         rows,
       };
     }

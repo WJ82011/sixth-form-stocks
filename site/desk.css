@@ -26,7 +26,7 @@ button.desk-mover{cursor:pointer;transition:transform .18s,border-color .18s}but
 .movers-title{margin:6px 0 8px;font-size:22px;font-weight:550;letter-spacing:-.4px;line-height:1.25}
 .movers-sub{margin:0;max-width:52ch;font-size:12px;line-height:1.7;color:#9eb4cf}
 .movers-badge{flex:0 0 auto;align-self:flex-start;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:7px 10px;border-radius:999px;border:1px solid #355275;color:#c7daf2;background:#132338}
-.movers-badge-live{border-color:#2f6b57;color:#9be7cb;background:#10271f}
+.movers-badge-live,.movers-badge-session{border-color:#2f6b57;color:#9be7cb;background:#10271f}
 .movers-badge-demo,.movers-badge-snapshot{border-color:#6a5a3a;color:#e6d3a4;background:#241c12}
 .movers-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .movers-tab{border:1px solid #2c4668;background:#122033;color:#b7cce6;border-radius:999px;padding:8px 12px;font:600 11px/1.2 inherit;cursor:pointer}
