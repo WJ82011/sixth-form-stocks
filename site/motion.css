@@ -1,11 +1,13 @@
 /* Short, original interface transitions; never animate market values or prices. */
 @keyframes desk-page-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes chart-series-swap{0%{opacity:.55;filter:saturate(.85)}55%{opacity:1;filter:saturate(1)}100%{opacity:1;filter:none}}
+@keyframes chart-tip-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .page-scroll>.view.active,body[data-edition="professional"] .page-scroll>.view.active{animation:desk-page-enter .26s cubic-bezier(.22,.75,.2,1) backwards}
 .chart-wrap{position:relative;transition:opacity .22s ease}
 .chart-wrap.is-updating{opacity:.92}
-.chart-wrap.is-updating:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #7eb6ff33;background:linear-gradient(180deg,#7eb6ff0d,transparent 42%)}
+.chart-wrap.is-updating:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #5f9e8230;background:linear-gradient(180deg,#3dd68c0a,transparent 42%)}
 .chart-wrap.series-swap{animation:chart-series-swap .3s ease}
+.chart-tooltip:not(.hidden){animation:chart-tip-in .16s ease}
 #overview-ranges button,.look43-ranges button,.look43-series button{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}
 #overview-ranges button:active,.look43-ranges button:active,.look43-series button:active{transform:translateY(1px)}
 .sidebar-submenu{transform-origin:top}
@@ -16,13 +18,13 @@
 .chart-story .mdi-chart{margin-top:13px}
 .chart-story .chart-note{margin-top:12px}
 @media(prefers-reduced-motion:reduce){
- .page-scroll>.view.active,.chart-wrap.series-swap{animation:none!important}
- .sidebar-chevron,.sidebar-group>summary,.nav-indicator,.skip-link,#overview-ranges button,.look43-ranges button,.look43-series button,.chart-wrap{transition:none!important}
+ .page-scroll>.view.active,.chart-wrap.series-swap,.chart-tooltip:not(.hidden){animation:none!important}
+ .sidebar-chevron,.sidebar-group>summary,.nav-indicator,.skip-link,#overview-ranges button,.look43-ranges button,.look43-series button,.chart-wrap,.chart-tooltip,.tape-chart-tooltip{transition:none!important}
  .ticker-track{animation:none!important}
  .chart-wrap.is-updating:after{display:none}
 }
-body[data-motion="off"] .page-scroll>.view.active,body[data-motion="off"] .chart-wrap.series-swap{animation:none!important}
-body[data-motion="off"] .sidebar-chevron,body[data-motion="off"] .sidebar-group>summary,body[data-motion="off"] .nav-indicator,body[data-motion="off"] .skip-link,body[data-motion="off"] #overview-ranges button,body[data-motion="off"] .look43-ranges button,body[data-motion="off"] .look43-series button,body[data-motion="off"] .chart-wrap{transition:none!important}
+body[data-motion="off"] .page-scroll>.view.active,body[data-motion="off"] .chart-wrap.series-swap,body[data-motion="off"] .chart-tooltip:not(.hidden){animation:none!important}
+body[data-motion="off"] .sidebar-chevron,body[data-motion="off"] .sidebar-group>summary,body[data-motion="off"] .nav-indicator,body[data-motion="off"] .skip-link,body[data-motion="off"] #overview-ranges button,body[data-motion="off"] .look43-ranges button,body[data-motion="off"] .look43-series button,body[data-motion="off"] .chart-wrap,body[data-motion="off"] .chart-tooltip,body[data-motion="off"] .tape-chart-tooltip{transition:none!important}
 body[data-motion="off"] .ticker-track{animation:none!important}
 body[data-motion="off"] .chart-wrap.is-updating:after{display:none}
 @media print{.page-scroll>.view.active{animation:none!important}}

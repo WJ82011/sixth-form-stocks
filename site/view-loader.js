@@ -9,7 +9,7 @@
     '/market-hours.js',
     '/chart-research.js',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.9.7',
+    '/look43.js?v=6.9.11',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
@@ -23,7 +23,7 @@
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.0c',
-    '/chart43.js?v=6.9.7',
+    '/chart43.js?v=6.9.11',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
@@ -36,7 +36,7 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.9',
+    '/pro-dashboard.css?v=6.9.11',
   ];
 
   const BUNDLES = {
