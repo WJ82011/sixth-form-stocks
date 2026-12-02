@@ -56,12 +56,13 @@
     body.dataset.ticker=prefs.ticker?'on':'off';
     body.dataset.motion=prefs.motion?'on':'off';
     {
+      const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode;
       const label=el('desk-edition-label');
-      if(label){
-        const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode;
+      if(label&&!demo){
         const edition=prefs.edition==='professional'?'PROFESSIONAL':'STANDARD';
-        label.textContent=demo?('DEMO · '+edition):(edition+' / 0'+(prefs.edition==='professional'?'2':'1'));
+        label.textContent=edition+' / 0'+(prefs.edition==='professional'?'2':'1');
       }
+      if(demo)window.MarketDeskDemo?.assertDemoChrome?.();
     }
     const editionHeading=el('desk-overview-edition');if(editionHeading)editionHeading.textContent=prefs.edition==='professional'?'THE PROFESSIONAL MODE':'THE STANDARD MODE';
     for(const [id,edition] of [['edition-signal','signal'],['edition-pro','professional']]){

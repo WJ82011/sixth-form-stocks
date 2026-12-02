@@ -350,7 +350,10 @@ assert.ok(
 );
 assert.ok(fs.readFileSync(path.join(root, 'site/signal.js'), 'utf8').includes('SNAPSHOT · DEMO DATA'));
 assert.ok(fs.readFileSync(path.join(root, 'site/signal.js'), 'utf8').includes('LIVE QUOTES · CACHED'));
-assert.ok(fs.readFileSync(path.join(root, 'site/pro.js'), 'utf8').includes('DEMO · '));
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/pro.js'), 'utf8').includes('assertDemoChrome'),
+  'pro re-syncs honesty ribbon on public demo edition apply'
+);
 assert.ok(fs.existsSync(path.join(root, 'site/pro-dashboard.js')), 'professional overview dashboard script');
 assert.ok(fs.existsSync(path.join(root, 'site/pro-dashboard.css')), 'professional overview dashboard styles');
 assert.ok(
@@ -424,6 +427,8 @@ assert.ok(demoChrome.includes('MLS-80') || demoChrome.includes('look43 must not 
 assert.ok(demoChrome.includes('body.look43-on .desk-ribbon') && demoChrome.includes('display: flex'), 'look43 ribbon forced visible on demo');
 assert.ok(demoWiring.includes('look43-feed'), 'wiring syncs look43 feed LIVE/DEMO text');
 
+require(path.join(__dirname, 'test_ribbon_honesty_sync.cjs'));
+require(path.join(__dirname, 'test_ribbon_honesty_live.cjs'));
 require(path.join(__dirname, 'test_public_host_mode.cjs'));
 console.log(
   `Public demo bundle OK · v${snapshot.version} · ${snapshot.heatmap.rows.length} directory rows · ${(fs.statSync(path.join(root, 'site/demo/snapshot.json')).size / 1024).toFixed(0)} KB · ${snapshot.workspace.v3Calc.portfolio.holdings.length} demo holdings`

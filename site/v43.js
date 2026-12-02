@@ -10,12 +10,13 @@ const Desk43=window.Desk43=(()=>{
   function sync(){
     const professional=edition()==='professional';
     document.querySelectorAll('[data-v43-edition]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.v43Edition===(professional?'professional':'standard'))));
+    const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode;
     const label=document.getElementById('desk-edition-label');
-    if(label){
-      const demo=document.documentElement?.dataset?.demoMode==='true'||window.MarketDeskHost?.demoMode;
-      const edition=professional?'PROFESSIONAL':'STANDARD';
-      label.textContent=demo?('DEMO · '+edition):(edition+(professional?' / 02':' / 01'));
+    if(label&&!demo){
+      const editionName=professional?'PROFESSIONAL':'STANDARD';
+      label.textContent=editionName+(professional?' / 02':' / 01');
     }
+    if(demo)window.MarketDeskDemo?.assertDemoChrome?.();
     const heading=document.getElementById('desk-overview-edition');
     if(heading)heading.textContent=professional?'THE PROFESSIONAL MODE':'THE STANDARD MODE';
     const signal=document.querySelector('#edition-signal strong');
