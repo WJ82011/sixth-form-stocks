@@ -539,7 +539,7 @@
     });
     window.addEventListener('marketdesk:edition-change', () => {
       clearProfessionalDemoLock();
-      assertDemoChrome();
+      queueMicrotask(() => assertDemoChrome());
       window.MarketDeskProDashboard?.refresh?.();
     });
     window.addEventListener('marketdesk:preference-saved', () => {
@@ -550,7 +550,9 @@
     if (nav) {
       new MutationObserver(() => {
         const selected = document.querySelector('#nav .nav-btn.active')?.dataset.view;
-        if (selected) syncFocusNav(selected);
+        if (!selected) return;
+        syncFocusNav(selected);
+        assertDemoChrome();
       }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
     }
     if (window.E?.initialised) firstRunCta();
@@ -571,7 +573,7 @@
     markGuidedSeen,
     FIRST_RUN_KEY,
   };
-  // Legacy alias — cloud-host calls this after the live-quotes probe.
+  // Legacy alias — cloud-host markQuoteSource / applyChrome after live-quotes probe.
   window.MarketDeskDemoWiring = window.MarketDeskDemo;
 })();
 
