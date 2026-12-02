@@ -1850,7 +1850,16 @@
     );
   }
 
+  function isThinSessionCandles(data) {
+    if (!data || data.status !== 'ok' || !data.candles?.t?.length) return false;
+    if (data.live === true && data.demoMode !== true) return false;
+    const n = data.candles.t.length;
+    if (n > 3) return false;
+    return /session close\/prevClose only/i.test(String(data.source || ''));
+  }
+
   function usableCandlesPayload(data) {
+    if (isThinSessionCandles(data)) return false;
     return Boolean(
       data &&
         data.status === 'ok' &&
@@ -1876,13 +1885,7 @@
       if (!res || !res.ok) return null;
       const data = await res.json();
       if (!data || data.error) return null;
-      if (!usableCandlesPayload(data)) {
-        if (data.status === 'ok' && data.demoMode && data.candles?.t?.length) {
-          markChartSource(data);
-          return jsonFetchResponse(data, 200);
-        }
-        return null;
-      }
+      if (!usableCandlesPayload(data)) return null;
       markChartSource(data);
       return jsonFetchResponse(data, 200);
     } catch {
