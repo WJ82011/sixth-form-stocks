@@ -14,13 +14,14 @@ const {
   filterSnapshotCandles,
   isThinSessionStub,
   resolveSnapshot,
+  normalizeMassiveCandles,
   CACHE_TTL_MS,
 } = require(path.join(root, 'lib/candles-api.js'));
 const { loadSnapshot } = require(path.join(root, 'lib/quotes-api.js'));
 
 function fakeFetchFactory(handler) {
-  return async function fakeFetch(url) {
-    return handler(String(url));
+  return async function fakeFetch(url, init) {
+    return handler(String(url), init || {});
   };
 }
 
@@ -32,6 +33,16 @@ function jsonResponse(status, body) {
       return body;
     },
   };
+}
+
+function massiveBars(symbol, from, count = 40) {
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    const t = (from + i * 86400) * 1000;
+    const c = 150 + i * 0.25;
+    results.push({ t, o: c - 0.5, h: c + 1, l: c - 1, c, v: 1_000_000 + i });
+  }
+  return { status: 'DELAYED', ticker: symbol, adjusted: true, results };
 }
 
 async function main() {
@@ -195,6 +206,158 @@ async function main() {
       now: Date.now(),
     });
     assert.equal(bad.statusCode, 400);
+  }
+
+  {
+    resetCandlesApiState();
+    const payload = massiveBars('AAPL', from, 30);
+    assert.ok(normalizeMassiveCandles(payload, 'AAPL', from, to, now));
+    assert.equal(normalizeMassiveCandles({ ...payload, adjusted: false }, 'AAPL', from, to, now), null);
+    assert.equal(normalizeMassiveCandles({ ...payload, ticker: 'MSFT' }, 'AAPL', from, to, now), null);
+  }
+
+  {
+    resetCandlesApiState();
+    let finnhubHits = 0;
+    let massiveHits = 0;
+    const fetchImpl = fakeFetchFactory((url, init) => {
+      if (url.includes('finnhub.io')) {
+        finnhubHits++;
+        return jsonResponse(403, { error: "You don't have access to this resource." });
+      }
+      if (url.includes('api.massive.com')) {
+        massiveHits++;
+        assert.ok(String(init.headers?.Authorization || '').startsWith('Bearer '));
+        assert.ok(!url.includes('test-massive-secret'));
+        return jsonResponse(200, massiveBars('AAPL', from, 45));
+      }
+      return jsonResponse(404, {});
+    });
+    const result = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(from), to: String(to) },
+      env: { FINNHUB_API_KEY: 'test-finnhub-secret', MASSIVE_API_KEY: 'test-massive-secret' },
+      cwd: root,
+      fetchImpl,
+      cache: new Map(),
+      now,
+    });
+    assert.equal(finnhubHits, 1);
+    assert.equal(massiveHits, 1);
+    assert.equal(result.body.live, true);
+    assert.equal(result.body.demoMode, false);
+    assert.equal(result.body.provider, 'massive');
+    assert.equal(result.body.label, 'LIVE · CACHED');
+    assert.equal(result.body.adjusted, true);
+    assert.ok(result.body.candles.t.length >= 40);
+    assert.equal(result.body.provider_error?.kind, 'auth');
+    const rendered = JSON.stringify(result.body);
+    assert.ok(!rendered.includes('test-finnhub-secret'));
+    assert.ok(!rendered.includes('test-massive-secret'));
+    assert.match(result.body.notice, /Massive/i);
+
+    // Deny TTL: second call skips Finnhub and still serves Massive LIVE.
+    const result2 = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(from), to: String(to) },
+      env: { FINNHUB_API_KEY: 'test-finnhub-secret', MASSIVE_API_KEY: 'test-massive-secret' },
+      cwd: root,
+      fetchImpl,
+      cache: new Map(),
+      now: now + 1_000,
+    });
+    assert.equal(finnhubHits, 1, 'Finnhub candle deny TTL skips repeat 403s');
+    assert.equal(massiveHits, 2);
+    assert.equal(result2.body.provider, 'massive');
+    assert.equal(result2.body.live, true);
+  }
+
+  {
+    resetCandlesApiState();
+    const fetchImpl = fakeFetchFactory((url) => {
+      if (url.includes('api.massive.com')) return jsonResponse(200, massiveBars('NVDA', from, 20));
+      return jsonResponse(404, {});
+    });
+    const result = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'NVDA', resolution: 'D', from: String(from), to: String(to) },
+      env: { MASSIVE_API_KEY: 'massive-only-key' },
+      cwd: root,
+      fetchImpl,
+      cache: new Map(),
+      now,
+    });
+    assert.equal(result.body.provider, 'massive');
+    assert.equal(result.body.live, true);
+    assert.equal(result.body.finnhubConfigured, false);
+    assert.equal(result.body.massiveConfigured, true);
+  }
+
+  {
+    resetCandlesApiState();
+    const fetchImpl = fakeFetchFactory((url) => {
+      if (url.includes('finnhub.io')) return jsonResponse(403, { error: 'denied' });
+      if (url.includes('api.massive.com')) return jsonResponse(403, { status: 'NOT_AUTHORIZED' });
+      return jsonResponse(404, {});
+    });
+    const result = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(from), to: String(to) },
+      env: { FINNHUB_API_KEY: 'fh', MASSIVE_API_KEY: 'ms' },
+      cwd: root,
+      fetchImpl,
+      cache: new Map(),
+      now,
+    });
+    assert.equal(result.body.live, false);
+    assert.equal(result.body.demoMode, true);
+    assert.equal(result.body.label, 'SNAPSHOT · DEMO DATA');
+    assert.ok(result.body.candles.t.length > 50);
+    assert.match(String(result.body.notice), /SNAPSHOT/i);
+    assert.ok(!JSON.stringify(result.body).includes('fh'));
+    assert.ok(!JSON.stringify(result.body).includes('ms'));
+  }
+
+  {
+    resetCandlesApiState();
+    const sharedCache = new Map();
+    let massiveHits = 0;
+    const fetchImpl = fakeFetchFactory((url) => {
+      if (url.includes('finnhub.io')) return jsonResponse(403, { error: 'denied' });
+      if (url.includes('api.massive.com')) {
+        massiveHits++;
+        if (massiveHits === 1) return jsonResponse(200, massiveBars('AAPL', from, 50));
+        return jsonResponse(429, { status: 'ERROR', message: 'rate limited' });
+      }
+      return jsonResponse(404, {});
+    });
+    const first = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(from), to: String(to) },
+      env: { FINNHUB_API_KEY: 'fh', MASSIVE_API_KEY: 'ms' },
+      cwd: root,
+      fetchImpl,
+      cache: sharedCache,
+      now,
+    });
+    assert.equal(first.body.provider, 'massive');
+    assert.equal(first.body.live, true);
+    // Different second-level to/from would miss exact key without day flooring; force miss via future now past TTL by using a distinct range day and empty exact entry.
+    const otherFrom = from - 86400 * 10;
+    const limited = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(otherFrom), to: String(to) },
+      env: { FINNHUB_API_KEY: 'fh', MASSIVE_API_KEY: 'ms' },
+      cwd: root,
+      fetchImpl,
+      cache: sharedCache,
+      now: now + 1000,
+    });
+    assert.equal(massiveHits, 2);
+    assert.equal(limited.body.provider, 'massive');
+    assert.equal(limited.body.live, true);
+    assert.equal(limited.body.cached, true);
+    assert.match(String(limited.body.notice), /rate limit|previously fetched/i);
   }
 
   console.log('candles-api unit tests passed');

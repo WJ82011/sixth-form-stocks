@@ -1000,8 +1000,10 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     const candleSource=historical.provider==='imported'?'user_imported_daily':historical.provider==='massive'?'massive_daily':'finnhub_candle';
     actual=historical.points.filter(valid).map(x=>({...x,source:candleSource}));
     if(E.demoMode){
-      if(historical.live||historical.mode==='live'||(historical.provider==='finnhub'&&historical.demoMode===false)){
-        source='LIVE FINNHUB DAILY CLOSES (CACHED)';
+      if(historical.live||historical.mode==='live'||(historical.demoMode===false&&(historical.provider==='finnhub'||historical.provider==='massive'))){
+        source=historical.provider==='massive'
+          ?'LIVE MASSIVE EOD DAILY CLOSES (CACHED)'
+          :'LIVE FINNHUB DAILY CLOSES (CACHED)';
       }else{
         source='BUNDLED DEMO DAILY CLOSES';
       }
@@ -1035,7 +1037,7 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   E.chartStale=false;setChartUpdating(false);
   if(window.Chart43&&!Chart43.fits(E.chartPoints)){Chart43.backToLive();E.chartSource+=' · previous window had no prices here, so the full period is shown';}
   E.lastHistoryStatus=['1H','1D'].includes(range)?'Intraday: local verified observations only':
-    historical?.status==='ok'?(historical.provider==='imported'?'User-imported daily prices (unverified)':historical.provider==='massive'?(historical.refreshError?'Massive cached history · refresh unavailable':'Massive historical daily bars received (EOD)'):historical.live||historical.mode==='live'?'LIVE · CACHED Finnhub daily closes (REST)':historical.provider==='demo'?'Bundled snapshot daily closes (DEMO)':'Finnhub historical closes received'):
+    historical?.status==='ok'?(historical.provider==='imported'?'User-imported daily prices (unverified)':historical.provider==='massive'?(historical.live||historical.mode==='live'?'LIVE · CACHED Massive EOD daily closes (REST)':historical.refreshError?'Massive cached history · refresh unavailable':'Massive historical daily bars received (EOD)'):historical.live||historical.mode==='live'?'LIVE · CACHED Finnhub daily closes (REST)':historical.provider==='demo'?'Bundled snapshot daily closes (DEMO)':'Finnhub historical closes received'):
     historical?.status==='entitlement'?'Price history is not included in your plan':
     historical?.status==='error'?'Historical request failed':
     'No verified daily historical candles available';

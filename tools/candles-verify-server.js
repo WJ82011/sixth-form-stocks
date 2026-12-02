@@ -1,0 +1,101 @@
+'use strict';
+/**
+ * Local admissions proof host: site/ + /api/candles + /api/quotes.
+ * Uses process env keys only — never logs secret values.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const site = path.join(root, 'site');
+const { handleCandlesRequest } = require(path.join(root, 'lib/candles-api'));
+const { handleQuotesRequest } = require(path.join(root, 'lib/quotes-api'));
+
+const PORT = Number(process.env.PORT || 8792);
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+async function sendJson(res, result) {
+  res.writeHead(result.statusCode || 200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(result.body));
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+    const p = url.pathname;
+    const query = Object.fromEntries(url.searchParams);
+    if (p === '/api/candles' || p === '/api/saved-daily') {
+      return sendJson(
+        res,
+        await handleCandlesRequest({
+          mode: p.endsWith('saved-daily') ? 'saved-daily' : 'candles',
+          query,
+          env: process.env,
+          cwd: root,
+        })
+      );
+    }
+    if (p === '/api/quotes' || p === '/api/quote') {
+      return sendJson(
+        res,
+        await handleQuotesRequest({
+          mode: p.endsWith('quote') ? 'quote' : 'quotes',
+          query,
+          env: process.env,
+          cwd: root,
+        })
+      );
+    }
+    if (p === '/api/status') {
+      return sendJson(res, {
+        statusCode: 200,
+        body: {
+          configured: Boolean(process.env.FINNHUB_API_KEY),
+          massive_configured: Boolean(process.env.MASSIVE_API_KEY || process.env.POLYGON_API_KEY),
+          api_used_last_60s: 0,
+          api_budget: 48,
+          backgroundCollector: false,
+          demoMode: true,
+        },
+      });
+    }
+    let filePath = path.join(site, p === '/' ? 'index.html' : decodeURIComponent(p));
+    if (!filePath.startsWith(site)) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(site, 'index.html');
+    }
+    const ext = path.extname(filePath);
+    res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
+    fs.createReadStream(filePath).pipe(res);
+  } catch (err) {
+    res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ error: String(err && err.message), demoMode: true }));
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`candles-verify-server on http://127.0.0.1:${PORT}`);
+  console.log(
+    'keys:',
+    `FINNHUB=${Boolean(process.env.FINNHUB_API_KEY)}`,
+    `MASSIVE=${Boolean(process.env.MASSIVE_API_KEY || process.env.POLYGON_API_KEY)}`
+  );
+});

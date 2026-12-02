@@ -1800,7 +1800,7 @@
       const alert = document.getElementById('global-alert');
       if (alert) {
         alert.textContent =
-          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Overview daily charts use LIVE · CACHED Finnhub history when the key is set; otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
+          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Overview daily charts use LIVE · CACHED Massive EOD (or Finnhub candles when entitled); otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
         alert.classList.remove('hidden');
       }
     } else {

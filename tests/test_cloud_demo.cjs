@@ -217,6 +217,14 @@ assert.ok(
 );
 assert.ok(polish.includes('liveQuotes'), 'demo polish branches on live quoteSource');
 assert.ok(polish.includes('BUNDLED DEMO DAILY CLOSES'), 'polish preserves bundled daily series honesty');
+assert.ok(
+  polish.includes('LIVE (FINNHUB|MASSIVE)') || polish.includes('LIVE FINNHUB') || polish.includes('MASSIVE'),
+  'demo polish recognises LIVE Massive or Finnhub daily closes'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'lib/candles-api.js'), 'utf8').includes('api.massive.com'),
+  'serverless candles can fetch Massive Stocks Basic EOD when Finnhub candle is denied'
+);
 assert.ok(!cloud.includes('0.996 + progress'), 'cloud-host no longer invents sine-wave intraday paths');
 assert.ok(cloud.includes('demo_tape') || cloud.includes('demo_daily'), 'history prefers tape/daily DEMO sources');
 assert.ok(cloud.includes('/api/desk/refresh'), 'public desk refresh route exists');

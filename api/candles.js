@@ -1,6 +1,7 @@
 /**
  * GET /api/candles?symbol=AAPL&resolution=D&from=&to=
- * Thin Vercel serverless proxy — Finnhub stock/candle with snapshot fallback.
+ * Thin Vercel serverless proxy — Finnhub stock/candle when entitled, else Massive
+ * Stocks Basic daily aggregates, else labelled snapshot dailyBars.
  */
 'use strict';
 

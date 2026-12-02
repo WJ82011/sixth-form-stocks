@@ -150,7 +150,7 @@
         // Honour the series loadChart already named. Live quotes upgrade the mark, not a fake path.
         const series =
           (typeof E !== 'undefined' && E.chartSource) || el.textContent || '';
-        const liveDaily = /LIVE FINNHUB DAILY CLOSES/i.test(series);
+        const liveDaily = /LIVE (FINNHUB|MASSIVE).*DAILY CLOSES/i.test(series);
         const daily = liveDaily || /DAILY CLOSES|BUNDLED DEMO DAILY/i.test(series);
         const bundled =
           daily ||

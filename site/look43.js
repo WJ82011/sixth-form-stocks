@@ -78,8 +78,9 @@ const Look43=window.Look43=(()=>{
         if(feed){
           const live=data?.live||data?.mode==='live';
           const pro=document.body.dataset.edition==='professional';
+          const provider=data?.provider==='massive'?'Massive EOD':'Finnhub';
           feed.textContent=live
-            ? (pro?'Candles · LIVE daily OHLC':'Candles · LIVE · CACHED Finnhub daily OHLC')
+            ? (pro?'Candles · LIVE daily OHLC':'Candles · LIVE · CACHED '+provider+' daily OHLC')
             : (pro?'Candles · bundled demo OHLC':('Candles · '+(barsSource.includes('DEMO')||barsSource.includes('demo')||barsSource.includes('Portfolio')?barsSource:'bundled daily OHLC')));
         }
       }
