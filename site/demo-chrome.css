@@ -576,6 +576,10 @@ html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll,
 html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
   padding-top: 128px !important;
 }
+/* MLS-98 — denser Professional grid without clipping honesty ribbon */
+html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
+  padding: 128px 16px 24px 88px !important;
+}
 html[data-demo-mode='true'] body.look43-on #look43-feed {
   font: 650 11px/1.3 var(--font);
   letter-spacing: 0.03em;
