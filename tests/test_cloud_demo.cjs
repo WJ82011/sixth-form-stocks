@@ -396,6 +396,16 @@ assert.ok(
 );
 assert.ok(demoWiring.includes("dataset.focusShell = 'focus'") || demoWiring.includes("focusShell = 'focus'"), 'public host prefers focus shell');
 assert.ok(demoWiring.includes('LIVE QUOTES (CACHED)') && demoWiring.includes('SNAPSHOT · DEMO DATA'), 'D2 keeps LIVE and DEMO honesty labels');
+assert.ok(
+  cloud.includes('MarketDeskDemo?.assertDemoChrome'),
+  'live quote probe syncs honesty ribbon via demo wiring'
+);
+assert.ok(
+  !cloud.includes('MarketDeskDemoWiring?.assertDemoChrome'),
+  'cloud-host must not call dead MarketDeskDemoWiring-only hook'
+);
+assert.ok(demoWiring.includes('MarketDeskDemoWiring = window.MarketDeskDemo'), 'legacy wiring alias exported');
+assert.ok(!indexHtml.includes('FEED OFFLINE'), 'static HTML avoids FEED OFFLINE flash on cold load');
 
 
 // MLS-80 / Wave D3 — look43 must not hide honesty ribbon / focus destinations on public host

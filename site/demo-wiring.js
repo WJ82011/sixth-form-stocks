@@ -571,5 +571,7 @@
     markGuidedSeen,
     FIRST_RUN_KEY,
   };
+  // Legacy alias — cloud-host calls this after the live-quotes probe.
+  window.MarketDeskDemoWiring = window.MarketDeskDemo;
 })();
 
