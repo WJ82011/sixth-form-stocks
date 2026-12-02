@@ -148,7 +148,8 @@ body[data-edition="professional"] .tape-metric{
 #pd-chart-mount #overview-chart-price{font:700 18px/1.1 var(--font,system-ui);margin:0 0 5px}
 #pd-chart-mount .range-switch{margin:0 0 5px;max-width:100%;gap:4px}
 #pd-chart-mount .range-switch button{padding:5px 8px;font-size:10px}
-#pd-chart-mount .chart-wrap{height:210px;min-height:210px;border-radius:12px!important;margin:0}
+#pd-chart-mount .chart-wrap{height:218px;min-height:218px;border-radius:14px!important;margin:0;border-color:#243a55!important;background:linear-gradient(180deg,#0d172455,#0a1220aa)!important}
+#pd-chart-mount .chart-tooltip{border-radius:10px!important}
 
 .pd-intel-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pd-intel-price strong{font:750 22px/1 var(--font,system-ui)}

@@ -1,8 +1,83 @@
 /* Chart inspection: crosshair, pan, zoom, pin, reset and back to live.
-   The view stays put when newer prices arrive unless Back to live is on. */
+   The view stays put when newer prices arrive unless Back to live is on.
+   Monotone-cubic series paths keep continuous observed segments smooth without
+   inventing prices across sleep gaps (segments stay split upstream). */
 const Chart43=window.Chart43=(()=>{
   const state={live:true,from:null,to:null,pinned:null,drag:null,review:false,panFrame:0};
   const reduced=()=>document.body?.dataset?.motion==='off'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Fritsch–Carlson monotone cubic: passes through every point, no overshoot.
+  function monotoneTangents(pts){
+    const n=pts.length,dx=[],dy=[],m=[],t=new Array(n).fill(0);
+    for(let i=0;i<n-1;i++){
+      dx[i]=pts[i+1].x-pts[i].x;
+      dy[i]=pts[i+1].y-pts[i].y;
+      m[i]=Math.abs(dx[i])<1e-9?0:dy[i]/dx[i];
+    }
+    if(n===2){t[0]=m[0];t[1]=m[0];return t}
+    t[0]=m[0];t[n-1]=m[n-2];
+    for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+    for(let i=0;i<n-1;i++){
+      if(Math.abs(m[i])<1e-12){t[i]=0;t[i+1]=0;continue}
+      const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;
+      if(s>9){const tau=3/Math.sqrt(s);t[i]=tau*a*m[i];t[i+1]=tau*b*m[i]}
+    }
+    return t;
+  }
+  function seriesPoints(seg,mapX,mapY){
+    return (seg||[]).map(p=>({x:mapX(p.t??p.x??p[0]),y:mapY(p.p??p.y??p[1])}))
+      .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  }
+  function traceMonotone(ctx,pts){
+    if(pts.length<2)return;
+    if(pts.length===2){ctx.moveTo(pts[0].x,pts[0].y);ctx.lineTo(pts[1].x,pts[1].y);return}
+    const tangents=monotoneTangents(pts);
+    ctx.moveTo(pts[0].x,pts[0].y);
+    for(let i=0;i<pts.length-1;i++){
+      const p0=pts[i],p1=pts[i+1],dx=(p1.x-p0.x)/3;
+      ctx.bezierCurveTo(p0.x+dx,p0.y+tangents[i]*dx,p1.x-dx,p1.y-tangents[i+1]*dx,p1.x,p1.y);
+    }
+  }
+  function strokeSeries(ctx,seg,mapX,mapY){
+    const pts=seriesPoints(seg,mapX,mapY);
+    if(pts.length<2)return false;
+    ctx.beginPath();traceMonotone(ctx,pts);return true;
+  }
+  function fillSeries(ctx,seg,mapX,mapY,bottomY){
+    const pts=seriesPoints(seg,mapX,mapY);
+    if(pts.length<2||!Number.isFinite(bottomY))return false;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x,bottomY);
+    ctx.lineTo(pts[0].x,pts[0].y);
+    if(pts.length===2)ctx.lineTo(pts[1].x,pts[1].y);
+    else{
+      const tangents=monotoneTangents(pts);
+      for(let i=0;i<pts.length-1;i++){
+        const p0=pts[i],p1=pts[i+1],dx=(p1.x-p0.x)/3;
+        ctx.bezierCurveTo(p0.x+dx,p0.y+tangents[i]*dx,p1.x-dx,p1.y-tangents[i+1]*dx,p1.x,p1.y);
+      }
+    }
+    ctx.lineTo(pts.at(-1).x,bottomY);
+    ctx.closePath();
+    return true;
+  }
+  function smoothSvgPath(values,width=72,height=24,padY=3){
+    const nums=(values||[]).map(v=>Number(v?.p??v)).filter(Number.isFinite);
+    if(nums.length<2)return '';
+    const min=Math.min(...nums),max=Math.max(...nums),span=max-min||1;
+    const pts=nums.map((value,index)=>({
+      x:index/(nums.length-1)*width,
+      y:height-padY-((value-min)/span)*(height-padY*2)
+    }));
+    if(pts.length===2)return `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+    const tangents=monotoneTangents(pts);
+    let d=`M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for(let i=0;i<pts.length-1;i++){
+      const p0=pts[i],p1=pts[i+1],dx=(p1.x-p0.x)/3;
+      const c1x=p0.x+dx,c1y=p0.y+tangents[i]*dx,c2x=p1.x-dx,c2y=p1.y-tangents[i+1]*dx;
+      d+=` C${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    return d;
+  }
   function source(){
     if(window.Replay43?.active)return Replay43.prices();
     return (E.chartPoints||[]).filter(point=>Number.isFinite(point.t)&&Number.isFinite(point.p));
@@ -163,5 +238,5 @@ const Chart43=window.Chart43=(()=>{
   window.addEventListener('marketdesk:ready',boot);
   window.addEventListener('marketdesk:layout',boot);
   window.addEventListener('marketdesk:edition-change',()=>setTimeout(boot,0));
-  return {lens,paint,reset,backToLive,setWindow,sync,fits,window:span,toolbar,get live(){return state.live},reduced};
+  return {lens,paint,reset,backToLive,setWindow,sync,fits,window:span,toolbar,strokeSeries,fillSeries,smoothSvgPath,get live(){return state.live},reduced};
 })();

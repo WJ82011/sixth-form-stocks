@@ -14,9 +14,14 @@ const Look43=window.Look43=(()=>{
   const spark=points=>{
     const values=(points||[]).map(point=>Number(point.p??point)).filter(Number.isFinite);
     if(values.length<2)return '';
-    const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
-    const path=values.map((value,index)=>`${index?'L':'M'}${(index/(values.length-1)*72).toFixed(1)} ${(22-(value-min)/span*18).toFixed(1)}`).join(' ');
-    return `<svg viewBox="0 0 72 24" aria-hidden="true"><path d="${path}"/></svg>`;
+    const up=values.at(-1)>=values[0];
+    const stroke=up?'#3dd68c':'#ff5d73';
+    const path=typeof Chart43?.smoothSvgPath==='function'
+      ? Chart43.smoothSvgPath(values)
+      : (()=>{const min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+          return values.map((value,index)=>`${index?'L':'M'}${(index/(values.length-1)*72).toFixed(1)} ${(22-(value-min)/span*18).toFixed(1)}`).join(' ');})();
+    if(!path)return '';
+    return `<svg viewBox="0 0 72 24" aria-hidden="true"><path d="${path}" style="stroke:${stroke}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   };
   function wantsCandles(){
     return series==='candles'||document.body.dataset.edition==='professional';

@@ -66,7 +66,7 @@ body.look43-on .page-scroll,body.look43-on[data-edition="signal"] .page-scroll,b
 #look43-watch button[aria-pressed=true]{box-shadow:inset 3px 0 var(--look43-blue)}
 #look43-watch small{display:block;color:var(--look43-muted)}
 #look43-watch svg{width:72px;height:24px}
-#look43-watch path{fill:none;stroke:var(--look43-blue-soft);stroke-width:1.6}
+#look43-watch path{fill:none;stroke:var(--look43-blue-soft);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #look43-events article{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--look43-line)}
 #look43-events span{color:var(--look43-muted);font-size:12px}
 .look43-heat{grid-column:1 / -1}
