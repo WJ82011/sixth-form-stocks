@@ -270,10 +270,13 @@
     rows.sort((a, b) => b.t - a.t);
     const shown = rows.slice(0, 8);
     if (note) {
-      note.textContent =
-        document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode
-          ? 'Demo Tape replay from the portfolio snapshot · not a live WebSocket'
-          : 'Positive-size Finnhub trade events recorded on this desk';
+      const demo = document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode;
+      const live = window.MarketDeskHost?.quoteSource === 'live';
+      note.textContent = demo
+        ? live
+          ? 'Demo Tape · bundled snapshot prints only · Live Market Board uses LIVE · CACHED quotes'
+          : 'Demo Tape replay from the portfolio snapshot · not a live WebSocket'
+        : 'Positive-size Finnhub trade events recorded on this desk';
     }
     body.innerHTML = shown.length
       ? shown
@@ -432,7 +435,12 @@
       if (panel.parentNode !== mount) {
         mount.appendChild(panel);
         window.dispatchEvent(new Event('resize'));
-        if (typeof drawChart === 'function') requestAnimationFrame(drawChart);
+        if (typeof drawChart === 'function') {
+          requestAnimationFrame(() => {
+            drawChart();
+            setTimeout(drawChart, 120);
+          });
+        }
       }
     }
   }
