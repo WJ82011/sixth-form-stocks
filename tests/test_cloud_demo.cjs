@@ -177,6 +177,7 @@ assert.ok(polish.includes('PUBLIC PORTFOLIO'), 'polish chrome says public portfo
 assert.ok(cloud.includes('PUBLIC PORTFOLIO'), 'cloud-host chrome says public portfolio');
 assert.ok(cloud.includes('DEMO DATA') || cloud.includes('SNAPSHOT'), 'status stays honestly labelled SNAPSHOT/DEMO DATA on fallback');
 assert.ok(cloud.includes('SNAPSHOT ·'), 'snapshot chrome uses SNAPSHOT label');
+assert.ok(cloud.includes('isThinSessionCandles'), 'public host rejects thin session candle stubs from serverless');
 assert.ok(cloud.includes('tryLiveQuoteApi'), 'public host prefers serverless /api/quotes when available');
 assert.ok(cloud.includes('tryLiveNewsApi'), 'public host prefers serverless /api/news when available');
 assert.ok(cloud.includes('tryLiveCryptoApi'), 'public host prefers serverless crypto quote/chart/board when available');

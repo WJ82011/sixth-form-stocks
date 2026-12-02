@@ -11,8 +11,12 @@ const {
   resetCandlesApiState,
   createVercelHandler,
   validProviderCandles,
+  filterSnapshotCandles,
+  isThinSessionStub,
+  resolveSnapshot,
   CACHE_TTL_MS,
 } = require(path.join(root, 'lib/candles-api.js'));
+const { loadSnapshot } = require(path.join(root, 'lib/quotes-api.js'));
 
 function fakeFetchFactory(handler) {
   return async function fakeFetch(url) {
@@ -127,6 +131,60 @@ async function main() {
     assert.equal(body.status, 'ok');
     assert.equal(body.demoMode, true);
   }
+
+  {
+    const snap = loadSnapshot(root);
+    const to2 = Math.floor(Date.now() / 1000);
+    const from2 = to2 - 86400 * 900;
+    const clipped = filterSnapshotCandles('AAPL', snap, from2, to2);
+    assert.ok(clipped.t.length > 50, 'empty strict window still serves bundled dailyBars');
+  }
+
+  {
+    const embedded = require(path.join(root, 'lib/demo-quotes-fallback.json'));
+    const quotesOnly = { quotes: embedded.quotes, watchlist: embedded.watchlist };
+    const to3 = Math.floor(Date.now() / 1000);
+    const from3 = to3 - 430 * 86400;
+    const fullSnap = loadSnapshot(root);
+    const fetchImpl = async (url) => {
+      if (String(url).includes('snapshot.json')) {
+        return {
+          ok: true,
+          async json() {
+            return fullSnap;
+          },
+        };
+      }
+      return { ok: false, status: 404, async json() { return {}; } };
+    };
+    const resolved = await resolveSnapshot({ cwd: root, env: { VERCEL_URL: 'sixth-form-stocks.vercel.app' }, fetchImpl });
+    assert.ok(resolved.dailyBars.AAPL.t.length > 50, 'resolveSnapshot pulls remote dailyBars when embedded-only');
+    const result = await handleCandlesRequest({
+      mode: 'candles',
+      query: { symbol: 'AAPL', resolution: 'D', from: String(from3), to: String(to3) },
+      env: { FINNHUB_API_KEY: 'bad-key', VERCEL_URL: 'sixth-form-stocks.vercel.app' },
+      cwd: root,
+      fetchImpl: async () => {
+        const err = new Error('Finnhub rejected the server key.');
+        err.status = 403;
+        err.kind = 'auth';
+        throw err;
+      },
+      cache: new Map(),
+      now: Date.now(),
+    });
+    assert.ok(result.body.candles.t.length > 50, 'Finnhub 403 still serves bundled depth after remote snapshot resolve');
+    assert.ok(!isThinSessionStub(result.body), 'not a session stub');
+  }
+
+  assert.ok(
+    isThinSessionStub({
+      status: 'ok',
+      demoMode: true,
+      source: 'Portfolio demo · session close/prevClose only',
+      candles: { t: [1, 2], c: [10, 11] },
+    })
+  );
 
   {
     const bad = await handleCandlesRequest({
