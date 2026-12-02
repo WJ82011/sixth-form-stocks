@@ -106,6 +106,16 @@ body[data-edition="professional"] .tape-metric{
   border:1px solid #335278;background:#0c1626cc;font:650 10px/1 var(--font,system-ui);color:#c9daf2;
 }
 
+#pd-movers.pd-movers-card{
+  padding:0;overflow:hidden;background:transparent;border-color:transparent;
+}
+#pd-movers .movers-board{
+  border-radius:var(--pd-radius);border-color:var(--pd-line);
+  background:linear-gradient(165deg,#101827 0%,#0c1420 60%,#121c2c 100%);
+}
+#pd-movers .movers-title{font-size:16px}
+#pd-movers .movers-row{border-radius:var(--pd-radius-sm);background:var(--pd-surf-2)}
+
 .pd-grid-3{display:grid;grid-template-columns:1.05fr 1.35fr 1fr;gap:var(--pd-gap);align-items:stretch}
 .pd-grid-3b{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--pd-gap)}
 .pd-grid-3c{display:grid;grid-template-columns:1.1fr 1.1fr 1fr;gap:var(--pd-gap)}
