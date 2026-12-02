@@ -406,6 +406,10 @@ assert.ok(
 );
 assert.ok(demoWiring.includes('MarketDeskDemoWiring = window.MarketDeskDemo'), 'legacy wiring alias exported');
 assert.ok(!indexHtml.includes('FEED OFFLINE'), 'static HTML avoids FEED OFFLINE flash on cold load');
+assert.ok(
+  !/forecasts\?\.\[sym\][\s\S]{0,120}forecasts\?\.AMD/.test(cloud),
+  'forecast61 must not reuse AMD packet for other symbols on Overview'
+);
 
 
 // MLS-80 / Wave D3 — look43 must not hide honesty ribbon / focus destinations on public host
