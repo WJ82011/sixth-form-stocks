@@ -273,7 +273,8 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   if(!ready||typeof E==='undefined')return;
   const symbols=browseSymbols().join(',');if(symbols!==watchLoadedKey){watchLoadedKey=symbols;Promise.resolve().then(()=>reload(true));}
   renderPicker();renderRanges();if($('desk-follow')){$('desk-follow').textContent=E.watch.includes(E.selected)?'Following this company':'Follow this company';$('desk-follow').disabled=!E.selected||E.watch.includes(E.selected);}
-  const all=rows(),key=JSON.stringify([all,E.selected,E.configured,Math.floor(Date.now()/60000),data?.asOf]);
+  const quoteSource=window.MarketDeskHost?.quoteSource||document.documentElement?.dataset?.quoteSource||'';
+  const all=rows(),key=JSON.stringify([all,E.selected,E.configured,Math.floor(Date.now()/60000),data?.asOf,quoteSource]);
   if(key===lastRenderKey)return;lastRenderKey=key;renderBrief(all,Date.now());renderCompany(all);renderHeadlines('desk-headlines','general','desk-news-date');
  }
  async function reload(force=false){
