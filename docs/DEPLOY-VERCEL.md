@@ -115,7 +115,7 @@ Add these on **Vercel → sixth-form-stocks → Settings → Environment Variabl
 | Name | Required | Notes |
 |------|----------|--------|
 | `FINNHUB_API_KEY` | Yes for live quotes | Same name as Cursor / Actions. Server-only — never `NEXT_PUBLIC_` / `VITE_`. |
-| `MASSIVE_API_KEY` | Optional for now | Presence is reported; candles proxy comes later. |
+| `MASSIVE_API_KEY` | Recommended for live daily charts | Free Finnhub never includes `stock/candle` (HTTP 403). Massive Stocks Basic supplies LIVE · CACHED EOD bars via `/api/candles`. |
 
 Steps:
 
