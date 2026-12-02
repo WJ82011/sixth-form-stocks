@@ -41,6 +41,16 @@
       "memory": 256,
       "maxDuration": 15,
       "includeFiles": "site/demo/snapshot.json"
+    },
+    "api/candles.js": {
+      "memory": 256,
+      "maxDuration": 15,
+      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
+    },
+    "api/saved-daily.js": {
+      "memory": 256,
+      "maxDuration": 10,
+      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
     }
   },
   "rewrites": [
@@ -69,6 +79,10 @@
     {
       "source": "/api/(crypto-quote|crypto-chart|crypto-board)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=10, s-maxage=15" }]
+    },
+    {
+      "source": "/api/(candles|saved-daily)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=30, s-maxage=900" }]
     },
     {
       "source": "/(.*)\\.(js|css|svg|png|json)",

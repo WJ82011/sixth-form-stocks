@@ -190,7 +190,7 @@ assert.ok(Look43, 'Look43 exported');
 (async () => {
   await Look43.loadCandles(true);
   assert.ok(Look43.bars.length > 50, 'loaded OHLC bars from snapshot path');
-  assert.ok(calls.some((u) => u.includes('/api/saved-daily')), 'uses saved-daily first');
+  assert.ok(calls.some((u) => u.includes('/api/candles')), 'demo host prefers /api/candles first');
 
   E.range = '1D';
   await Look43.setSeries('candles');

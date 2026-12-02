@@ -1796,7 +1796,7 @@
       const alert = document.getElementById('global-alert');
       if (alert) {
         alert.textContent =
-          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Charts/tape on this host stay labelled DEMO / SNAPSHOT unless Coinbase crypto or LIVE news apply. True tick tape needs Finnhub WS via server.py.';
+          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Overview daily charts use LIVE · CACHED Finnhub history when the key is set; otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
         alert.classList.remove('hidden');
       }
       window.MarketDeskDemoPolish?.refresh?.();
@@ -1847,6 +1847,46 @@
         q.pc > 0 &&
         Number.isFinite(q.t)
     );
+  }
+
+  function usableCandlesPayload(data) {
+    return Boolean(
+      data &&
+        data.status === 'ok' &&
+        data.candles &&
+        Array.isArray(data.candles.t) &&
+        data.candles.t.length >= 2 &&
+        Array.isArray(data.candles.c) &&
+        data.candles.c.length >= 2
+    );
+  }
+
+  function markChartSource(data) {
+    const host = window.MarketDeskHost;
+    if (!host) return;
+    const live = Boolean(data && data.live === true && data.demoMode !== true);
+    host.chartHistorySource = live ? 'live' : 'snapshot';
+    document.documentElement.dataset.chartHistorySource = host.chartHistorySource;
+  }
+
+  async function tryLiveCandlesApi(pathname, options) {
+    try {
+      const res = await nativeFetch(pathname, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data || data.error) return null;
+      if (!usableCandlesPayload(data)) {
+        if (data.status === 'ok' && data.demoMode && data.candles?.t?.length) {
+          markChartSource(data);
+          return jsonFetchResponse(data, 200);
+        }
+        return null;
+      }
+      markChartSource(data);
+      return jsonFetchResponse(data, 200);
+    } catch {
+      return null;
+    }
   }
 
   async function tryLiveQuoteApi(pathname, options) {
@@ -2023,6 +2063,10 @@
       const live = await tryLiveIntelligenceApi(pathname, options);
       if (live) return live;
     }
+    if (pathOnly === '/api/candles' || pathOnly === '/api/saved-daily') {
+      const live = await tryLiveCandlesApi(pathname, options);
+      if (live) return live;
+    }
 
     await snapshotReady;
     if (pathOnly === '/api/search') await listingsReady;
@@ -2094,6 +2138,7 @@
     demoMode: true,
     publicHost: Boolean(mode.publicHost),
     quoteSource: 'snapshot',
+    chartHistorySource: 'snapshot',
     quoteProbeDone: false,
     newsSource: 'snapshot',
     liveMarks: {},
