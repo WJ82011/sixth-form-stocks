@@ -1,4 +1,4 @@
-/* Live Tape 1.4.0 · soft desk stage layout · quote hero LIVE·CACHED · unmistakable DEMO trades. */
+/* Live Tape 1.5.0 · modern desk polish · soft badges · green/red shade · quote hero LIVE·CACHED · DEMO REPLAY honest. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 const TAPE_MARQUEE_MS = 42000;
