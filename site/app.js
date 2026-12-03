@@ -1103,7 +1103,8 @@ function drawChart(){
   if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
   const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
   const volPad=typeof TaDesk!=='undefined'?TaDesk.volumePad():0;
-  const w=rect.width,h=rect.height,pad={left:12,right:67,top:22,bottom:29+volPad};
+  const volGap=volPad>0?8:0;
+  const w=rect.width,h=rect.height,pad={left:14,right:70,top:24,bottom:28+volPad};
   const pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom;
   ctx.clearRect(0,0,w,h);
   if(pw<=0||ph<=0)return;
@@ -1144,7 +1145,23 @@ function drawChart(){
     plottedLabel.textContent='Scenario centre detail · '+fmtPct(move)+' over '+last.day+' sessions. The full chart shows the uncertainty range.';
   }
   const segments=focus?[]:ChartResearch.chartSegments(points,E.range);
-  const from=lens?.from??(E.chartDomain?.from||nowMs()-timeWindow(E.range)),to=lens?.to??(E.chartDomain?.to||nowMs());
+  // Prefer plotted extent for daily live windows so 1W labels match the 4–5
+  // sessions on screen (calendar cutoff + "now" left empty gutters / clipped dates).
+  let from=lens?.from??(E.chartDomain?.from||nowMs()-timeWindow(E.range));
+  let to=lens?.to??(E.chartDomain?.to||nowMs());
+  if(!lens&&!focus&&!replaying&&points.length>=2&&!['1H','1D'].includes(E.range)){
+    from=points[0].t;
+    to=points.at(-1).t;
+  }
+  if(!focus&&typeof TaDesk!=='undefined'){
+    const fwd=TaDesk.forwardMs?.()||0;
+    if(fwd>0&&points.length){
+      // Full +26 on long windows; cap on 1W/1M so price is not crushed left.
+      const span=Math.max(to-from,86400000);
+      const lead=Math.min(fwd,Math.max(3*86400000,span*0.18));
+      to=Math.max(to,points.at(-1).t+lead);
+    }
+  }
   const histW=focus?0:pw*(forecast?.rows?.length ? .68 : 1);
   const X=t=>pad.left+Math.max(0,Math.min(1,(t-from)/(to-from||1)))*histW;
   const divide=forecast?X(forecast.anchor.t):pad.left+histW;
@@ -1168,29 +1185,35 @@ function drawChart(){
   }
   const span=Math.max((max-min)*.14,max*(focus ? .00005 : .001),.01);min-=span;max+=span;
   const Y=p=>pad.top+(1-(p-min)/(max-min))*ph;
+  const plotBottom=pad.top+ph;
   ctx.lineWidth=1;ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
   for(let i=0;i<=4;i++){
     const yy=pad.top+i*ph/4;
-    // Soft horizontal rules — solid hairlines, no dash clutter.
+    // Soft horizontal rules — solid hairlines, no dash clutter. Stay in price pane.
     ctx.strokeStyle=isLight?'rgba(120,140,165,.22)':'rgba(120,150,185,.16)';
     ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(w-pad.right+3,yy);ctx.stroke();
-    ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';ctx.fillText((max-(max-min)*i/4).toFixed(2),w-4,yy+4);
+    ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
+    // Keep the lowest price label above the volume strip / date row.
+    const labelY=i===4?yy-2:yy+4;
+    ctx.fillText((max-(max-min)*i/4).toFixed(2),w-6,labelY);
   }
-  ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
-  ctx.fillText('Price scale',w-4,pad.top-6);ctx.restore();
+  ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
+  ctx.fillText('Price scale',pad.left,pad.top-8);ctx.restore();
   const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
-  ctx.textAlign='center';ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
-  // Fewer vertical guides (ends + mid) keep the field calmer while dates stay readable.
+  ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
+  // Fewer vertical guides (ends + mid). Edge labels align inward so they are not clipped.
   if(!focus)for(const factor of [0,.5,1]){
     const stamp=from+(to-from)*factor;
-    ctx.fillText(dateLabel(stamp),pad.left+factor*histW,h-7);
+    const x=pad.left+factor*histW;
+    ctx.textAlign=factor===0?'left':factor===1?'right':'center';
+    ctx.fillText(dateLabel(stamp),x,h-7);
     if(factor===0||factor===1)continue;
     ctx.strokeStyle=isLight?'rgba(90,110,140,.14)':'rgba(120,150,185,.10)';
-    ctx.beginPath();ctx.moveTo(pad.left+factor*histW,pad.top);ctx.lineTo(pad.left+factor*histW,h-pad.bottom);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,pad.top);ctx.lineTo(x,plotBottom);ctx.stroke();
   }
   if(forecast){
     ctx.fillStyle='#a88de10e';ctx.fillRect(divide,pad.top,w-pad.right-divide,ph);
-    ctx.strokeStyle='#8267b055';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(divide,pad.top);ctx.lineTo(divide,h-pad.bottom);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#8267b055';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(divide,pad.top);ctx.lineTo(divide,plotBottom);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=isLight?'#72539b':'#c6b4e4';ctx.font='9px -apple-system, sans-serif';ctx.textAlign='right';
     ctx.fillText((forecast.kind==='model'?'FORECAST':'SCENARIO')+' +'+forecast.rows.at(-1).day+' SESSIONS',w-pad.right-2,pad.top+9);
     const xr=row=>FX(row.day),yr=row=>Y(row.price);
@@ -1238,17 +1261,18 @@ function drawChart(){
     // correctly split the stroke but NOT the filled area, making long periods
     // while the laptop slept look like dramatic price spikes. Never invent
     // prices across gaps — only smooth within a continuous segment.
-    const gradient=ctx.createLinearGradient(0,pad.top,0,h-pad.bottom);
+    // Fill stops at the price pane floor so volume has its own strip.
+    const gradient=ctx.createLinearGradient(0,pad.top,0,plotBottom);
     gradient.addColorStop(0,up?'#3dd68c2e':'#ff5d7324');gradient.addColorStop(1,'#10192100');
     const canSmooth=typeof Chart43?.strokeSeries==='function'&&typeof Chart43?.fillSeries==='function';
     for(const seg of segments){
       if(seg.length<2)continue;
       ctx.save();
-      if(canSmooth&&Chart43.fillSeries(ctx,seg,X,Y,h-pad.bottom)){ctx.fillStyle=gradient;ctx.fill()}
+      if(canSmooth&&Chart43.fillSeries(ctx,seg,X,Y,plotBottom)){ctx.fillStyle=gradient;ctx.fill()}
       else{
-        ctx.beginPath();ctx.moveTo(X(seg[0].t),h-pad.bottom);
+        ctx.beginPath();ctx.moveTo(X(seg[0].t),plotBottom);
         for(const p of seg)ctx.lineTo(X(p.t),Y(p.p));
-        ctx.lineTo(X(seg.at(-1).t),h-pad.bottom);ctx.closePath();
+        ctx.lineTo(X(seg.at(-1).t),plotBottom);ctx.closePath();
         ctx.fillStyle=gradient;ctx.fill();
       }
       ctx.restore();
@@ -1279,8 +1303,9 @@ function drawChart(){
   if(!focus&&typeof TaDesk!=='undefined'){
     TaDesk.paint(ctx,{
       X,Y,from,to,pad,histW,ph,
-      plotBottom:h-pad.bottom,
-      volH:volPad
+      plotBottom,
+      volH:volPad,
+      volGap
     });
   }
   if(holdPrevious){
@@ -1295,7 +1320,7 @@ function drawChart(){
       const pick=points.reduce((best,p)=>Math.abs(X(p.t)-mx)<Math.abs(X(best.t)-mx)?p:best,points[0]);
       const px=X(pick.t),py=Y(pick.p);
       ctx.strokeStyle=isLight?'rgba(70,90,120,.45)':'rgba(180,205,230,.35)';ctx.lineWidth=1;ctx.setLineDash([]);
-      ctx.beginPath();ctx.moveTo(px,pad.top);ctx.lineTo(px,h-pad.bottom);ctx.moveTo(pad.left,py);ctx.lineTo(w-pad.right,py);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px,pad.top);ctx.lineTo(px,plotBottom);ctx.moveTo(pad.left,py);ctx.lineTo(w-pad.right,py);ctx.stroke();
       ctx.fillStyle='#e8f4ff';ctx.beginPath();ctx.arc(px,py,4.2,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=isLight?'#1f9a63':'#3dd68c';ctx.lineWidth=1.4;ctx.stroke();
       const tip=$('overview-tooltip');tip.classList.remove('hidden');

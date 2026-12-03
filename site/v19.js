@@ -8,10 +8,19 @@ function v19Picker(id,preferred){const box=$(id),keep=preferred||box.value||E.se
 function v19OnView(name){if(name==='indicators'){v19Picker('ind-symbol',indicatorSymbol);if(!indicatorRows.length)$('ind-status').textContent='Choose a company and load past daily closing prices.'}
  if(name==='valuation'){}if(name==='portfolio')v19RenderPortfolio()}
 async function v19LoadIndicators(){if(indicatorBusy)return;const sym=$('ind-symbol').value;indicatorBusy=true;$('ind-run').disabled=true;$('ind-status').textContent='Loading past daily prices for '+sym+'…';
- try{const res=await historicalFor(sym,'1Y',false);if(res.status!=='ok'||res.points.length<20)throw Error(res.message||'At least 20 verified daily closes are required. Check Massive historical data in Settings.');
- indicatorRows=MD19Models.indicators(res.points);indicatorSymbol=sym;indicatorSource=(res.provider==='massive'?'Massive split-adjusted daily EOD':'Finnhub daily history')+(res.cached?' · cached':'');
- $('ind-status').textContent=indicatorSymbol+' · '+indicatorRows.length+' recorded daily closing prices · '+indicatorSource+' · through '+v19NiceDate(indicatorRows.at(-1).t)+'. Indicators describe past prices. They do not predict the future.';
- v19DrawIndicators();
+ try{
+  // Prefer Look43 OHLC bars for the same symbol so tenkan/kijun match Overview.
+  let raw=null,sourceBit='';
+  if(window.Look43?.barsSymbol===sym&&Array.isArray(window.Look43.bars)&&window.Look43.bars.length>=20){
+   raw=window.Look43.bars.map(b=>({t:b.t,c:b.c,o:b.o,h:b.h,l:b.l,v:b.v}));
+   sourceBit=(window.Look43.barsSource||'Daily OHLC')+' · shared with Overview';
+  }else{
+   const res=await historicalFor(sym,'1Y',false);if(res.status!=='ok'||res.points.length<20)throw Error(res.message||'At least 20 verified daily closes are required. Check Massive historical data in Settings.');
+   raw=res.points;sourceBit=(res.provider==='massive'?'Massive split-adjusted daily EOD':'Finnhub daily history')+(res.cached?' · cached':'');
+  }
+  indicatorRows=MD19Models.indicators(raw);indicatorSymbol=sym;indicatorSource=sourceBit;
+  $('ind-status').textContent=indicatorSymbol+' · '+indicatorRows.length+' recorded daily closing prices · '+indicatorSource+' · through '+v19NiceDate(indicatorRows.at(-1).t)+'. Indicators describe past prices. They do not predict the future.';
+  v19DrawIndicators();
  }catch(err){indicatorRows=[];$('ind-chart').replaceChildren();$('ind-stats').replaceChildren();$('ind-status').textContent='Chart indicators are unavailable: '+err.message}
  finally{indicatorBusy=false;$('ind-run').disabled=false}}
 function v19SvgLine(rows,key,x,y,colour,cls=''){let path='',open=false;
@@ -19,46 +28,67 @@ function v19SvgLine(rows,key,x,y,colour,cls=''){let path='',open=false;
  return '<path d="'+path+'" fill="none" stroke="'+colour+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="'+cls+'"/>'}
 function v19DrawIndicators(){const rows=indicatorRows,root=$('ind-chart'),st=$('ind-stats');if(!rows.length)return;
  const selected=[...document.querySelectorAll('[data-indicator]:checked')].map(x=>x.dataset.indicator),slice=rows.slice(-Math.min(260,rows.length));
- // Prefer displaced Ichimoku cloud (senkouA/B shifted +26) from TaOverlays — spanA/spanB on rows are pre-shift inputs only.
- let cloudByT=null;
+ // Prefer displaced Ichimoku cloud (senkouA/B shifted +26, incl. forward lead) from TaOverlays.
+ let cloudPts=[];
  if(selected.includes('ichimoku')&&typeof TaOverlays!=='undefined'&&typeof TaOverlays.compute==='function'){
   const pack=TaOverlays.compute(rows.map(r=>({t:r.t,c:r.close,o:r.o,h:r.h,l:r.l,v:r.v})));
-  const offset=Math.max(0,rows.length-slice.length);
-  cloudByT=new Map((pack.cloud||[]).slice(offset).map(c=>[c.t,c]));
-  slice.forEach(p=>{const c=cloudByT.get(p.t);p.senkouA=c&&Number.isFinite(c.senkouA)?c.senkouA:null;p.senkouB=c&&Number.isFinite(c.senkouB)?c.senkouB:null;});
+  const firstT=slice[0]?.t??0,lastT=slice.at(-1)?.t??0;
+  const lead=Math.min(Number(pack.meta?.forwardMs)||0,Math.max(3*86400000,(lastT-firstT)*0.18));
+  const cloudTo=lastT+lead;
+  cloudPts=(pack.cloud||[]).filter(c=>c.t>=firstT&&c.t<=cloudTo&&Number.isFinite(c.senkouA)&&Number.isFinite(c.senkouB));
+  const byT=new Map(cloudPts.map(c=>[c.t,c]));
+  slice.forEach(p=>{const c=byT.get(p.t);p.senkouA=c?c.senkouA:null;p.senkouB=c?c.senkouB:null;});
  }
- const keys=['close',...(selected.includes('sma20')?['sma20']:[]),...(selected.includes('sma50')?['sma50']:[]),...(selected.includes('ema12')?['ema12']:[]),...(selected.includes('ema26')?['ema26']:[]),...(selected.includes('bb')?['bbHigh','bbLow']:[]),...(selected.includes('ichimoku')?['tenkan','kijun','senkouA','senkouB']:[])];
- const values=slice.flatMap(p=>keys.map(k=>p[k]).filter(Number.isFinite)),low=Math.min(...values),high=Math.max(...values),pad=Math.max((high-low)*.12,.1),min=low-pad,max=high+pad;
- const W=930,H=340,l=74,r=17,t=20,b=46,x=i=>l+(W-l-r)*i/Math.max(1,slice.length-1),y=v=>t+(max-v)*(H-t-b)/(max-min);
+ const priceKeys=['close',...(selected.includes('sma20')?['sma20']:[]),...(selected.includes('sma50')?['sma50']:[]),...(selected.includes('ema12')?['ema12']:[]),...(selected.includes('ema26')?['ema26']:[]),...(selected.includes('bb')?['bbHigh','bbLow']:[]),...(selected.includes('ichimoku')?['tenkan','kijun']:[])];
+ const priceVals=slice.flatMap(p=>priceKeys.map(k=>p[k]).filter(Number.isFinite));
+ const cloudVals=cloudPts.flatMap(c=>[c.senkouA,c.senkouB]);
+ // Price-first scale: nearby cloud only, so distant spans do not squash closes.
+ const priceLow=Math.min(...priceVals),priceHigh=Math.max(...priceVals);
+ const priceSpan=Math.max(priceHigh-priceLow,0.05);
+ const reach=priceSpan*0.7;
+ const nearCloud=cloudVals.filter(v=>v>=priceLow-reach&&v<=priceHigh+reach);
+ const values=[...priceVals,...nearCloud];
+ const low=Math.min(...values),high=Math.max(...values),pad=Math.max((high-low)*.12,.1),min=low-pad,max=high+pad;
+ const W=930,H=340,l=74,r=22,t=22,b=46;
+ const lastPriceT=slice.at(-1).t;
+ const axisTo=cloudPts.length?Math.max(lastPriceT,...cloudPts.map(c=>c.t)):lastPriceT;
+ const axisFrom=slice[0].t;
+ const xAtT=tms=>l+(W-l-r)*Math.max(0,Math.min(1,(tms-axisFrom)/Math.max(1,axisTo-axisFrom)));
+ const x=i=>xAtT(slice[i].t);
+ const y=v=>t+(max-v)*(H-t-b)/(max-min);
  const grid=[0,.25,.5,.75,1].map(a=>{const val=min+a*(max-min),yy=y(val);return '<line x1="'+l+'" x2="'+(W-r)+'" y1="'+yy+'" y2="'+yy+'" stroke="#30434c" stroke-dasharray="3 5"/><text x="'+(l-8)+'" y="'+(yy+4)+'" text-anchor="end" fill="#92aab5" font-size="12">'+val.toFixed(2)+'</text>'}).join('');
- let bands='';if(selected.includes('bb')){let top=[],bottom=[];slice.forEach((p,i)=>{if(p.bbHigh!==null){top.push(x(i)+','+y(p.bbHigh));bottom.push(x(i)+','+y(p.bbLow))}});if(top.length)bands='<polygon points="'+top.concat(bottom.reverse()).join(' ')+'" fill="#9c8bd5" opacity=".11"/>'}
+ let bands='';if(selected.includes('bb')){let top=[],bottom=[];slice.forEach((p,i)=>{if(p.bbHigh!==null){top.push(x(i)+','+y(p.bbHigh));bottom.push(x(i)+','+y(p.bbLow))}});if(top.length)bands='<polygon points="'+top.concat(bottom.reverse()).join(' ')+'" fill="#8a9bb8" opacity=".10"/>'}
  let cloudPoly='';
- if(selected.includes('ichimoku')){
-  let top=[],bottom=[];
-  slice.forEach((p,i)=>{if(Number.isFinite(p.senkouA)&&Number.isFinite(p.senkouB)){top.push(x(i)+','+y(p.senkouA));bottom.push(x(i)+','+y(p.senkouB))}});
-  if(top.length)cloudPoly='<polygon points="'+top.concat(bottom.reverse()).join(' ')+'" fill="#3dd68c" opacity=".12"/>';
+ if(selected.includes('ichimoku')&&cloudPts.length>1){
+  const top=cloudPts.map(c=>xAtT(c.t)+','+y(c.senkouA));
+  const bottom=cloudPts.slice().reverse().map(c=>xAtT(c.t)+','+y(c.senkouB));
+  cloudPoly='<polygon points="'+top.concat(bottom).join(' ')+'" fill="#3dd68c" opacity=".14"/>';
  }
  const lines=v19SvgLine(slice,'close',x,y,'#8bd9d3')
   +(selected.includes('sma20')?v19SvgLine(slice,'sma20',x,y,'#eac18b'):'')
-  +(selected.includes('sma50')?v19SvgLine(slice,'sma50',x,y,'#b39af2'):'')
+  +(selected.includes('sma50')?v19SvgLine(slice,'sma50',x,y,'#5ec8b0'):'')
   +(selected.includes('ema12')?v19SvgLine(slice,'ema12',x,y,'#f0a06a'):'')
   +(selected.includes('ema26')?v19SvgLine(slice,'ema26',x,y,'#d4a5ff'):'')
   +(selected.includes('bb')?v19SvgLine(slice,'bbHigh',x,y,'#a7a6d9')+v19SvgLine(slice,'bbLow',x,y,'#a7a6d9'):'')
-  +(selected.includes('ichimoku')?v19SvgLine(slice,'tenkan',x,y,'#5ec8ff')+v19SvgLine(slice,'kijun',x,y,'#f0c14a')+v19SvgLine(slice,'senkouA',x,y,'#3dd68c88')+v19SvgLine(slice,'senkouB',x,y,'#ff5d7388'):'');
- const dates=[0,Math.floor((slice.length-1)/2),slice.length-1].map(i=>'<text x="'+x(i)+'" y="'+(H-16)+'" text-anchor="middle" fill="#9aadb9" font-size="12">'+v19NiceDate(slice[i].t)+'</text>').join('');
+  +(selected.includes('ichimoku')?v19SvgLine(slice,'tenkan',x,y,'#5ec8ff')+v19SvgLine(slice,'kijun',x,y,'#f0c14a'):'');
+ const dateIdx=[0,Math.floor((slice.length-1)/2),slice.length-1];
+ const dates=dateIdx.map((i,pos)=>{
+  const anchor=pos===0?'start':pos===2?'end':'middle';
+  return '<text x="'+x(i)+'" y="'+(H-14)+'" text-anchor="'+anchor+'" fill="#9aadb9" font-size="12">'+v19NiceDate(slice[i].t)+'</text>';
+ }).join('');
  root.innerHTML='<div class="v19-legend"><span><i class="c-teal"></i>Daily closes</span>'
   +(selected.includes('sma20')?'<span><i class="c-amber"></i>SMA 20</span>':'')
-  +(selected.includes('sma50')?'<span><i class="c-purple"></i>SMA 50</span>':'')
+  +(selected.includes('sma50')?'<span><i class="c-teal"></i>SMA 50</span>':'')
   +(selected.includes('ema12')?'<span><i class="c-amber"></i>EMA 12</span>':'')
   +(selected.includes('ema26')?'<span><i class="c-purple"></i>EMA 26</span>':'')
   +(selected.includes('bb')?'<span><i class="c-grey"></i>Bollinger ±2σ</span>':'')
-  +(selected.includes('ichimoku')?'<span><i class="c-grey"></i>Ichimoku cloud (+26 displace)</span>':'')
-  +'</div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Past daily closing prices and selected chart indicators" preserveAspectRatio="xMidYMid meet">'+grid+bands+cloudPoly+lines+dates+'</svg>';
+  +(selected.includes('ichimoku')?'<span><i class="c-grey"></i>Ichimoku · tenkan/kijun · cloud (+26)</span>':'')
+  +'</div><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="100%" role="img" aria-label="Past daily closing prices and selected chart indicators" preserveAspectRatio="xMidYMid meet">'+grid+bands+cloudPoly+lines+dates+'</svg>';
  const last=rows.at(-1),pct=(v)=>v==null?'Not enough daily prices':Number(v).toFixed(2);
  st.innerHTML='<div class="v19-metrics"><article><small>RECORDED CLOSING PRICE</small><strong>'+v19Money(last.close)+'</strong></article><article><small>20-DAY AVERAGE</small><strong>'+pct(last.sma20)+'</strong></article><article><small>50-DAY AVERAGE</small><strong>'+pct(last.sma50)+'</strong></article><article><small>14-DAY PRICE MOMENTUM (RSI)</small><strong>'+(last.rsi14==null?'Not enough daily prices':last.rsi14.toFixed(1)+'/100')+'</strong></article></div>'
   +(selected.includes('ema12')||selected.includes('ema26')||selected.includes('ichimoku')?'<div class="v19-metrics"><article><small>EMA 12</small><strong>'+pct(last.ema12)+'</strong></article><article><small>EMA 26</small><strong>'+pct(last.ema26)+'</strong></article><article><small>TENKAN / KIJUN</small><strong>'+pct(last.tenkan)+' / '+pct(last.kijun)+'</strong></article><article><small>HONESTY</small><strong>Daily educational · not Updata</strong></article></div>':'');
- if(selected.includes('rsi')){const n=last.rsi14;st.innerHTML+='<div class="v19-rsi"><span>14-day RSI — recent price momentum, not advice to buy or sell</span><progress class="v19-rsi-progress" max="100" value="'+(n==null?0:n)+'"></progress><small>0 to 100. Below 30 is often called “oversold”; above 70 “overbought”. Neither guarantees a price reversal.</small></div>'}
- if(selected.includes('ichimoku'))st.innerHTML+='<p class="v19-muted">Ichimoku tenkan/kijun use daily highs/lows when OHLC is available; the cloud is the standard +26-session displacement (same as Overview). Educational on free Massive EOD — not a multi-feed Updata Ichimoku desk.</p>';
+ if(selected.includes('rsi')){const n=last.rsi14;st.innerHTML+='<div class="v19-rsi"><span>14-day RSI — recent price momentum, not advice to buy or sell</span><progress class="v19-rsi-progress" max="100" value="'+(n==null?0:n)+'"></progress><small>0 to 100. Below 30 is often called “oversold”; above 70 “overbought”. Neither guarantees a price reversal. Shown as a meter (not a second price pane).</small></div>'}
+ if(selected.includes('ichimoku'))st.innerHTML+='<p class="v19-muted">Ichimoku tenkan/kijun use daily highs/lows when OHLC is available; the cloud uses the standard +26-session displacement with a forward lead when history allows (same math as Overview). Educational on free Massive EOD — not a multi-feed Updata Ichimoku desk.</p>';
 }
 function v19ValInputs(){const read=id=>{const value=$(id).value.trim();if(!value)throw Error('Fill in each required figure. Empty fields are not guessed.');return Number(value)};
  return {fcf:read('dcf-fcf'),growth:read('dcf-growth'),discount:read('dcf-discount'),terminal:read('dcf-terminal'),netDebt:read('dcf-netdebt'),shares:read('dcf-shares')};}

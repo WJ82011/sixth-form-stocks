@@ -152,7 +152,7 @@ body[data-edition="professional"] .tape-metric{
 .pd-table tr[aria-current="true"] td{background:#173049}
 .pd-table .sym{font-weight:700}
 
-#pd-chart-mount{min-height:248px}
+#pd-chart-mount{min-height:320px}
 #pd-chart-mount #main-chart-panel{background:transparent;border:0;box-shadow:none;padding:0}
 /* Keep TA overlay chrome visible in Professional (MLS-111). Hide other Standard clutter. */
 #pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar){display:none!important}
@@ -161,7 +161,7 @@ body[data-edition="professional"] .tape-metric{
 #pd-chart-mount #overview-chart-price{font:700 18px/1.1 var(--font,system-ui);margin:0 0 5px}
 #pd-chart-mount .range-switch{margin:0 0 5px;max-width:100%;gap:4px}
 #pd-chart-mount .range-switch button{padding:5px 8px;font-size:10px}
-#pd-chart-mount .chart-wrap{height:248px;min-height:248px;border-radius:14px!important;margin:0;border-color:#243a55!important;background:linear-gradient(180deg,#0d172455,#0a1220aa)!important}
+#pd-chart-mount .chart-wrap{height:320px;min-height:320px;border-radius:14px!important;margin:0;border-color:#243a55!important;background:linear-gradient(180deg,#0d172455,#0a1220aa)!important}
 #pd-chart-mount .chart-tooltip{border-radius:10px!important}
 #pd-chart-mount #ta-desk-bar{margin:6px 0 4px;padding:7px 8px;border-radius:10px}
 #pd-chart-mount #ta-desk-bar .ta-desk-toggle{padding:5px 7px!important;font-size:9px!important}

@@ -15,19 +15,20 @@
     volume: true,
   };
 
+  // SMA50 uses teal — keep purple free for the research-forecast path.
   const COLOURS = {
     sma20: '#eac18b',
-    sma50: '#b39af2',
+    sma50: '#5ec8b0',
     sma200: '#7ec8e3',
     ema12: '#f0a06a',
     ema26: '#d4a5ff',
     bb: '#8a9bb8',
-    ichimokuUp: 'rgba(61,214,140,.18)',
-    ichimokuDown: 'rgba(255,93,115,.16)',
+    ichimokuUp: 'rgba(61,214,140,.22)',
+    ichimokuDown: 'rgba(255,93,115,.18)',
     tenkan: '#5ec8ff',
     kijun: '#f0c14a',
-    volumeUp: 'rgba(61,214,140,.38)',
-    volumeDown: 'rgba(255,93,115,.34)',
+    volumeUp: 'rgba(61,214,140,.42)',
+    volumeDown: 'rgba(255,93,115,.38)',
   };
 
   let state = loadState();
@@ -68,6 +69,13 @@
 
   function wantsAny() {
     return activeKeys().length > 0;
+  }
+
+  function chromeVisible() {
+    const bar = document.getElementById('ta-desk-bar');
+    if (!bar || bar.hidden) return false;
+    // Home / other hosts may CSS-hide the bar; never paint unlabelled overlays.
+    return bar.getClientRects().length > 0;
   }
 
   function dailyOk() {
@@ -210,7 +218,7 @@
     if (state.ema26 && last.ema26 != null) bits.push('EMA26 ' + last.ema26.toFixed(2));
     if (state.bb && last.bbHigh != null) bits.push('BB ' + last.bbLow.toFixed(2) + '–' + last.bbHigh.toFixed(2));
     if (state.ichimoku) {
-      if (pack.meta.readyIchimoku) bits.push('Ichimoku cloud (daily)');
+      if (pack.meta.readyIchimoku) bits.push('Ichimoku cloud (+26 ahead)');
       else bits.push('Ichimoku needs ~78 daily bars');
     }
     if (state.volume) bits.push(pack.meta.hasVolume ? 'Volume bars' : 'Volume unavailable');
@@ -230,39 +238,67 @@
   }
 
   function volumePad() {
-    if (!(state.volume && dailyOk())) return 0;
+    if (!(state.volume && dailyOk() && chromeVisible())) return 0;
     if (!pack) refreshPack();
-    return pack?.meta?.hasVolume ? 46 : 0;
+    // Room for bars + label + gap under the price pane (avoids crushing price).
+    return pack?.meta?.hasVolume ? 62 : 0;
   }
 
+  function forwardMs() {
+    if (!(state.ichimoku && dailyOk() && chromeVisible())) return 0;
+    if (!pack) refreshPack();
+    if (!pack?.meta?.readyIchimoku) return 0;
+    return Number(pack.meta.forwardMs) || 0;
+  }
+
+  /**
+   * Price-first y-scale: include nearby overlays, but never let distant SMA200 /
+   * cloud spans squash the visible price into a thin ribbon.
+   */
   function expandScale(min, max, from, to) {
-    if (!pack || !dailyOk() || !wantsAny()) return { min, max };
+    if (!pack || !dailyOk() || !wantsAny() || !chromeVisible()) return { min, max };
+    const priceMin = min;
+    const priceMax = max;
+    const priceSpan = Math.max(priceMax - priceMin, Math.abs(priceMax) * 0.002, 0.05);
+    // Overlays may stretch the pane by at most ~70% of the price span each side
+    // so price still occupies the majority of the vertical field.
+    const reach = priceSpan * 0.7;
+    const floor = priceMin - reach;
+    const ceil = priceMax + reach;
+
     const { rows, cloud } = TaOverlays.sliceVisible(pack, from, to);
-    const vals = [min, max];
+    const vals = [];
+    const pushNear = (v) => {
+      if (!finite(v)) return;
+      if (v < floor || v > ceil) return;
+      vals.push(v);
+    };
     for (const row of rows) {
-      if (state.sma20 && finite(row.sma20)) vals.push(row.sma20);
-      if (state.sma50 && finite(row.sma50)) vals.push(row.sma50);
-      if (state.sma200 && finite(row.sma200)) vals.push(row.sma200);
-      if (state.ema12 && finite(row.ema12)) vals.push(row.ema12);
-      if (state.ema26 && finite(row.ema26)) vals.push(row.ema26);
+      if (state.sma20) pushNear(row.sma20);
+      if (state.sma50) pushNear(row.sma50);
+      if (state.sma200) pushNear(row.sma200);
+      if (state.ema12) pushNear(row.ema12);
+      if (state.ema26) pushNear(row.ema26);
       if (state.bb) {
-        if (finite(row.bbHigh)) vals.push(row.bbHigh);
-        if (finite(row.bbLow)) vals.push(row.bbLow);
+        pushNear(row.bbHigh);
+        pushNear(row.bbLow);
       }
       if (state.ichimoku) {
-        if (finite(row.tenkan)) vals.push(row.tenkan);
-        if (finite(row.kijun)) vals.push(row.kijun);
+        pushNear(row.tenkan);
+        pushNear(row.kijun);
       }
     }
     if (state.ichimoku) {
       for (const c of cloud) {
-        if (finite(c.senkouA)) vals.push(c.senkouA);
-        if (finite(c.senkouB)) vals.push(c.senkouB);
+        pushNear(c.senkouA);
+        pushNear(c.senkouB);
       }
     }
-    const clean = vals.filter(finite);
-    if (!clean.length) return { min, max };
-    return { min: Math.min(...clean), max: Math.max(...clean) };
+    if (!vals.length) return { min: priceMin, max: priceMax };
+    return {
+      min: Math.min(priceMin, ...vals),
+      max: Math.max(priceMax, ...vals),
+    };
   }
 
   function finite(n) {
@@ -280,7 +316,10 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.setLineDash([]);
-    if (typeof Chart43?.strokeSeries === 'function' && Chart43.strokeSeries(ctx, pts, X, Y)) ctx.stroke();
+    // Sparse windows: linear segments keep overlays honest (no soft overshoot mush).
+    // Denser windows: reuse monotone soft curves.
+    const soft = pts.length >= 40 && typeof Chart43?.strokeSeries === 'function';
+    if (soft && Chart43.strokeSeries(ctx, pts, X, Y)) ctx.stroke();
     else {
       ctx.beginPath();
       pts.forEach((p, i) => (i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))));
@@ -307,33 +346,46 @@
     }
   }
 
-  function paintVolume(ctx, rows, X, plotBottom, volH, histW) {
+  function paintVolume(ctx, rows, X, plotBottom, volH, histW, volGap) {
     const vols = rows.map((r) => r.v).filter((v) => finite(v) && v > 0);
-    if (!vols.length) return;
+    if (!vols.length || volH <= 0) return;
+    const gap = Math.max(0, volGap || 0);
+    const stripTop = plotBottom + gap;
+    const stripH = Math.max(8, volH - gap);
     const vmax = Math.max(...vols);
     const slot = histW / Math.max(rows.length, 1);
     const width = Math.max(1.5, Math.min(7, slot * 0.55));
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120,150,185,.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(X(rows[0].t) - 4, plotBottom + gap * 0.45);
+    ctx.lineTo(X(rows.at(-1).t) + 4, plotBottom + gap * 0.45);
+    ctx.stroke();
+
     for (const row of rows) {
       if (!finite(row.v) || row.v <= 0) continue;
-      const h = (row.v / vmax) * (volH - 4);
+      const h = (row.v / vmax) * (stripH - 14);
       const x = X(row.t);
       const up = row.c >= row.o;
       ctx.fillStyle = up ? COLOURS.volumeUp : COLOURS.volumeDown;
-      ctx.fillRect(x - width / 2, plotBottom + volH - h, width, h);
+      ctx.fillRect(x - width / 2, stripTop + stripH - h, width, h);
     }
-    ctx.fillStyle = 'rgba(158,182,214,.75)';
+    ctx.fillStyle = 'rgba(158,182,214,.85)';
     ctx.font = '9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Volume (daily)', X(rows[0].t), plotBottom + 10);
+    ctx.fillText('Volume (daily)', X(rows[0].t), stripTop + 10);
+    ctx.restore();
   }
 
   /**
    * Paint overlays onto the Overview canvas after the main price series.
    * @param {CanvasRenderingContext2D} ctx
-   * @param {{X,Y,from,to,pad,histW,plotBottom,ph}} geo
+   * @param {{X,Y,from,to,pad,histW,plotBottom,ph,volH,volGap}} geo
    */
   function paint(ctx, geo) {
-    if (!dailyOk() || !wantsAny()) {
+    if (!dailyOk() || !wantsAny() || !chromeVisible()) {
       renderLegend();
       return;
     }
@@ -343,27 +395,31 @@
       return;
     }
     const { rows, cloud } = TaOverlays.sliceVisible(pack, geo.from, geo.to);
-    if (!rows.length) {
+    if (!rows.length && !cloud.length) {
       renderLegend();
       return;
     }
-    if (state.ichimoku && pack.meta.readyIchimoku) {
+    if (state.ichimoku && pack.meta.readyIchimoku && cloud.length) {
       paintCloud(ctx, cloud, geo.X, geo.Y);
-      strokeKey(ctx, rows, 'tenkan', geo.X, geo.Y, COLOURS.tenkan, 1.15);
-      strokeKey(ctx, rows, 'kijun', geo.X, geo.Y, COLOURS.kijun, 1.15);
+      if (rows.length) {
+        strokeKey(ctx, rows, 'tenkan', geo.X, geo.Y, COLOURS.tenkan, 1.15);
+        strokeKey(ctx, rows, 'kijun', geo.X, geo.Y, COLOURS.kijun, 1.15);
+      }
     }
-    if (state.bb) {
+    if (state.bb && rows.length) {
       strokeKey(ctx, rows, 'bbHigh', geo.X, geo.Y, COLOURS.bb, 1);
       strokeKey(ctx, rows, 'bbLow', geo.X, geo.Y, COLOURS.bb, 1);
       strokeKey(ctx, rows, 'bbMid', geo.X, geo.Y, COLOURS.bb, 1);
     }
-    if (state.sma200) strokeKey(ctx, rows, 'sma200', geo.X, geo.Y, COLOURS.sma200, 1.4);
-    if (state.sma50) strokeKey(ctx, rows, 'sma50', geo.X, geo.Y, COLOURS.sma50, 1.45);
-    if (state.sma20) strokeKey(ctx, rows, 'sma20', geo.X, geo.Y, COLOURS.sma20, 1.45);
-    if (state.ema26) strokeKey(ctx, rows, 'ema26', geo.X, geo.Y, COLOURS.ema26, 1.25);
-    if (state.ema12) strokeKey(ctx, rows, 'ema12', geo.X, geo.Y, COLOURS.ema12, 1.25);
-    if (state.volume && pack.meta.hasVolume && geo.volH > 0) {
-      paintVolume(ctx, rows, geo.X, geo.plotBottom, geo.volH, geo.histW);
+    if (rows.length) {
+      if (state.sma200) strokeKey(ctx, rows, 'sma200', geo.X, geo.Y, COLOURS.sma200, 1.4);
+      if (state.sma50) strokeKey(ctx, rows, 'sma50', geo.X, geo.Y, COLOURS.sma50, 1.45);
+      if (state.sma20) strokeKey(ctx, rows, 'sma20', geo.X, geo.Y, COLOURS.sma20, 1.45);
+      if (state.ema26) strokeKey(ctx, rows, 'ema26', geo.X, geo.Y, COLOURS.ema26, 1.25);
+      if (state.ema12) strokeKey(ctx, rows, 'ema12', geo.X, geo.Y, COLOURS.ema12, 1.25);
+    }
+    if (state.volume && pack.meta.hasVolume && geo.volH > 0 && rows.length) {
+      paintVolume(ctx, rows, geo.X, geo.plotBottom, geo.volH, geo.histW, geo.volGap || 0);
     }
     renderLegend();
   }
@@ -397,6 +453,8 @@
     paint,
     expandScale,
     volumePad,
+    forwardMs,
+    chromeVisible,
     refreshPack,
     sessionRangeNote,
     get state() {
@@ -405,6 +463,7 @@
     get pack() {
       return pack;
     },
+    COLOURS,
   };
 
   root.TaDesk = API;
