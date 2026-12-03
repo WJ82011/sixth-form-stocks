@@ -1,77 +1,73 @@
-/* Live Tape redesign overhaul 4.0 · Market Desk desk composition (desk-4).
-   Kill mega quote-board chrome · Overview intro + instruments + dashboard grid.
+/* Live Tape page-match 5.0 · Shared Market Desk chrome (Overview / Charts peers).
+   Masthead · page-title · surface · panel-head · ghost/primary buttons · dashboard-grid.
    Honesty: LIVE·CACHED quote hero vs DEMO REPLAY trades · soft curves · green/red · Standard/Pro.
-   Local assets only — no external fonts. */
+   Kill private Demo Tape product energy · no Yahoo/paid feeds. */
 
 #view-tape{
-  --tape-radius:18px;
+  --tape-radius:var(--radius,22px);
   --tape-radius-sm:11px;
   --tape-badge:7px;
-  --tape-line:#2a405d;
+  --tape-line:var(--line,#26374c);
   --tape-line-soft:#243852;
-  --tape-surf:#101b2b;
-  --tape-surf2:#0c1624;
-  --tape-ink:#eef3fb;
-  --tape-muted:#9bb4d4;
-  --tape-green:#70e3b2;
-  --tape-red:#ff8794;
-  --tape-lime:#d8fc78;
-  --tape-amber:#e8d08a;
-  --tape-blue:#7eb0ef;
+  --tape-surf:var(--surf,#101925);
+  --tape-surf2:var(--surf2,#152030);
+  --tape-ink:var(--text,#eef3fb);
+  --tape-muted:var(--muted,#9bb4d4);
+  --tape-green:var(--green,#6cdeb2);
+  --tape-red:var(--red,#ff8b9d);
+  --tape-amber:var(--amber,#efc47e);
+  --tape-blue:var(--accent,#78aaff);
   max-width:1680px;
   margin:auto;
   font-variant-numeric:tabular-nums;
   display:flex;
   flex-direction:column;
-  gap:16px;
+  gap:18px;
 }
 
-/* ── Overview-matching masthead ── */
-#view-tape .tape-masthead{
-  display:flex;align-items:center;gap:16px;margin:0 0 2px;padding:0 2px 10px;
-  border-bottom:1px solid #26374f;color:#88979c;
-  font:650 9px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.65px
-}
-#view-tape .tape-mast-count{color:#d7b581;white-space:nowrap;font-size:11px;font-weight:700}
-#view-tape .tape-mast-count span{color:#536a71}
-#view-tape .tape-mast-line{height:1px;flex:1;background:linear-gradient(90deg,#ba955c,#38454a 55%,transparent);min-width:24px}
-#view-tape .tape-mast-caption{white-space:nowrap;color:#98a7aa;overflow:hidden;text-overflow:ellipsis}
-#view-tape .tape-mast-edition{
-  white-space:nowrap;color:#e9c48a;border:1px solid #6d5b46;padding:4px 8px;border-radius:var(--tape-badge)
-}
+/* ── Masthead kept in DOM for DEMO JS (#tape-mast-*) but hidden — peers Markets/Alerts page-title ── */
+#view-tape .overview-masthead.tape-masthead,
+#view-tape .tape-masthead{display:none!important}
 
-/* ── Desk intro (Overview desk-intro / page-title shape — chrome title scale, not product hero) ── */
+/* ── Shared page-title peer scale (not Overview poetry, not utility 18px) ── */
+#view-tape .page-title.tape-intro,
 #view-tape .tape-intro{
-  display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
-  margin:0;padding:2px 2px 4px
+  display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  margin:0 0 4px;padding:2px 2px 4px
 }
 #view-tape .tape-intro-copy{min-width:0;flex:1 1 auto;max-width:720px}
+#view-tape .eyebrow.tape-eyebrow,
 #view-tape .tape-eyebrow{
   margin:0 0 8px;color:#98b9e9;font:700 9px/1.5 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif);
   letter-spacing:.95px
 }
+#view-tape .page-title h1,
 #view-tape .tape-intro h1,
 #view-tape #tape-board-title,
-body[data-edition="professional"] #view-tape .tape-intro h1,
-body[data-edition="signal"] #view-tape .tape-intro h1{
-  font:720 18px/1.2 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)!important;
-  letter-spacing:-.35px!important;color:var(--tape-ink)!important;margin:0!important;
+body[data-edition="professional"] #view-tape .page-title h1,
+body[data-edition="signal"] #view-tape .page-title h1,
+body[data-edition="professional"] #view-tape #tape-board-title,
+body[data-edition="signal"] #view-tape #tape-board-title{
+  font:720 24px/1.18 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)!important;
+  letter-spacing:-.55px!important;color:var(--tape-ink)!important;margin:0!important;
   display:block
 }
-#view-tape .tape-intro-lead{
-  margin:8px 0 0;max-width:58ch;color:#9bb4d4;font:450 12px/1.65 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)
+#view-tape .page-title h1 .accent,
+#view-tape #tape-board-title .accent{color:var(--accent,#78aaff)!important;font-style:normal}
+#view-tape .tape-intro-lead,
+#view-tape .page-title p.tape-intro-lead{
+  margin:10px 0 0;max-width:58ch;color:#9bb4d4;font:450 12px/1.65 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif)
 }
+#view-tape .page-actions.tape-intro-actions,
 #view-tape .tape-intro-actions{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto
 }
-#view-tape .tape-feed-pill,
-#view-tape .tape-btn{
-  border-radius:var(--tape-radius-sm)!important;
-  font:720 10px/1.2 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif);
-  padding:9px 12px;min-height:36px;white-space:nowrap;transition:background .16s,border-color .16s,color .16s,box-shadow .16s
-}
 #view-tape .tape-feed-pill{
-  font-size:9px;letter-spacing:.6px;font-weight:800;border:1px solid #49607a;background:#182636;color:#d7c48a
+  border-radius:var(--tape-radius-sm)!important;
+  font:800 9px/1.2 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif);
+  letter-spacing:.6px;padding:9px 12px;min-height:36px;white-space:nowrap;
+  border:1px solid #49607a;background:#182636;color:#d7c48a;
+  transition:background .16s,border-color .16s,color .16s,box-shadow .16s
 }
 #view-tape .tape-pill-live{color:#8af0b5;border-color:#38714e;background:#153026}
 #view-tape .tape-pill-demo{color:#e8d08a;border-color:#6a5a2e;background:#2a2618}
@@ -81,21 +77,16 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-pill-pulse-soft{box-shadow:0 0 0 0 #e5c77b33;animation:tapePillPulseSoft 2.4s ease-out infinite}
 @keyframes tapePillPulse{0%{box-shadow:0 0 0 0 #70ecae55}70%{box-shadow:0 0 0 8px #70ecae00}100%{box-shadow:0 0 0 0 #70ecae00}}
 @keyframes tapePillPulseSoft{0%{box-shadow:0 0 0 0 #e5c77b33}70%{box-shadow:0 0 0 7px #e5c77b00}100%{box-shadow:0 0 0 0 #e5c77b00}}
-#view-tape .tape-btn{
-  background:#142338;color:#c5d8f0;border:1px solid #35557a
-}
-#view-tape .tape-btn:hover{background:#1c3150;border-color:#5c86be;color:#f1f6ff}
-#view-tape .tape-btn:active{transform:translateY(1px)}
-#view-tape .tape-btn-accent{color:#0e191c;background:var(--tape-lime);border-color:var(--tape-lime)}
-#view-tape .tape-btn-accent:hover{background:#e6ff9e;color:#0b1910}
+/* Buttons ride shared .ghost-btn / .primary-btn — keep .tape-btn as thin layout hook */
 #view-tape .tape-btn[aria-pressed="true"]{background:#233e35;color:#a8f5c6;border-color:#53886d}
 
-/* ── Instruments strip (no mega board chrome) ── */
+/* ── Instruments strip on shared .surface (calm desk, not trading product) ── */
+#view-tape .tape-instruments.surface,
 #view-tape .tape-instruments{
-  margin:0;padding:0;min-width:0;overflow:visible;
-  border:1px solid var(--tape-line);border-radius:18px;
-  background:linear-gradient(180deg,#121f33cc 0%,#0e1a2b99 100%);
-  box-shadow:inset 0 1px 0 #ffffff08
+  margin:0;padding:0!important;min-width:0;overflow:visible;
+  border:1px solid var(--tape-line)!important;border-radius:var(--tape-radius)!important;
+  background:var(--tape-surf)!important;
+  box-shadow:0 9px 35px #00000012!important
 }
 #view-tape .tape-instruments-bar{
   display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;
@@ -116,7 +107,6 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 }
 
 /* ── Instrument chips inside the instruments strip ── */
-#view-tape .tape-label{color:#9eb6d4;font-size:9px;font-weight:800;letter-spacing:1.2px;line-height:1.3}
 #view-tape .tape-skip{
   height:40px;min-width:38px;border-radius:var(--tape-radius-sm)!important;
   border:1px solid #35557a;background:#142338;color:#d5e6fb;font-size:24px;line-height:1;
@@ -152,7 +142,7 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-chip:hover{background:#14263a;border-color:#4a6f99}
 #view-tape .tape-chip.selected{
   background:linear-gradient(150deg,#1a3348,#122334);border-color:#6a96c8;
-  box-shadow:inset 3px 0 0 var(--tape-lime)
+  box-shadow:inset 3px 0 0 var(--accent,var(--tape-blue))
 }
 #view-tape .tape-chip:has(em.positive){background:linear-gradient(180deg,#12302833,#0c1624 62%)}
 #view-tape .tape-chip:has(em.negative){background:linear-gradient(180deg,#30182033,#0c1624 62%)}
@@ -209,7 +199,7 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 }
 #view-tape .tape-search-result:hover,#view-tape .tape-search-result.selected,
 #view-tape .tape-autocomplete-result:hover,#view-tape .tape-autocomplete-result.is-active{
-  background:linear-gradient(90deg,#1c3150,#15263c);box-shadow:inset 3px 0 var(--tape-lime)
+  background:linear-gradient(90deg,#1c3150,#15263c);box-shadow:inset 3px 0 var(--accent,var(--tape-blue))
 }
 #view-tape .tape-suggestions-caption{
   display:flex;align-items:center;justify-content:space-between;padding:11px 13px 8px;
@@ -221,7 +211,7 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-autocomplete-name small{font-size:10px;color:#9bb3af;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #view-tape .tape-autocomplete-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #view-tape .tape-autocomplete-watch{color:#9cc6b3;font-size:9px;font-weight:800}
-#view-tape .tape-autocomplete-add{color:#d8f69a;font-size:9px;font-weight:800}
+#view-tape .tape-autocomplete-add{color:var(--accent,#78aaff);font-size:9px;font-weight:800}
 #view-tape .tape-suggestion-message,#view-tape .tape-suggestion-credit{
   padding:11px 14px;color:#a5bab5;font-size:10px;line-height:1.6;background:#13262a
 }
@@ -236,10 +226,11 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-search-none button{display:block;border:0;padding:5px 0;background:transparent;color:#b2e1c6;text-decoration:underline}
 
 /* ── Quote stage inside quote panel surface: hero first, Pro strip, stream ── */
+#view-tape .tape-quote-panel.surface,
 #view-tape .tape-quote-panel{
   padding:0!important;overflow:hidden;
-  background:linear-gradient(168deg,#121f33 0%,#0e1a2b 42%,#0f1c2e 100%)!important;
-  box-shadow:inset 0 1px 0 #ffffff0a
+  background:var(--tape-surf)!important;
+  box-shadow:0 9px 35px #00000012!important
 }
 #view-tape .tape-stage{
   display:flex;flex-direction:column;gap:0;margin:0;
@@ -338,8 +329,8 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-stage .tape-marquee-shell:after{
   content:"";position:absolute;z-index:2;top:0;bottom:0;width:56px;pointer-events:none
 }
-#view-tape .tape-stage .tape-marquee-shell:before{left:0;background:linear-gradient(90deg,#121f33,transparent)}
-#view-tape .tape-stage .tape-marquee-shell:after{right:0;background:linear-gradient(270deg,#0f1c2e,transparent)}
+#view-tape .tape-stage .tape-marquee-shell:before{left:0;background:linear-gradient(90deg,var(--tape-surf,#101925),transparent)}
+#view-tape .tape-stage .tape-marquee-shell:after{right:0;background:linear-gradient(270deg,var(--tape-surf,#101925),transparent)}
 #view-tape .tape-marquee-track{
   display:flex;align-items:stretch;width:max-content;min-width:100%;height:100%;
   will-change:transform;animation:tapeMarquee 42s linear infinite;backface-visibility:hidden;transform:translateZ(0)
@@ -394,27 +385,38 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-cadence-chip.is-snap{border-color:#4a5560;color:#b8c4cc}
 #view-tape .tape-cadence-note{color:#7f95ae;font-size:9px}
 
-/* ── Workspace: chart + trades | rail ── */
+/* ── Workspace: shared dashboard-grid + .surface panels ── */
+#view-tape .dashboard-grid.tape-grid,
 #view-tape .tape-grid.tape-workspace,
 #view-tape .tape-grid{
-  display:grid;grid-template-columns:minmax(0,1.75fr) minmax(268px,.72fr);gap:14px;align-items:start
+  display:grid;grid-template-columns:minmax(0,1.75fr) minmax(268px,.72fr);gap:18px;align-items:start;margin-bottom:0
 }
-#view-tape .tape-primary,#view-tape .tape-secondary{display:flex;flex-direction:column;gap:12px;min-width:0}
+#view-tape .tape-primary,#view-tape .tape-secondary{display:flex;flex-direction:column;gap:14px;min-width:0}
+#view-tape .surface.tape-panel,
 #view-tape .tape-panel{
   background:var(--tape-surf)!important;border:1px solid var(--tape-line)!important;
-  border-radius:var(--tape-radius)!important;padding:18px;min-width:0
+  border-radius:var(--tape-radius)!important;padding:22px;min-width:0;
+  box-shadow:0 9px 35px #00000018!important
 }
+#view-tape .tape-chart-panel.surface,
 #view-tape .tape-chart-panel{
-  border-color:#35557a!important;
-  background:radial-gradient(ellipse at 50% 0%,#1a3a5522,transparent 55%),linear-gradient(170deg,#121f33,#0c1624 88%)!important
+  border-color:var(--tape-line)!important;
+  background:var(--tape-surf)!important
 }
+#view-tape .panel-head.tape-chart-heading,
+#view-tape .panel-head.tape-section-head,
 #view-tape .tape-chart-heading,#view-tape .tape-section-head{
-  display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0
+  display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;margin-bottom:12px
 }
+#view-tape .panel-head h3,
 #view-tape .tape-section-head h3{color:#eef3fb;font-size:16px;letter-spacing:-.3px;font-weight:650;margin:6px 0 0}
+#view-tape .panel-head h3 span,
 #view-tape .tape-section-head h3 span{
   font-size:11px;color:#98be95;border:1px solid #3b5845;padding:2px 7px;border-radius:var(--tape-badge);margin-left:6px
 }
+#view-tape .section-tag.tape-label,
+#view-tape .tape-label{color:#98b9e9;font-size:9px;font-weight:800;letter-spacing:.95px;line-height:1.3}
+#view-tape .source-tag.tape-source{white-space:nowrap}
 #view-tape .tape-symbol-name{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
 #view-tape .tape-symbol-name>strong{font-size:22px;color:#f0f5ff;letter-spacing:-.5px;line-height:1.1}
 #view-tape .tape-symbol-name>span:not(.tape-source):not(.tape-session-badge){font-size:11px;color:#8399aa}
@@ -431,9 +433,10 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
   border-bottom:1px solid #2a3741;margin:12px 0 10px;padding-bottom:10px
 }
 #view-tape .tape-chart-controls{justify-content:space-between;margin-bottom:12px}
+#view-tape .range-switch.tape-range,
 #view-tape .tape-range{
   display:flex;gap:4px;align-items:center;padding:4px;border:1px solid #304967;
-  border-radius:12px;background:#0b1524
+  border-radius:12px;background:#0b1524;max-width:100%
 }
 #view-tape .tape-range button{
   border:0;color:#9bb4d4;background:none;padding:7px 11px;border-radius:8px;font-size:10px;font-weight:720;min-width:42px
@@ -549,7 +552,7 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
   color:#cedadf;border-radius:12px;text-align:left
 }
 #view-tape .tape-symbol-row:hover{background:#1d302e;border-color:#3b5b46}
-#view-tape .tape-symbol-row.selected{background:#15263c;border-color:#4d739d;box-shadow:inset 3px 0 0 var(--tape-lime)}
+#view-tape .tape-symbol-row.selected{background:#15263c;border-color:#4d739d;box-shadow:inset 3px 0 0 var(--accent,var(--tape-blue))}
 #view-tape .tape-symbol-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
 #view-tape .tape-symbol-identity strong{display:block;color:#f0f5f4;font-size:12px;letter-spacing:.5px}
 #view-tape .tape-symbol-identity small{display:block;color:#8295a3;font-size:10px;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -580,13 +583,14 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-feed-status{
   margin-top:14px;padding-top:14px;border-top:1px solid var(--tape-line-soft)
 }
-#view-tape .tape-feed-status .tape-section-head{margin-bottom:0}
+#view-tape .tape-feed-status .panel-head,#view-tape .tape-feed-status .tape-section-head{margin-bottom:0}
 #view-tape .tape-feed-status h3{font-size:14px}
 #view-tape .tape-health-panel{display:none!important}
 
 /* Guide as footer details — not a competing sidebar card */
+#view-tape .tape-guide-panel.surface,
 #view-tape .tape-guide-panel{
-  margin:0;padding:14px 18px;background:linear-gradient(160deg,#121f33,#0e1a2b)!important
+  margin:0;padding:18px 22px;background:var(--tape-surf)!important
 }
 #view-tape .tape-guide-panel>summary{
   list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;flex-wrap:wrap
@@ -612,7 +616,7 @@ body.tape-expanded-body{overflow:hidden}
 body[data-edition="signal"] #view-tape{gap:18px}
 body[data-edition="signal"] #view-tape .tape-instruments{border-radius:20px}
 body[data-edition="signal"] #view-tape .tape-intro{padding-bottom:6px}
-body[data-edition="signal"] #view-tape #tape-board-title{font-size:18px!important}
+body[data-edition="signal"] #view-tape #tape-board-title{font-size:24px!important}
 body[data-edition="signal"] #view-tape .tape-stage .tape-quote-hero{padding:22px 24px}
 body[data-edition="signal"] #view-tape .tape-quote-hero-main b{font-size:40px}
 body[data-edition="signal"] #view-tape .tape-chip{min-height:66px}
@@ -622,9 +626,9 @@ body[data-edition="signal"] #view-tape .tape-cadence-note{opacity:.9}
 
 /* ── Professional: denser · Pro strip replaces Standard metrics (no duplicate) ── */
 body[data-edition="professional"] #view-tape{max-width:1850px;gap:10px}
-body[data-edition="professional"] #view-tape .tape-masthead{padding-bottom:6px;gap:12px}
-body[data-edition="professional"] #view-tape .tape-intro{gap:12px;padding-bottom:0}
-body[data-edition="professional"] #view-tape #tape-board-title{font-size:15px!important}
+body[data-edition="professional"] #view-tape .overview-masthead.tape-masthead,body[data-edition="professional"] #view-tape .tape-masthead{padding-bottom:6px;gap:12px}
+body[data-edition="professional"] #view-tape .page-title.tape-intro,body[data-edition="professional"] #view-tape .tape-intro{gap:12px;padding-bottom:0;margin-bottom:0}
+body[data-edition="professional"] #view-tape #tape-board-title{font-size:17px!important}
 body[data-edition="professional"] #view-tape .tape-intro-lead{font-size:11px;margin-top:6px}
 body[data-edition="professional"] #view-tape .tape-instruments{border-radius:14px}
 body[data-edition="professional"] #view-tape .tape-instruments-bar{padding:8px 10px 4px}
@@ -642,12 +646,12 @@ body[data-edition="professional"] #view-tape .tape-quote-hero-main b{font-size:2
 body[data-edition="professional"] #view-tape .tape-stage .tape-marquee-shell{height:42px}
 body[data-edition="professional"] #view-tape .tape-stage .tape-cadence{padding:5px 10px}
 body[data-edition="professional"] #view-tape .tape-cadence-chip{font-size:8px;padding:3px 6px}
-body[data-edition="professional"] #view-tape .tape-panel{padding:14px 15px;border-radius:16px!important}
+body[data-edition="professional"] #view-tape .surface.tape-panel,body[data-edition="professional"] #view-tape .tape-panel{padding:14px 15px;border-radius:16px!important}
 body[data-edition="professional"] #view-tape .tape-quote-panel{padding:0!important}
 body[data-edition="professional"] #view-tape .tape-canvas-wrap{height:310px}
 body[data-edition="professional"] #view-tape .tape-trades-table th{padding:7px 6px;font-size:8px}
 body[data-edition="professional"] #view-tape .tape-trades-table td{padding:6px 6px}
-body[data-edition="professional"] #view-tape .tape-grid{gap:10px}
+body[data-edition="professional"] #view-tape .dashboard-grid.tape-grid,body[data-edition="professional"] #view-tape .tape-grid{gap:10px}
 body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;padding-top:10px}
 
 /* Responsive */
@@ -664,8 +668,9 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
 @media(max-width:900px){
   #view-tape{gap:12px}
   #view-tape .tape-mast-caption{display:none}
+  #view-tape .page-title.tape-intro,
   #view-tape .tape-intro{
-    align-items:flex-start;flex-direction:column;gap:10px;padding:0
+    align-items:flex-start;flex-direction:column;gap:10px;padding:0;margin-bottom:8px
   }
   #view-tape .tape-intro-copy{flex:0 1 auto;max-width:none;width:100%}
   #view-tape .tape-intro-lead{margin-top:6px;max-width:none}
@@ -675,6 +680,7 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-session-line{gap:8px;padding:7px 12px}
   /* Single-column desk stack: quote → watchlist → chart → trades (no side-by-side crush).
      display:contents reparents panels — lock min-width so the marquee max-content track cannot blow the page out. */
+  #view-tape .dashboard-grid.tape-grid,
   #view-tape .tape-grid,
   #view-tape .tape-grid.tape-workspace{
     display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;max-width:100%;overflow-x:clip
@@ -711,18 +717,18 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
 }
 @media(max-width:730px){
   /* Match Overview: drop masthead on small screens to keep the desk intro first */
-  #view-tape .tape-masthead{display:none}
+  #view-tape .overview-masthead.tape-masthead,#view-tape .tape-masthead{display:none}
   #view-tape{gap:10px;padding-bottom:88px}
-  #view-tape .tape-intro{gap:8px}
-  #view-tape .tape-eyebrow{margin-bottom:6px}
+  #view-tape .page-title.tape-intro,#view-tape .tape-intro{gap:8px}
+  #view-tape .eyebrow.tape-eyebrow,#view-tape .tape-eyebrow{margin-bottom:6px}
   #view-tape .tape-intro-lead{font-size:11px;line-height:1.55}
-  #view-tape .tape-feed-pill,#view-tape .tape-btn{min-height:34px;padding:8px 10px}
+  #view-tape .tape-feed-pill,#view-tape .ghost-btn.tape-btn,#view-tape .primary-btn.tape-btn,#view-tape .tape-btn{min-height:34px;padding:8px 10px}
   #view-tape .tape-instruments{border-radius:14px}
   #view-tape .tape-shortcuts{padding:6px 10px 4px}
   #view-tape .tape-session-line>span:last-child{display:none}
 }
 @media(max-width:580px){
-  #view-tape #tape-board-title{font-size:16px!important}
+  #view-tape #tape-board-title{font-size:22px!important}
   #view-tape .tape-intro-lead{font-size:11px}
   #view-tape .tape-stage .tape-marquee-shell{height:46px}
   #view-tape .tape-stage .tape-cadence{padding:7px 10px;font-size:8px}
@@ -733,7 +739,7 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-stage .tape-metric{padding:12px}
   #view-tape .tape-metric-value{font-size:18px}
   #view-tape .tape-metric>span{font-size:7.5px}
-  #view-tape .tape-panel{padding:14px 12px;border-radius:16px!important}
+  #view-tape .surface.tape-panel,#view-tape .tape-panel{padding:14px 12px;border-radius:16px!important}
   #view-tape .tape-quote-panel{padding:0!important}
   #view-tape .tape-canvas-wrap{height:260px}
   #view-tape .tape-chip{min-width:118px}
@@ -750,6 +756,6 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-symbol-row.mq-flash-up,#view-tape .tape-symbol-row.mq-flash-down,
   #view-tape .tape-quote-hero.mq-flash-up,#view-tape .tape-quote-hero.mq-flash-down,
   #view-tape .tape-search-spinner{animation:none;transform:none}
-  #view-tape .tape-btn,#view-tape .tape-feed-pill,#view-tape .tape-chip,
+  #view-tape .ghost-btn,#view-tape .primary-btn,#view-tape .tape-btn,#view-tape .tape-feed-pill,#view-tape .tape-chip,
   #view-tape .tape-mq-item .mq-price,#view-tape .tape-mq-item .mq-pct{transition:none}
 }

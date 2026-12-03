@@ -113,14 +113,14 @@ body .nav-btn.active,body[data-edition="professional"] .nav-btn.active{
 .page-title h1,body[data-edition="professional"] .page-title h1{
  font:720 clamp(28px,3vw,43px)/1.13 var(--font)!important;letter-spacing:-1.5px;color:#edf4ff;
 }
-/* Live Tape 4.0 desk intro title — never Overview-scale / Demo Tape product-hero */
-#view-tape .tape-intro h1,#view-tape #tape-board-title,
-body[data-edition="professional"] #view-tape .tape-intro h1,body[data-edition="professional"] #view-tape #tape-board-title{
- font:720 18px/1.2 var(--font)!important;letter-spacing:-.35px;color:#edf4ff;
+/* Live Tape page-match · peer page-title scale (not Overview poetry, not Demo Tape product-hero) */
+#view-tape .page-title h1,#view-tape #tape-board-title,
+body[data-edition="professional"] #view-tape .page-title h1,body[data-edition="professional"] #view-tape #tape-board-title{
+ font:720 24px/1.18 var(--font)!important;letter-spacing:-.55px;color:#edf4ff;
 }
-body[data-edition="professional"] #view-tape .tape-intro h1,
-body[data-edition="professional"] #view-tape #tape-board-title{font-size:15px!important}
-#view-tape .tape-masthead{border-color:#26374f}
+body[data-edition="professional"] #view-tape .page-title h1,
+body[data-edition="professional"] #view-tape #tape-board-title{font-size:17px!important}
+#view-tape .overview-masthead.tape-masthead,#view-tape .tape-masthead{border-color:#26374f}
 #view-tape .tape-instruments{border-color:#2a405d}
 .page-title h1 em,.page-title h1 .accent{color:var(--accent)!important;font-style:normal}
 .h1-secondary{color:#8fa9cf!important;font-weight:500}
@@ -136,10 +136,10 @@ body[data-edition="professional"] #view-tape #tape-board-title{font-size:15px!im
  padding:11px 16px;font:700 11px var(--font);box-shadow:0 6px 20px #1260c51b;
 }
 .primary-btn:hover{filter:brightness(1.08);box-shadow:0 6px 26px #1260c530}
-.ghost-btn,.chart-expand-btn,.tape-btn,.link-btn,.pro-ops-actions button,.pro-ops-panel-head button{
+.ghost-btn,.chart-expand-btn,.link-btn,.pro-ops-actions button,.pro-ops-panel-head button{
  border-radius:11px!important;background:#152338;border:1px solid #324b6c;color:#c9dbf5;font:600 11px var(--font);padding:10px 13px;
 }
-.ghost-btn:hover,.chart-expand-btn:hover,.tape-btn:hover{background:#1c3150;border-color:#5c86be;color:#f1f6ff}
+.ghost-btn:hover,.chart-expand-btn:hover{background:#1c3150;border-color:#5c86be;color:#f1f6ff}
 .link-btn{background:transparent;border-color:transparent;color:var(--accent);padding:5px 8px}
 .surface,.settings-card,.hero-card,.company-about,.company-metric,.forecast-card,.forecast-validation-card,
 body[data-edition="professional"] .surface,body[data-edition="professional"] .settings-card{
@@ -276,31 +276,30 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 .pro-wire-item small{font:500 9px var(--font);color:#9bb4d7}
 .pro-disclosure{font:600 8px/1.7 var(--font);color:#95accb;letter-spacing:.4px;padding:17px 2px}
 .pro-empty{font:500 11px/1.75 var(--font);color:#95accb}
-/* Live Tape 4.0: desk surfaces — quote stage nests inside quote panel (no double card) */
-#view-tape .tape-surface,#view-tape .tape-panel,#view-tape .tape-chart-panel,#view-tape .tape-column,#view-tape .tape-watchlist,#view-tape .tape-chart-shell{
- border-radius:20px!important;background:#101b2b!important;border-color:#2d4565!important;overflow:hidden;
+/* Live Tape page-match: shared .surface panels — quote stage nests inside quote panel */
+#view-tape .surface.tape-panel,#view-tape .tape-panel,#view-tape .tape-chart-panel,#view-tape .tape-column,#view-tape .tape-watchlist,#view-tape .tape-chart-shell{
+ border-radius:22px!important;background:var(--surf)!important;border-color:#293b53!important;overflow:hidden;
 }
 #view-tape .tape-quote-panel{
- border-radius:20px!important;overflow:hidden;padding:0!important;
- background:linear-gradient(168deg,#121f33 0%,#0e1a2b 42%,#0f1c2e 100%)!important;border-color:#2d4565!important;
+ border-radius:22px!important;overflow:hidden;padding:0!important;
+ background:var(--surf)!important;border-color:#293b53!important;
 }
 #view-tape .tape-stage{
  border-radius:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden;
 }
-#view-tape .tape-switcher{border-radius:20px!important;background:#101b2b!important;border-color:#2d4565!important;overflow:visible}
+#view-tape .tape-switcher{border-radius:22px!important;background:var(--surf)!important;border-color:#293b53!important;overflow:visible}
 #view-tape .tape-stage .tape-marquee-shell,#view-tape .tape-stage .tape-metric,#view-tape .tape-stage .tape-metrics,#view-tape .tape-stage .tape-quote-hero,#view-tape .tape-stage .tape-cadence{
  border-radius:0!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;
 }
 /* Soft desk badges (not full pills) — honesty stays readable without capsule clutter */
 #view-tape .tape-cadence-chip,#view-tape .tape-quote-hero-badge,#view-tape .tape-trades-mode-badge,#view-tape .tape-chip-mode{border-radius:7px!important}
-#view-tape .tape-chip{border-radius:14px!important;background:#0c1624!important;border-color:#2d4565!important}
-#view-tape .tape-instruments{border-color:#2a405d}
+#view-tape .tape-chip{border-radius:14px!important;background:var(--surf2)!important;border-color:#2d4565!important}
+#view-tape .tape-instruments{border-color:#2a405d;background:var(--surf)!important}
 #view-tape .tape-quote-panel{border-color:#2a405d}
-#view-tape .tape-mast-caption{font-family:var(--font)}
-#view-tape .tape-btn{border-radius:11px!important}
-#view-tape .tape-timeframes,#view-tape .tape-ranges{border-radius:12px;background:#0b1728;padding:4px;gap:3px}
-#view-tape .tape-timeframes button,#view-tape .tape-ranges button{border-radius:8px!important;font-family:var(--font)}
-#view-tape .tape-chart-wrap{min-height:410px;background:#0c1624!important;border-radius:15px!important}
+#view-tape .masthead-caption.tape-mast-caption,#view-tape .tape-mast-caption{font-family:var(--font)}
+#view-tape .range-switch.tape-range,#view-tape .tape-timeframes,#view-tape .tape-ranges{border-radius:12px;background:#0b1728;padding:4px;gap:3px}
+#view-tape .range-switch.tape-range button,#view-tape .tape-timeframes button,#view-tape .tape-ranges button{border-radius:8px!important;font-family:var(--font)}
+#view-tape .tape-chart-wrap,#view-tape .tape-canvas-wrap.chart-wrap{min-height:410px;background:var(--surf2)!important;border-radius:15px!important}
 #view-tape canvas{cursor:crosshair;border-radius:14px}
 #view-tape .tape-empty{border-radius:14px;color:#a4bad8}
 body[data-chart-height="large"] .chart-wrap,body[data-chart-height="large"] #pro-chart-mount .main-chart-panel .chart-wrap{height:490px}
@@ -344,10 +343,10 @@ button{border-radius:10px!important}
 .ai-source-head{background:transparent!important}
 .alerts-summary article,.alerts-list-panel,.alerts-history-panel{border-radius:17px!important;background:#111f32!important;border-color:#304b6c!important}
 body .side-system,body[data-edition="professional"] .side-system{border-radius:14px!important;background:#111f32!important;border-color:#2d4564!important}
-#view-tape .tape-canvas-wrap{border-radius:16px!important;background:#0c1624!important;border-color:#2c4464!important}
+#view-tape .tape-canvas-wrap{border-radius:16px!important;background:var(--surf2)!important;border-color:#2c4464!important}
 #view-tape .tape-metric,#view-tape .tape-marquee-shell,#view-tape .tape-integrity>span{border-radius:12px!important;background:#111f32!important;border-color:#2d4565!important}
-#view-tape .tape-range{border-radius:12px!important;background:#0c1829!important;border-color:#304967!important;padding:4px}
-#view-tape .tape-range button.active{background:#2b507d!important;color:#e0edff!important}
+#view-tape .range-switch.tape-range,#view-tape .tape-range{border-radius:12px!important;background:#0c1829!important;border-color:#304967!important;padding:4px}
+#view-tape .range-switch.tape-range button.active,#view-tape .tape-range button.active{background:#2b507d!important;color:#e0edff!important}
 #view-tape .tape-symbol-row{border-radius:10px!important}
 #view-tape .tape-canvas-tooltip{border-radius:11px!important;background:#172c48!important;border-color:#507aab!important;color:#e0edff}
 @media(max-width:730px){.ai-engine{flex-direction:column;align-items:flex-start;gap:13px}}

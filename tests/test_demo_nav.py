@@ -129,8 +129,8 @@ def main():
             assert 'overview' in tool_views and 'heatmap' in tool_views and 'forecast' in tool_views, (
                 f'All tools missing admissions path ({tool_views})'
             )
-            assert 'Live Tape' not in tool_text, f'All tools still says Live Tape ({tool_text!r})'
-            assert any('Demo Tape' in t['text'] or t['view'] == 'tape' for t in tools), f'tape label ({tools})'
+            assert any('Live Tape' in t['text'] or t['view'] == 'tape' for t in tools), f'tape label ({tools})'
+            assert 'Demo Tape' not in tool_text, f'All tools still says Demo Tape product name ({tool_text!r})'
             page.evaluate(
                 '''async () => {
                   await changeView("heatmap");
@@ -184,19 +184,39 @@ def main():
             pill = page.locator('#tape-feed-pill').inner_text(timeout=5000)
             assert 'DEMO TAPE' in pill, f'tape pill ({pill!r})'
             assert 'LIVE' not in pill or 'DEMO' in pill, f'tape pill must not claim live stream ({pill!r})'
-            title = page.locator('#tape-board-title, #view-tape .tape-intro h1').first.inner_text(timeout=5000)
-            assert 'Demo' in title and 'Tape' in title, f'tape title ({title!r})'
-            assert 'Live Tape' not in title, f'tape title still Live ({title!r})'
-            mast = page.locator('#tape-mast-caption').inner_text(timeout=5000)
-            assert 'DEMO TAPE' in mast, f'tape masthead ({mast!r})'
-            # Desk-4: intro title is chrome-scale, not a giant Demo Tape product hero.
+            title = page.locator('#tape-board-title, #view-tape .page-title h1').first.inner_text(timeout=5000)
+            assert 'Live' in title and 'Tape' in title, f'tape title ({title!r})'
+            assert 'Demo Tape' not in title, f'tape title still Demo Tape product ({title!r})'
+            # Masthead is display:none (Markets peer); DEMO honesty lives in eyebrow + feed pill + DOM captions.
+            mast = page.evaluate('() => document.getElementById("tape-mast-caption")?.textContent || ""')
+            assert 'DEMO' in mast, f'tape masthead ({mast!r})'
+            edition = page.evaluate('() => document.getElementById("tape-mast-edition")?.textContent || ""')
+            assert 'DEMO' in edition, f'tape edition ({edition!r})'
+            eyebrow = page.locator('#tape-intro-eyebrow').inner_text(timeout=5000)
+            assert 'DEMO' in eyebrow and 'LIVE TAPE' in eyebrow.upper().replace('·', ' '), f'tape eyebrow ({eyebrow!r})'
+            # Page-match: peer page-title scale (~22–26px), not Overview poetry and not a Demo Tape product hero.
             hero_size = page.evaluate(
                 '''() => {
-                  const el = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-intro h1');
+                  const el = document.getElementById('tape-board-title') || document.querySelector('#view-tape .page-title h1');
                   return el ? parseFloat(getComputedStyle(el).fontSize) : 0;
                 }'''
             )
-            assert hero_size and hero_size <= 20, f'tape intro title still product-hero sized ({hero_size})'
+            assert hero_size and 20 <= hero_size <= 30, f'tape page-title scale off peer range ({hero_size})'
+            shared = page.evaluate(
+                '''() => {
+                  const root = document.getElementById('view-tape');
+                  if (!root) return {};
+                  return {
+                    mast: !!root.querySelector('.overview-masthead'),
+                    pageTitle: !!root.querySelector('.page-title'),
+                    surface: !!root.querySelector('.surface.tape-panel'),
+                    ghost: !!root.querySelector('.ghost-btn#tape-export'),
+                    primary: !!root.querySelector('.primary-btn#tape-reconnect'),
+                    grid: !!root.querySelector('.dashboard-grid.tape-workspace'),
+                  };
+                }'''
+            )
+            assert all(shared.values()), f'tape missing shared desk chrome ({shared})'
             # Default 1H follow window must show remapped bundled trades (not empty).
             range_label = page.evaluate('() => T.range')
             assert range_label == '1h', f'default tape range ({range_label!r})'
