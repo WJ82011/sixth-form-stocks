@@ -184,7 +184,10 @@ assert.ok(cloud.includes('tryLiveCryptoApi'), 'public host prefers serverless cr
 assert.ok(cloud.includes('markNewsSource'), 'news LIVE vs DEMO source tracked like quotes');
 assert.ok(cloud.includes('usableQuoteItem'), 'rejects empty serverless quote payloads before blanking UI');
 assert.ok(cloud.includes('usableCryptoQuote'), 'rejects empty serverless crypto payloads before blanking UI');
-assert.ok(cloud.includes('loopback'), 'live quote probe skipped on loopback static demos');
+assert.ok(
+  cloud.includes('local verify hosts with /api/quotes') || cloud.includes('quiet fall-through'),
+  'live quote probe runs on loopback verify hosts (quiet fall-through)'
+);
 assert.ok(fs.existsSync(path.join(root, 'api/news.js')), 'serverless /api/news route present');
 assert.ok(fs.existsSync(path.join(root, 'lib/news-api.js')), 'shared news-api helper present');
 assert.ok(fs.existsSync(path.join(root, 'api/crypto-quote.js')), 'serverless /api/crypto-quote present');
@@ -318,11 +321,26 @@ assert.ok(fs.existsSync(path.join(root, 'api/quotes.js')), 'Vercel /api/quotes h
 assert.ok(fs.existsSync(path.join(root, 'api/quote.js')), 'Vercel /api/quote handler present');
 assert.ok(fs.existsSync(path.join(root, 'api/candles.js')), 'Vercel /api/candles handler present');
 assert.ok(fs.existsSync(path.join(root, 'api/saved-daily.js')), 'Vercel /api/saved-daily handler present');
+assert.ok(fs.existsSync(path.join(root, 'api/movers.js')), 'Vercel /api/movers handler present');
 assert.ok(fs.existsSync(path.join(root, 'lib/quotes-api.js')), 'shared quotes helper present');
 assert.ok(fs.existsSync(path.join(root, 'lib/candles-api.js')), 'shared candles helper present');
+assert.ok(fs.existsSync(path.join(root, 'lib/movers-api.js')), 'shared movers helper present');
 assert.ok(cloud.includes('tryLiveCandlesApi'), 'cloud-host probes serverless chart history');
+assert.ok(cloud.includes('tryLiveMoversApi'), 'cloud-host probes serverless Massive movers');
+assert.ok(cloud.includes('tryLiveForecast61'), 'cloud-host re-anchors forecast to Massive last close');
 assert.ok(fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('window.Desk='), 'desk assigns window.Desk to avoid TDZ race');
-assert.ok(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8').includes('BUNDLED DEMO OBSERVATIONS'), 'overview chart source honest on demo');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8').includes('refreshWithLiveHistory'),
+  'desk kicks LIVE Massive movers history on paint'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/movers.js'), 'utf8').includes('/api/movers'),
+  'movers board prefers serverless LIVE · CACHED 1m/1y'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/app.js'), 'utf8').includes('SNAPSHOT · DEMO INTRADAY'),
+  'overview 1H/1D stays honest DEMO/SNAPSHOT (no fake LIVE candles)'
+);
 assert.ok(fs.readFileSync(path.join(root, 'site/app.js'), 'utf8').includes('hydrateDemoForecast'), 'forecast auto-hydrates on demo');
 assert.ok(shim.includes('accountsIncomplete'), 'v3 screen marks incomplete dollar accounts on demo');
 assert.ok(wiring.includes('assertDemoChrome'), 'demo wiring re-asserts DEMO DATA chrome');

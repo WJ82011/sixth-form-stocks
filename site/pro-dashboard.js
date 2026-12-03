@@ -451,7 +451,7 @@
     if (!window.MoversBoard) return;
     window.MoversBoard.ensureProMount();
     window.MoversBoard.bind();
-    window.MoversBoard.refresh();
+    (window.MoversBoard.refreshWithLiveHistory || window.MoversBoard.refresh)();
   }
 
   function render() {

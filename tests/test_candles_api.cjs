@@ -311,9 +311,10 @@ async function main() {
     });
     assert.equal(result.body.live, false);
     assert.equal(result.body.demoMode, true);
-    assert.equal(result.body.label, 'SNAPSHOT · DEMO DATA');
+    assert.match(String(result.body.label), /^SNAPSHOT · DEMO DATA/);
+    assert.ok(result.body.asOf);
     assert.ok(result.body.candles.t.length > 50);
-    assert.match(String(result.body.notice), /SNAPSHOT/i);
+    assert.match(String(result.body.notice), /SNAPSHOT|Bundle closes/i);
     assert.ok(!JSON.stringify(result.body).includes('fh'));
     assert.ok(!JSON.stringify(result.body).includes('ms'));
   }

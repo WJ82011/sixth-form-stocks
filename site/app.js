@@ -1020,10 +1020,13 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     if(quote&&quote.t*1000>=cutoff)actual.push({t:quote.t*1000,p:quote.c,source:'finnhub_quote'});
     if(E.demoMode){
       const demoSeries=actual.some(pt=>['demo_fixture','demo_tape','demo_daily'].includes(pt.source));
-      // Live quote mark ≠ live intraday path. Keep series honesty on the public host.
-      source=demoSeries||!actual.some(pt=>pt.source==='finnhub_websocket'||pt.source==='finnhub_quote')
-        ?'BUNDLED DEMO OBSERVATIONS'
-        :(window.MarketDeskHost?.quoteSource==='live'?'LIVE FINNHUB QUOTES (CACHED)':'BUNDLED DEMO OBSERVATIONS');
+      const snapAsOf=window.MarketDeskHost?.snapshot?.heatmap?.end||window.MarketDeskHost?.snapshotGenerated||'';
+      const asOfBit=snapAsOf&&/^\d{4}-\d{2}-\d{2}/.test(String(snapAsOf))?' · AS OF '+String(snapAsOf).slice(0,10):'';
+      // Live quote mark ≠ live intraday candles. Free Massive Basic is EOD-only —
+      // never label remapped DEMO tape / fixtures as LIVE candles.
+      source=demoSeries||!actual.some(pt=>pt.source==='finnhub_websocket')
+        ?('SNAPSHOT · DEMO INTRADAY'+asOfBit+' · NOT LIVE CANDLES')
+        :'LIVE FINNHUB TRADE PRINTS (local Mac stream)';
     }
   }
   actual=actual.filter(valid).sort((a,b)=>a.t-b.t);
@@ -1069,7 +1072,7 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   renderOverview();drawChart();window.Look43?.refresh();
   if(id!==chartReq||sym!==E.selected||range!==E.range)return;
   if(!E.forecastEnabled){forecastStatus('The forecast line is off. Past prices are still shown.');}
-  else if(['1H','1D'].includes(range)){forecastStatus('Hourly and 24-hour charts show recorded prices only. Choose a longer period for the daily-close forecast.');}
+  else if(['1H','1D'].includes(range)){forecastStatus('Hourly and 24-hour charts stay DEMO/SNAPSHOT on free Finnhub + Massive Basic (no live equity intraday candles). Choose 1M or 1Y for LIVE · CACHED Massive daily closes.');}
   else if(historical?.provider==='imported'){forecastStatus('Forecast off for imported files: these prices have not been independently verified.');}
   else{
     forecastStatus('Checking saved closes for '+sym+'…');

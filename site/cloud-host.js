@@ -989,8 +989,20 @@
     return cloned;
   }
 
+  function snapshotAsOfDay() {
+    if (snapshot?.heatmap?.end && /^\d{4}-\d{2}-\d{2}$/.test(String(snapshot.heatmap.end))) {
+      return String(snapshot.heatmap.end);
+    }
+    if (snapshot?.generated && /^\d{4}-\d{2}-\d{2}/.test(String(snapshot.generated))) {
+      return String(snapshot.generated).slice(0, 10);
+    }
+    return null;
+  }
+
   function dailyResponse(sym) {
     const bars = snapshot?.dailyBars?.[sym];
+    const asOf = snapshotAsOfDay();
+    const asOfLabel = asOf ? ` as of ${asOf}` : '';
     if (bars) {
       return {
         status: 'ok',
@@ -999,7 +1011,12 @@
         cached: true,
         adjusted: true,
         candles: bars,
-        notice: snapshot?.label,
+        demoMode: true,
+        live: false,
+        mode: 'snapshot',
+        label: `SNAPSHOT · DEMO DATA${asOfLabel}`,
+        asOf: asOf || null,
+        notice: (snapshot?.label || 'Bundled SNAPSHOT daily closes') + (asOf ? ` · through ${asOf}` : ''),
         cloudDemo: true,
       };
     }
@@ -1575,7 +1592,17 @@
           demoMode: true,
         };
       }
-      return { ...packet, symbol: sym, demoMode: true };
+      // Synchronous snapshot path — live Massive rebase happens in tryLiveForecast61.
+      const asOf = snapshotAsOfDay();
+      return {
+        ...packet,
+        symbol: sym,
+        demoMode: true,
+        anchorDate: packet.anchorDate || asOf || null,
+        notice:
+          (packet.notice || 'DEMO chronological model') +
+          (asOf && !packet.anchorDate ? ` · bundled anchor as of ${asOf}.` : ''),
+      };
     }
     if (p === '/api/v3/forecast-journal') {
       return {
@@ -1759,9 +1786,17 @@
       Array.isArray(data.items) &&
       data.items.some((it) => it && it.status === 'ok' && it.quote && !it.demoMode);
     const fellBack = Boolean(data?.fallback === 'snapshot' || data?.demoMode === true);
-    host.quoteSource = live ? 'live' : 'snapshot';
-    if (live) rememberLiveMarks(data);
-    else host.liveMarks = {};
+    // Once LIVE, keep that chrome and merge new marks — a later snapshot miss for one
+    // movers expand chunk must not wipe liveMarks or flip the ribbon back to SNAPSHOT.
+    if (live) {
+      host.quoteSource = 'live';
+      rememberLiveMarks(data);
+    } else if (host.quoteSource !== 'live') {
+      host.quoteSource = 'snapshot';
+      host.liveMarks = {};
+    } else {
+      return;
+    }
     const stamp = snapshotStamp();
     host.label = live
       ? 'Public portfolio · LIVE QUOTES (CACHED)'
@@ -2020,6 +2055,95 @@
     }
   }
 
+  async function tryLiveMoversApi(pathname, options) {
+    try {
+      const livePath = pathname.replace('/api/v3/movers', '/api/movers');
+      const res = await nativeFetch(livePath, options);
+      if (!res || !res.ok) return null;
+      const data = await res.json();
+      if (!data?.windows?.['1m'] || !data?.windows?.['1y']) return null;
+      if (window.MarketDeskHost) {
+        window.MarketDeskHost.moversHistorySource = data.live ? 'live' : 'snapshot';
+        window.MarketDeskHost.moversHistoryAsOf = data.asOf || null;
+      }
+      return jsonFetchResponse(data, 200);
+    } catch {
+      return null;
+    }
+  }
+
+  function rebaseForecastToMassive(packet, candlesBody) {
+    if (!packet || !candlesBody?.candles?.t?.length || !candlesBody?.candles?.c?.length) return packet;
+    if (candlesBody.live !== true || candlesBody.demoMode === true) return packet;
+    const times = candlesBody.candles.t;
+    const closes = candlesBody.candles.c;
+    const n = Math.min(times.length, closes.length);
+    const lastClose = Number(closes[n - 1]);
+    const lastSec = Number(times[n - 1]);
+    if (!(lastClose > 0) || !Number.isFinite(lastSec)) return packet;
+    const anchorDate = new Date(lastSec * 1000).toISOString().slice(0, 10);
+    const firstSec = Number(times[0]);
+    const firstDate = Number.isFinite(firstSec) ? new Date(firstSec * 1000).toISOString().slice(0, 10) : packet.first;
+    const baseRow = Array.isArray(packet.rows) ? packet.rows.find((r) => Number(r.day) === 0) : null;
+    const oldAnchor = Number(baseRow?.price);
+    const scale = Number.isFinite(oldAnchor) && oldAnchor > 0 ? lastClose / oldAnchor : 1;
+    const rows = Array.isArray(packet.rows)
+      ? packet.rows.map((row) => {
+          const price = Number(row.price);
+          const low = Number(row.low);
+          const high = Number(row.high);
+          if (!Number.isFinite(price)) return row;
+          return {
+            ...row,
+            price: price * scale,
+            low: Number.isFinite(low) ? low * scale : price * scale,
+            high: Number.isFinite(high) ? high * scale : price * scale,
+          };
+        })
+      : packet.rows;
+    return {
+      ...packet,
+      rows,
+      anchorDate,
+      first: firstDate || packet.first,
+      observations: n,
+      priceWindow: 'massive',
+      demoMode: true,
+      label: 'DEMO · anchored to LIVE · CACHED Massive last close',
+      notice:
+        `DEMO chronological model · purple path anchored to LIVE · CACHED Massive last close ${anchorDate}. ` +
+        'Not an LLM forecast and not a promise.',
+      inputs: packet.inputs || 'Daily closing prices only (Massive EOD on the public host).',
+    };
+  }
+
+  async function tryLiveForecast61(pathname, options) {
+    try {
+      await snapshotReady;
+      const u = new URL(pathname, location.origin);
+      const sym = (u.searchParams.get('symbol') || 'AAPL').toUpperCase();
+      const packet = snapshot?.forecasts?.[sym];
+      if (!packet) return null;
+      const to = Math.floor(Date.now() / 1000);
+      const from = to - 400 * 86400;
+      const candlePath =
+        '/api/candles?symbol=' +
+        encodeURIComponent(sym) +
+        '&resolution=D&from=' +
+        from +
+        '&to=' +
+        to;
+      const liveCandles = await tryLiveCandlesApi(candlePath, { credentials: 'same-origin' });
+      if (!liveCandles) return null;
+      const candlesBody = await liveCandles.json();
+      if (!(candlesBody?.live === true && candlesBody?.provider === 'massive')) return null;
+      const rebased = rebaseForecastToMassive({ ...packet, symbol: sym }, candlesBody);
+      return jsonFetchResponse(rebased, 200);
+    } catch {
+      return null;
+    }
+  }
+
   window.fetch = async function cloudFetch(url, options) {
     const text = String(url);
     if (!text.includes('/api/')) return nativeFetch(url, options);
@@ -2034,15 +2158,14 @@
     }
     if (!pathname.startsWith('/api/')) return nativeFetch(url, options);
 
-    // Prefer serverless /api/quote(s) and /api/news on deployed public hosts; skip
-    // the probe on loopback static demos so the console is not filled with expected 404s.
+    // Prefer serverless /api/quote(s) and /api/news. Probe on loopback too (quiet
+    // fall-through) so local verify hosts with /api/quotes can upgrade SNAPSHOT → LIVE
+    // for the ribbon and 1d movers — same pattern as candles / news / movers.
     const hostName = location.hostname;
     const loopback = hostName === 'localhost' || hostName === '127.0.0.1' || hostName === '::1';
     if (pathOnly === '/api/quotes' || pathOnly === '/api/quote') {
-      if (!loopback) {
-        const live = await tryLiveQuoteApi(pathname, options);
-        if (live) return live;
-      }
+      const live = await tryLiveQuoteApi(pathname, options);
+      if (live) return live;
     }
     if (pathOnly === '/api/news' || pathOnly === '/api/saved-news') {
       // Probe on loopback too (same quiet fall-through as crypto) so local verify
@@ -2083,6 +2206,14 @@
     }
     if (pathOnly === '/api/candles' || pathOnly === '/api/saved-daily') {
       const live = await tryLiveCandlesApi(pathname, options);
+      if (live) return live;
+    }
+    if (pathOnly === '/api/movers' || pathOnly === '/api/v3/movers') {
+      const live = await tryLiveMoversApi(pathname, options);
+      if (live) return live;
+    }
+    if (pathOnly === '/api/v3/forecast61') {
+      const live = await tryLiveForecast61(pathname, options);
       if (live) return live;
     }
 
