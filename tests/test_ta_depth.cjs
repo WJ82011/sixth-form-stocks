@@ -83,6 +83,7 @@ assert.ok(pack.cloud.some((c) => c.forward && c.t > pack.rows.at(-1).t));
 const deskSrc = fs.readFileSync(path.join(root, 'site/ta-desk.js'), 'utf8');
 assert.match(deskSrc, /priceSpan \* 0\.7|reach = priceSpan/);
 assert.match(deskSrc, /chromeVisible/);
+assert.match(deskSrc, /ctx\.clip\(\)/);
 
 // Close-only path still works and flags honesty.
 const closeOnly = overlays.compute(closes);

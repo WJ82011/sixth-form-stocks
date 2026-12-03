@@ -399,6 +399,15 @@
       renderLegend();
       return;
     }
+    // Clip price-pane overlays so off-scale SMA200 / cloud never spill into volume.
+    const paneLeft = (geo.pad && geo.pad.left) || 0;
+    const paneTop = (geo.pad && geo.pad.top) || 0;
+    const paneW = Math.max(geo.histW || 0, 1);
+    const paneH = Math.max(geo.ph || 0, 1);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(paneLeft, paneTop, paneW + 8, paneH);
+    ctx.clip();
     if (state.ichimoku && pack.meta.readyIchimoku && cloud.length) {
       paintCloud(ctx, cloud, geo.X, geo.Y);
       if (rows.length) {
@@ -418,6 +427,7 @@
       if (state.ema26) strokeKey(ctx, rows, 'ema26', geo.X, geo.Y, COLOURS.ema26, 1.25);
       if (state.ema12) strokeKey(ctx, rows, 'ema12', geo.X, geo.Y, COLOURS.ema12, 1.25);
     }
+    ctx.restore();
     if (state.volume && pack.meta.hasVolume && geo.volH > 0 && rows.length) {
       paintVolume(ctx, rows, geo.X, geo.plotBottom, geo.volH, geo.histW, geo.volGap || 0);
     }
