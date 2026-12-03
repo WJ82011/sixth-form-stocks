@@ -142,20 +142,23 @@
   function buildTape(){
     const target=el('pro-tape-metrics');if(!target||typeof T==='undefined')return;
     const sym=T.symbol||'AAPL';
-    // The tape itself accepts only genuine, positive-volume events. Never include quotes.
-    const events=T.events.filter(x=>Number.isFinite(x.p)&&x.p>0&&Number.isFinite(x.v)&&x.v>0);
+    // Prefer the same visible window as Standard metrics so Pro does not look like a different tape.
+    const windowed=typeof tapeVisible==='function'?tapeVisible():(T.events||[]);
+    const events=windowed.filter(x=>Number.isFinite(x.p)&&x.p>0&&Number.isFinite(x.v)&&x.v>0);
     let volume=0,notional=0,low=Infinity,high=-Infinity;
     for(const x of events){volume+=x.v;notional+=x.p*x.v;low=Math.min(low,x.p);high=Math.max(high,x.p)}
     const mostRecent=events.length?events.reduce((a,b)=>b.t>a.t?b:a):null;
     const indicator=typeof tapeSymbolIndicators==='function'?tapeSymbolIndicators(sym):null;
     const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):null;
-    const quoteNote=badge?badge.text+(E.demoMode?' · marquee quotes ≠ tape ticks':''):(E.demoMode?'DEMO / SNAPSHOT quotes':'QUOTE STATUS UNKNOWN');
+    const demo=Boolean(E.demoMode);
+    const quoteNote=badge?badge.text+(demo?' · quote hero ≠ DEMO trade rows':''):(demo?'DEMO / SNAPSHOT quotes':'QUOTE STATUS UNKNOWN');
+    const loaded=Array.isArray(T.events)?T.events.length:0;
     target.innerHTML=metrics([
       ['Selected stock',sym,(E.names[sym]||sym)+' · '+quoteNote],
-      ['Captured trades',count(events.length),T.events.length>=4000?'CAPPED LOCAL SAMPLE':'POSITIVE-VOLUME EVENTS ONLY'],
-      ['Observed sample volume',count(volume),'UNITS REPORTED BY FINNHUB'],
-      ['Observed sample VWAP',volume>0?price(sym,notional/volume):'—','AVERAGE OF RECORDED TRADES, NOT THE WHOLE MARKET'],
-      ['Last captured trade',mostRecent?readableTime(mostRecent.t):'—',indicator?.verified?'RECENT LIVE EVENT':'HISTORICAL CAPTURE / NOT CURRENT']
+      [demo?'DEMO replay rows (window)':'Captured trades (window)',count(events.length),demo?('DEMO REPLAY · '+count(loaded)+' loaded sample rows'):(loaded>=4000?'CAPPED LOCAL SAMPLE':'POSITIVE-VOLUME EVENTS ONLY')],
+      [demo?'DEMO sample size':'Observed sample volume',count(volume),demo?'DEMO BUNDLE UNITS · NOT FINNHUB LIVE':'UNITS REPORTED BY FINNHUB'],
+      [demo?'DEMO sample VWAP':'Observed sample VWAP',volume>0?price(sym,notional/volume):'—',demo?'AVERAGE OF DEMO ROWS IN WINDOW':'AVERAGE OF RECORDED TRADES, NOT THE WHOLE MARKET'],
+      [demo?'Latest DEMO sample':'Last captured trade',mostRecent?readableTime(mostRecent.t):'—',indicator?.verified?'RECENT LIVE EVENT':(demo?'DEMO REPLAY · REMAPPED CLOCK · NOT LIVE':'HISTORICAL CAPTURE / NOT CURRENT')]
     ]);
   }
   function renderPanels(){
