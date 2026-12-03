@@ -22,8 +22,9 @@ assert.equal(vm.runInContext('tapeMarqueeLimit()',context),14,'standard breadth 
 vm.runInContext(`document.body.dataset.edition='professional';`,context);
 assert.equal(vm.runInContext('tapeMarqueeLimit()',context),16,'professional uses full free quote cap');
 assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),/LIVE · CACHED|DEMO REPLAY|tapeRenderCadence/);
-assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/tape-cadence|mq-stack|mq-flash-up/);
+assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/tape-cadence|mq-stack|mq-flash-up|tape-stage/);
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/id="tape-cadence"/);
+assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/id="tape-stage"|class="tape-stage"/);
 assert.match(fs.readFileSync(path.join(dirname,'app.js'),'utf8'),/ticker-flash-up|tick-stack|PUBLIC_QUOTE_MAX/);
 assert.doesNotMatch(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),/fake trade|Math\.random\(\)\s*\*\s*(price|p)\b/i);
 assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),/no invented ticks/i,'honesty copy still forbids invented ticks');
