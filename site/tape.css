@@ -658,8 +658,8 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
 @media(max-width:1150px){
   #view-tape .tape-stage-focus{grid-template-columns:1fr}
   #view-tape .tape-stage .tape-quote-hero{border-right:0!important;border-bottom:1px solid var(--tape-line-soft)!important}
-  #view-tape .tape-grid{grid-template-columns:minmax(0,1fr)}
-  #view-tape .tape-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #view-tape .tape-grid,
+  #view-tape .tape-grid.tape-workspace{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:900px){
   #view-tape{gap:12px}
@@ -673,9 +673,18 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-instruments-bar{justify-content:flex-start;padding:10px 12px 6px}
   #view-tape .tape-search-wrap{max-width:none}
   #view-tape .tape-session-line{gap:8px;padding:7px 12px}
-}
-@media(max-width:820px){
-  #view-tape .tape-secondary{grid-template-columns:1fr}
+  /* Single-column desk stack: quote → watchlist → chart → trades (no side-by-side crush) */
+  #view-tape .tape-grid,
+  #view-tape .tape-grid.tape-workspace{
+    display:flex;flex-direction:column;gap:12px
+  }
+  #view-tape .tape-primary,
+  #view-tape .tape-secondary{display:contents}
+  #view-tape .tape-quote-panel{order:1}
+  #view-tape .tape-symbol-panel{order:2}
+  #view-tape .tape-chart-panel{order:3}
+  #view-tape .tape-trades-panel{order:4}
+  #view-tape .tape-stage-focus{grid-template-columns:1fr!important}
   #view-tape .tape-stage .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:620px){
