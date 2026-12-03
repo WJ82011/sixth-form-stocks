@@ -669,3 +669,29 @@ body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{padding:8px
   body.look43-on[data-edition="professional"] #view-tape,
   body.look43-on[data-edition="signal"] #view-tape{max-width:100%}
 }
+
+
+/* 1.4.2 — Professional denser stage: stream | focus side-by-side so hero stays above the fold */
+@media(min-width:1100px){
+  body[data-edition="professional"] #view-tape .tape-stage{
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);
+    grid-template-areas:
+      "pro pro"
+      "stream focus";
+    align-items:stretch;
+  }
+  body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{grid-area:pro}
+  body[data-edition="professional"] #view-tape .tape-stage-stream{
+    grid-area:stream;border-bottom:0;border-right:1px solid #243852;display:flex;flex-direction:column;min-width:0
+  }
+  body[data-edition="professional"] #view-tape .tape-stage-focus{
+    grid-area:focus;grid-template-columns:1fr;border-left:0
+  }
+  body[data-edition="professional"] #view-tape .tape-stage .tape-quote-hero{
+    border-right:0!important;border-bottom:1px solid #243852!important
+  }
+  body[data-edition="professional"] #view-tape .tape-stage .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-edition="professional"] #view-tape .tape-stage .tape-marquee-shell{flex:1;min-height:46px;height:auto}
+  body[data-edition="professional"] #view-tape .tape-stage .tape-cadence{margin-top:auto!important}
+}
