@@ -306,7 +306,15 @@ function quoteFor(sym){
     const source=livePublic
       ?(stale?'STALE FINNHUB QUOTE':'LIVE · CACHED FINNHUB QUOTE')
       :(stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE');
-    return {p:q.quote.c,t:providerTime,source,type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale,session:q.session||q.sessionLabel||''};
+    // Pass through Finnhub quote day fields already in the cached payload (no extra calls / no invented ticks).
+    return {
+      p:q.quote.c,t:providerTime,source,type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale,
+      session:q.session||q.sessionLabel||'',
+      o:Number.isFinite(q.quote.o)?q.quote.o:null,
+      h:Number.isFinite(q.quote.h)?q.quote.h:null,
+      l:Number.isFinite(q.quote.l)?q.quote.l:null,
+      pc:Number.isFinite(q.quote.pc)?q.quote.pc:null
+    };
   }
   return null;
 }
@@ -478,7 +486,7 @@ function tickerFlash(row,up,key){
   row.classList.remove('ticker-flash','ticker-flash-up','ticker-flash-down');
   void row.offsetWidth;
   row.classList.add('ticker-flash',up?'ticker-flash-up':'ticker-flash-down');
-  tickerFlashTimers.set(key,setTimeout(()=>{row.classList.remove('ticker-flash','ticker-flash-up','ticker-flash-down');tickerFlashTimers.delete(key)},480));
+  tickerFlashTimers.set(key,setTimeout(()=>{row.classList.remove('ticker-flash','ticker-flash-up','ticker-flash-down');tickerFlashTimers.delete(key)},640));
 }
 function updateTicker(){
   const limit=typeof PUBLIC_QUOTE_MAX==='number'?PUBLIC_QUOTE_MAX:16;
