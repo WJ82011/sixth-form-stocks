@@ -158,7 +158,10 @@ const wiring = fs.readFileSync(path.join(root, 'site/demo-wiring.js'), 'utf8');
 const polish = fs.readFileSync(path.join(root, 'site/demo-polish.js'), 'utf8');
 const hostMode = fs.readFileSync(path.join(root, 'site/public-host-mode.js'), 'utf8');
 assert.ok(polish.includes('DEMO TAPE'), 'demo polish titles Demo Tape honestly');
-assert.ok(polish.includes('tape-head .eyebrow') || polish.includes('#view-tape .tape-head'), 'demo polish targets tape-head, not missing page-title');
+assert.ok(
+  polish.includes('tape-mast-caption') || polish.includes('tape-board-title') || polish.includes('#view-tape .tape-head'),
+  'demo polish targets desk-3 masthead/board title, not missing page-title'
+);
 assert.ok(!polish.includes('DEMO RECORDING · BUNDLED TRADES'), 'polish must not fight tapeRenderHealth pill');
 assert.ok(wiring.includes('SOFT_HIDE'), 'demo wiring soft-hides thin nav');
 assert.ok(wiring.includes("'indicators'"), 'demo wiring soft-hides chart indicators');
