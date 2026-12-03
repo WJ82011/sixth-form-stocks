@@ -699,3 +699,16 @@ body[data-edition="professional"] #view-tape .tape-metric-value{font-size:17px;m
 body[data-edition="professional"] #view-tape .tape-metric small{font-size:9px}
 #view-tape .tape-search-wrap{overflow:visible}
 #view-tape .tape-switcher-main,#view-tape .tape-switcher-actions{overflow:visible}
+
+
+/* 1.4.4 — mobile first-viewport: shrink head so stage peeks sooner */
+@media(max-width:900px){
+  #view-tape .tape-head{margin-bottom:10px;gap:8px}
+  #view-tape .tape-head h1{font-size:28px;margin:4px 0 6px}
+  #view-tape .tape-head p{font-size:11px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #view-tape .tape-top-actions{gap:6px}
+  #view-tape .tape-feed-pill,#view-tape .tape-btn{padding:8px 10px;min-height:34px}
+  #view-tape .tape-switcher{margin-bottom:10px;padding:10px 11px 8px}
+  #view-tape .tape-switcher-label small{display:none}
+  #view-tape .tape-session-line{font-size:9px}
+}

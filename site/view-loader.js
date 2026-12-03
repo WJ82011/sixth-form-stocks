@@ -19,7 +19,7 @@
     '/pro-dashboard.js?v=6.9.15',
     '/movers.js?v=6.9.13',
     '/desk.js?v=4.0.6',
-    '/v3.js?v=4.6.3',
+    '/v3.js?v=4.6.4',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
@@ -36,7 +36,7 @@
   const BOOT_STYLES = [
     '/desk.css?v=6.9.15',
     '/design.css?v=4.0.2',
-    '/v3.css?v=4.6.3',
+    '/v3.css?v=4.6.4',
     '/v43.css?v=6.9.7',
     '/pro-dashboard.css?v=6.9.17',
     '/ta-desk.css?v=6.9.17',
@@ -56,8 +56,8 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=4.6.3'],
-      styles: ['/tape.css?v=4.6.3'],
+      scripts: ['/tape.js?v=4.6.4'],
+      styles: ['/tape.css?v=4.6.4'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
