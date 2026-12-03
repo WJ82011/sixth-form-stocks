@@ -34,7 +34,9 @@ body[data-edition="professional"] .ticker-viewport{height:30px;background:#070e1
 body[data-edition="professional"] .ticker-item{font-size:10px}
 body[data-edition="professional"] .page-scroll{max-width:none;margin:0;padding:13px 15px 48px}
 body[data-edition="professional"] .view.active{animation:none}
-body[data-edition="professional"] .page-title h1,body[data-edition="professional"] #view-tape .tape-head h1{font:740 25px/1.25 var(--mono);letter-spacing:-.7px}
+body[data-edition="professional"] .page-title h1{font:740 25px/1.25 var(--mono);letter-spacing:-.7px}
+/* Live Tape 2.0 command bar keeps desk scale in Professional density */
+body[data-edition="professional"] #view-tape .tape-head h1{font:720 18px/1.2 var(--font);letter-spacing:-.4px}
 body[data-edition="professional"] .page-title p{font-size:10px}
 body[data-edition="professional"] .section-heading h2,body[data-edition="professional"] .panel-head h3{font:650 15px var(--mono);letter-spacing:-.2px}
 body[data-edition="professional"] .section-tag,body[data-edition="professional"] .eyebrow{font-size:8px;letter-spacing:.7px}
@@ -134,18 +136,9 @@ body[data-edition="professional"] .pro-console button:focus-visible,body[data-ed
 .pro-wire-item small{display:block;font:640 8px var(--mono);color:#7f9ba4;margin-bottom:5px}
 .pro-disclosure{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:11px 1px;font:680 8px var(--mono);color:#83969f}
 .pro-disclosure span{color:#acaa8e}
-body[data-edition="professional"] #view-tape .tape-head{padding:7px 0 11px;margin-bottom:8px}
-body[data-edition="professional"] #view-tape .tape-metrics{gap:1px;background:#293b43;border:1px solid #293b43}
-body[data-edition="professional"] #view-tape .tape-metric{border-radius:12px;background:#111b22;border:0;padding:11px}
-body[data-edition="professional"] #view-tape .tape-grid{gap:5px}
-body[data-edition="professional"] #view-tape .tape-panel{border-radius:12px;background:#0d151b;padding:12px;border-color:#2c3e46}
-body[data-edition="professional"] #view-tape .tape-metric-value{font:800 21px var(--mono)}
-body[data-edition="professional"] #view-tape .tape-chart-panel{background:#091218}
-body[data-edition="professional"] #view-tape .tape-canvas-wrap{height:390px}
+/* Live Tape 2.0 redesign owns Professional density in tape.css — do not reintroduce bolted metric chrome here */
 body[data-edition="professional"] #view-tape .tape-trades-table{font:620 10px var(--mono)}
-body[data-edition="professional"] #view-tape .tape-trades-table td{padding:8px 7px}
-body[data-edition="professional"] #view-tape .tape-symbol-row{border-radius:12px;padding:9px}
-body[data-edition="professional"] #view-tape .tape-btn{border-radius:12px;font:720 9px var(--mono)}
+body[data-edition="professional"] #view-tape .tape-btn{font:720 9px var(--font)}
 body[data-edition="professional"] #view-markets .market-row{font:630 10px var(--mono);min-height:38px}
 body[data-edition="professional"] #view-markets .market-row.data-row:nth-child(even){background:#152229}
 body[data-edition="professional"] #view-markets .search-panel{padding:12px}
