@@ -35,10 +35,10 @@ assert.match(intelJs, /RECORDED WINDOW/);
 assert.match(index, /demo-chrome\.css\?v=6\.9\.15/);
 assert.match(index, /pro-dashboard\.css\?v=6\.9\.15/);
 assert.match(index, /look43\.css\?v=6\.9\.15/);
-assert.match(index, /ta-desk\.css\?v=6\.9\.15/);
+assert.match(index, /ta-desk\.css\?v=6\.9\.16/);
 assert.match(loader, /pro-dashboard\.css\?v=6\.9\.15/);
 assert.match(loader, /look43\.js\?v=6\.9\.15/);
-assert.match(loader, /ta-desk\.js\?v=6\.9\.15/);
+assert.match(loader, /ta-desk\.js\?v=6\.9\.16/);
 assert.match(loader, /intelligence\.js\?v=6\.9\.14/);
 
 console.log('PASS visual polish admissions guards');
