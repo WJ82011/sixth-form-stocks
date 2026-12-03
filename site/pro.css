@@ -69,9 +69,10 @@ body[data-edition="professional"] #view-tape .pro-only{display:block!important}
 .pro-matrix-table tbody tr:hover{background:#202d31}
 .pro-symbol-name{display:flex;align-items:center;gap:10px}.pro-symbol-name strong{font-size:12px}.pro-symbol-name small{font-size:10px;color:#9fb2b2;font-family:var(--font)}
 .pro-pos{color:var(--green)!important}.pro-neg{color:var(--red)!important}.pro-source{font-size:10px;color:#a8c1bd!important}
-.pro-tape{margin:0 0 15px;padding:14px 17px;border-top-width:1px}
+.pro-tape{margin:0 0 15px;padding:14px 17px;border-top-width:1px;border-radius:11px}
 .pro-tape-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.pro-tape .pro-stat{padding:12px}.pro-tape .pro-stat strong{font-size:16px}
+.pro-tape .pro-stat{padding:12px;border-radius:9px}.pro-tape .pro-stat strong{font-size:16px}
+body[data-edition="professional"] .pro-tape{border-top-color:#4f8cff66}
 /* Professional layout brings more data into the viewport, without smaller click targets in Settings. */
 body[data-edition="professional"] .page-scroll{max-width:1850px}
 body[data-edition="professional"] #view-tape{max-width:1850px}

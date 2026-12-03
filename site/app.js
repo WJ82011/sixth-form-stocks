@@ -454,30 +454,67 @@ function renderMarkets(){
  refreshWatchFreshness();if(marketTab==='explore')renderStockDirectory();
 }
 
-let tickerSymbols='';
+let tickerSymbols='',tickerProgress=0,tickerLast=new Map(),tickerFlashTimers=new Map();
+const TICKER_MARQUEE_MS=58000;
+function tickerMarqueeProgress(track){
+  try{
+    if(typeof getComputedStyle!=='function'||!track)return tickerProgress||0;
+    const transform=getComputedStyle(track).transform;
+    if(!transform||transform==='none')return tickerProgress||0;
+    const parts=transform.match(/matrix(?:3d)?\(([^)]+)\)/);
+    if(!parts)return tickerProgress||0;
+    const values=parts[1].split(',').map(Number);
+    const tx=transform.startsWith('matrix3d')?values[12]:values[4];
+    const width=Math.max(1,track.scrollWidth||track.offsetWidth||1);
+    const loop=width/2;
+    if(!(loop>0)||!Number.isFinite(tx))return tickerProgress||0;
+    tickerProgress=(((-tx)%loop)+loop)%loop/loop;
+    return tickerProgress;
+  }catch{return tickerProgress||0}
+}
+function tickerFlash(row,up,key){
+  if(!row||document.documentElement?.dataset?.motion==='off')return;
+  const prev=tickerFlashTimers.get(key);if(prev)clearTimeout(prev);
+  row.classList.remove('ticker-flash','ticker-flash-up','ticker-flash-down');
+  void row.offsetWidth;
+  row.classList.add('ticker-flash',up?'ticker-flash-up':'ticker-flash-down');
+  tickerFlashTimers.set(key,setTimeout(()=>{row.classList.remove('ticker-flash','ticker-flash-up','ticker-flash-down');tickerFlashTimers.delete(key)},480));
+}
 function updateTicker(){
-  const quotes=E.watch.slice(0,12).map(s=>({s,q:quoteFor(s)})).filter(x=>x.q);
+  const limit=typeof PUBLIC_QUOTE_MAX==='number'?PUBLIC_QUOTE_MAX:16;
+  const quotes=E.watch.slice(0,limit).map(s=>({s,q:quoteFor(s)})).filter(x=>x.q);
   const track=$('ticker-track');
+  if(!track)return;
   if(!quotes.length){
-    tickerSymbols='';track.classList.remove('moving');
+    tickerSymbols='';track.classList.remove('moving');track.style.animationDelay='';
     track.innerHTML='<span class="ticker-intro">MARKET PULSE <span>●</span></span><span class="ticker-placeholder">Finnhub prices appear here when a genuine response arrives. No sample data.</span>';
     return;
   }
-  const key=quotes.map(x=>x.s).join('|');
+  const key=quotes.map(x=>x.s).join('|')+'#'+limit;
   if(key!==tickerSymbols){
+    const progress=/ticker-item/.test(String(track.innerHTML||''))?tickerMarqueeProgress(track):(tickerProgress||0);
     tickerSymbols=key;
-    const html=quotes.map(({s})=>`<span class="ticker-item" data-pulse="${escapeHtml(s)}"><b>${escapeHtml(s)}</b><span class="tick-price">—</span><strong>—</strong><span class="ticker-label">QUOTE</span></span>`).join('');
+    const html=quotes.map(({s})=>`<span class="ticker-item" data-pulse="${escapeHtml(s)}"><b class="tick-sym">${escapeHtml(s)}</b><span class="tick-stack"><span class="tick-price">—</span><strong class="tick-pct">—</strong></span><span class="ticker-label">QUOTE</span></span>`).join('');
     const block='<span class="ticker-intro">MARKET PULSE <span>●</span></span>'+html;
+    track.style.animation='none';
     track.innerHTML=block+block;
+    void track.offsetWidth;
+    track.style.animation='';
+    track.style.animationDelay=`-${(progress*TICKER_MARQUEE_MS/1000).toFixed(3)}s`;
     track.classList.add('moving');
   }
   // Update text nodes in place; never reset the animation on every trade tick.
   track.querySelectorAll('[data-pulse]').forEach(row=>{
     const sym=row.dataset.pulse,q=quoteFor(sym);if(!q)return;
-    row.querySelector('.tick-price').textContent=fmtUnit(sym,q.p);
-    const change=row.querySelector('strong');change.textContent=fmtPct(q.change);change.className=signClass(q.change);
+    const prev=tickerLast.get(sym);
+    if(prev!=null&&prev!==q.p)tickerFlash(row,q.p>prev,sym+':'+row.getAttribute('aria-hidden'));
+    tickerLast.set(sym,q.p);
+    const priceEl=row.querySelector('.tick-price');if(priceEl)priceEl.textContent=fmtUnit(sym,q.p);
+    const change=row.querySelector('.tick-pct')||row.querySelector('strong');
+    if(change){change.textContent=fmtPct(q.change);change.className='tick-pct '+signClass(q.change)}
     const badge=quoteModeBadge(sym);
-    row.querySelector('.ticker-label').textContent=E.demoMode?badge.text:(q.type==='live'?'TRADE':q.type==='stale'?'STALE':'QUOTE');
+    const label=row.querySelector('.ticker-label');
+    if(label)label.textContent=badge.text;
   });
 }
 

@@ -1,15 +1,40 @@
-/* Live Tape 1.1.4 · smoother marquee/table updates, honest DEMO/LIVE feed status. */
+/* Live Tape 1.2.0 · denser quote stream, flash-on-update, honest LIVE/CACHED cadence. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
-const TAPE_MARQUEE_MS = 38000;
+const TAPE_MARQUEE_MS = 42000;
 const T = {
   symbol:'AAPL', range:'1h', follow:true, pause:false, anchor:0,
   events:[], chartStyle:'trades', review:null, reviewId:0, frozen:null, minSize:0, hoverX:null, hoverY:null, loadId:0, setup:false,
   refreshTimer:0, redrawTimer:0, hoverFrame:0, lastMarqueeSymbols:'', marqueeProgress:0, viewport:null,
   chartLayout:null, recentReceived:0, lastError:'', lastSeenTrade:null, lastTradeSignature:'',
   dragStart:null, pendingDuringLoad:[], loading:false, loadingSymbol:'', lastSwitcherRender:0, lastShortcutKey:'', lastRadarRender:0, lastRadarFilter:'',
-  searchTimer:0, searchRequest:0, searchActive:-1, searchResults:[], searchCache:new Map(), searchLoading:false, searchError:''
+  searchTimer:0, searchRequest:0, searchActive:-1, searchResults:[], searchCache:new Map(), searchLoading:false, searchError:'',
+  marqueeLast:new Map(), radarLast:new Map(), flashTimers:new Map()
 };
+function tapeIsProfessional(){return document.body?.dataset?.edition==='professional'}
+function tapeMarqueeLimit(){
+  const max=typeof PUBLIC_QUOTE_MAX==='number'?PUBLIC_QUOTE_MAX:16;
+  return Math.min(E.watch.length||0, tapeIsProfessional()?max:Math.min(14,max));
+}
+function tapeFlashNode(node,up,key){
+  if(!node||document.documentElement?.dataset?.motion==='off')return;
+  const prev=T.flashTimers.get(key);if(prev)clearTimeout(prev);
+  node.classList.remove('mq-flash','mq-flash-up','mq-flash-down');
+  void node.offsetWidth;
+  node.classList.add('mq-flash',up?'mq-flash-up':'mq-flash-down');
+  T.flashTimers.set(key,setTimeout(()=>{
+    node.classList.remove('mq-flash','mq-flash-up','mq-flash-down');
+    T.flashTimers.delete(key);
+  },520));
+}
+function tapeQuoteAsOf(q){
+  if(!q||!Number.isFinite(q.t))return '';
+  const age=Math.max(0,nowMs()-q.t);
+  if(age<15000)return 'as-of now';
+  if(age<60000)return 'as-of '+Math.floor(age/1000)+'s';
+  if(age<3600000)return 'as-of '+Math.floor(age/60000)+'m';
+  return 'as-of '+elapsed(q.t);
+}
 window.TapeReview = T;
 const tapeTime = t => new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const tapeTimeMs = t => new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
@@ -182,10 +207,24 @@ function tapeRenderSwitcher(force=false){
     T.lastShortcutKey=signature;
     const oldScroll=$('tape-shortcuts').scrollLeft;
     $('tape-shortcuts').innerHTML=symbols.map(sym=>{
-    const s=tapeSymbolIndicators(sym);const selected=sym===T.symbol;
-    return `<button type="button" class="tape-chip ${selected?'selected':''}" aria-pressed="${selected}" data-tape-symbol="${escapeHtml(sym)}" title="${escapeHtml(safeName(sym))} — ${escapeHtml(s.market.detail)}; ${s.verified?'verified live trade':'no recent verified trade'}"><span class="tape-chip-name"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small></span><span class="tape-chip-badges">${tapeSessionPill(s)}<i class="tape-chip-feed ${s.verified?'verified':''}" title="${escapeHtml(s.feed)}"></i></span></button>`;
+    const s=tapeSymbolIndicators(sym);const selected=sym===T.symbol;const q=s.quote;
+    const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:q?'QUOTE':'NO DATA'};
+    return `<button type="button" class="tape-chip ${selected?'selected':''}" aria-pressed="${selected}" data-tape-symbol="${escapeHtml(sym)}" data-chip="${escapeHtml(sym)}" title="${escapeHtml(safeName(sym))} — ${escapeHtml(s.market.detail)}; ${escapeHtml(badge.text)}; ${s.verified?'verified live trade':'no recent verified trade'}"><span class="tape-chip-name"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small></span><span class="tape-chip-quote"><b>${q?escapeHtml(tapePrice(sym,q.p)):'—'}</b><em class="${q?signClass(q.change):''}">${q?escapeHtml(fmtPct(q.change)):'—'}</em></span><span class="tape-chip-badges">${tapeSessionPill(s)}<span class="tape-chip-mode">${escapeHtml(badge.text)}</span><i class="tape-chip-feed ${s.verified?'verified':''}" title="${escapeHtml(s.feed)}"></i></span></button>`;
   }).join('');
     $('tape-shortcuts').scrollLeft=oldScroll;
+  }else{
+    // In-place quote refresh keeps scroll phase and chip selection stable.
+    Array.from($('tape-shortcuts').querySelectorAll('[data-chip]')).forEach(chip=>{
+      const sym=chip.dataset.chip,q=quoteFor(sym),badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:q?'QUOTE':'NO DATA'};
+      const price=chip.querySelector('.tape-chip-quote b'),pct=chip.querySelector('.tape-chip-quote em'),mode=chip.querySelector('.tape-chip-mode');
+      const prev=Number(chip.dataset.lastP);
+      if(price)price.textContent=q?tapePrice(sym,q.p):'—';
+      if(pct){pct.textContent=q?fmtPct(q.change):'—';pct.className=q?signClass(q.change):''}
+      if(mode)mode.textContent=badge.text;
+      if(q&&Number.isFinite(prev)&&prev!==q.p)tapeFlashNode(chip,q.p>prev,'chip:'+sym);
+      if(q)chip.dataset.lastP=String(q.p);
+      chip.title=`${safeName(sym)} — ${badge.text}`;
+    });
   }
   // Do not rebuild autocomplete results on every price tick: preserve keyboard selection.
 }
@@ -303,7 +342,7 @@ function tapeScheduleRefresh(full){
 function tapeOnMarketData(){
   if(!T.setup)return;
   if(E.view==='tape'&&!T.pause){
-    tapeRenderRadar();tapeRenderMarquee();tapeRenderHealth();tapeRenderSwitcher();
+    tapeRenderRadar();tapeRenderMarquee();tapeRenderCadence();tapeRenderHealth();tapeRenderSwitcher();
   }
 }
 async function tapeReload(){
@@ -481,10 +520,11 @@ function tapeRenderTrades(events){
   if(signature===T.lastTradeSignature)return;
   T.lastTradeSignature=signature;
   body.classList.add('tape-table-flash');
-  body.innerHTML=matching.map(index=>{
+  body.innerHTML=matching.map((index,row)=>{
     const e=events[index],prior=events[index-1];
     const delta=prior?e.p-prior.p:null;
-    return `<tr><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':''}">${feedLabel}</span></td></tr>`;
+    const newest=row===0?' tape-row-new':'';
+    return `<tr class="tape-trade-row${newest}"><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':''}">${feedLabel}</span></td></tr>`;
   }).join('');
   requestAnimationFrame(()=>body.classList.remove('tape-table-flash'));
 }
@@ -498,9 +538,17 @@ function tapeRenderRadar(force=false){
   $('tape-symbol-count').textContent=E.watch.length+' TRACKED';
   $('tape-symbol-list').innerHTML=items.length?items.map(sym=>{
     const s=tapeSymbolIndicators(sym),q=s.quote;
-    return `<button class="tape-symbol-row ${sym===T.symbol?'selected':''}" data-tape-symbol="${escapeHtml(sym)}" aria-pressed="${sym===T.symbol}" title="${escapeHtml(s.market.detail)}"><span class="tape-symbol-identity"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small>${tapeSessionPill(s)}</span><span class="tape-symbol-value"><b>${q?escapeHtml(tapePrice(sym,q.p)):'—'}</b><small class="${q?signClass(q.change):''}">${q?fmtPct(q.change):'NO PRICE'}</small>${tapeFeedPill(s)}</span></button>`;
-  }).join(''):'<p class="tape-muted">No matching symbols on your watchlist.</p>';
+    const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:q?'QUOTE':'NO DATA'};
+    const asOf=q?tapeQuoteAsOf(q):'';
+    return `<button class="tape-symbol-row ${sym===T.symbol?'selected':''}" data-tape-symbol="${escapeHtml(sym)}" data-radar="${escapeHtml(sym)}" aria-pressed="${sym===T.symbol}" title="${escapeHtml(s.market.detail)} · ${escapeHtml(badge.text)}"><span class="tape-symbol-identity"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small>${tapeSessionPill(s)}</span><span class="tape-symbol-value"><b>${q?escapeHtml(tapePrice(sym,q.p)):'—'}</b><small class="${q?signClass(q.change):''}">${q?fmtPct(q.change):'NO PRICE'}</small><span class="tape-radar-mode">${escapeHtml(badge.text)}${asOf?' · '+escapeHtml(asOf):''}</span>${tapeFeedPill(s)}</span></button>`;
+  }).join(''):`<p class="tape-muted">${E.demoMode?'No matching watchlist symbols in this DEMO bundle.':'No matching symbols on your watchlist.'}</p>`;
   $('tape-symbol-list').scrollTop=scroll;
+  // Flash only when a real quote print changes — never invent motion.
+  Array.from($('tape-symbol-list').querySelectorAll('[data-radar]')).forEach(row=>{
+    const sym=row.dataset.radar,q=quoteFor(sym),prev=T.radarLast.get(sym);
+    if(q&&prev!=null&&Number.isFinite(prev)&&prev!==q.p)tapeFlashNode(row,q.p>prev,'radar:'+sym);
+    if(q)T.radarLast.set(sym,q.p);
+  });
 }
 function tapeMarqueeItemHtml(sym){
   const q=quoteFor(sym);
@@ -510,7 +558,8 @@ function tapeMarqueeItemHtml(sym){
   const typeClass='mq-type'+(liveish?' mq-live':demoish?' mq-demo':q?.type==='stale'?' mq-stale':'');
   const move=q?signClass(q.change):'';
   const tone=q?(q.change>0?' mq-up':q.change<0?' mq-down':q.change===0?' mq-flat':''):'';
-  return `<div class="tape-mq-item${tone}" data-mq="${escapeHtml(sym)}" title="${escapeHtml(sym)}${q?' · '+tapePrice(sym,q.p)+' · '+fmtPct(q.change)+' · '+badge.text:' · no quote yet'}"><span class="mq-sym">${escapeHtml(sym)}</span><span class="mq-price">${q?escapeHtml(tapePrice(sym,q.p)):'—'}</span><span class="mq-pct ${move}">${q?escapeHtml(fmtPct(q.change)):'—'}</span><span class="${typeClass}">${escapeHtml(badge.text)}</span></div>`;
+  const asOf=q?tapeQuoteAsOf(q):'';
+  return `<div class="tape-mq-item${tone}" data-mq="${escapeHtml(sym)}" title="${escapeHtml(sym)}${q?' · '+tapePrice(sym,q.p)+' · '+fmtPct(q.change)+' · '+badge.text+(asOf?' · '+asOf:''):' · no quote yet'}"><span class="mq-sym">${escapeHtml(sym)}</span><span class="mq-stack"><span class="mq-price">${q?escapeHtml(tapePrice(sym,q.p)):'—'}</span><span class="mq-pct ${move}">${q?escapeHtml(fmtPct(q.change)):'—'}</span></span><span class="mq-meta"><span class="${typeClass}">${escapeHtml(badge.text)}</span>${asOf?`<span class="mq-asof">${escapeHtml(asOf)}</span>`:''}</span></div>`;
 }
 function tapeMarqueeProgress(shell){
   try{
@@ -531,11 +580,32 @@ function tapeMarqueeProgress(shell){
     return T.marqueeProgress||0;
   }
 }
+function tapeRenderCadence(){
+  const el=$('tape-cadence');
+  if(!el)return;
+  const mix=typeof watchQuoteMix==='function'?watchQuoteMix():{live:0,snapshot:0,stale:0,missing:0};
+  const when=E.lastQuoteRefreshAt?('last refresh '+elapsed(E.lastQuoteRefreshAt)):('waiting for first refresh');
+  const ttl='REST cache ~60s · free Finnhub budget';
+  let line;
+  if(typeof publicLiveQuotes==='function'&&publicLiveQuotes()){
+    line=`QUOTE STREAM · ${mix.live} LIVE · CACHED · ${mix.snapshot} SNAPSHOT · ${mix.stale} STALE · ${ttl} · ${when} · not WebSocket ticks`;
+    if(E.demoMode)line+=' · trade table stays DEMO REPLAY until server.py Finnhub WS';
+  }else if(E.demoMode){
+    line=`QUOTE STREAM · SNAPSHOT / DEMO bundle · ${when} · not LIVE · CACHED REST · trade table = DEMO REPLAY`;
+  }else{
+    line=`QUOTE STREAM · Finnhub snapshots · ${ttl} · ${when}`;
+  }
+  if(mix.missing)line+=' · '+mix.missing+' waiting';
+  el.textContent=line;
+  const mode=(typeof publicLiveQuotes==='function'&&publicLiveQuotes())?'live-cached':E.demoMode?'demo':'quote';
+  if(el.dataset)el.dataset.mode=mode;
+  else el.setAttribute?.('data-mode',mode);
+}
 function tapeRenderMarquee(){
   const shell=$('tape-marquee');
   if(!shell)return;
-  const selected=E.watch.filter(safeSymbol).slice(0,12);
-  const symbols=selected.join('|');
+  const selected=E.watch.filter(safeSymbol).slice(0,tapeMarqueeLimit());
+  const symbols=selected.join('|')+'#'+tapeMarqueeLimit();
   // Prefer innerHTML checks so a wiped track (empty placeholder) rebuilds even when
   // the symbol signature is unchanged — querySelector alone missed that stuck state.
   const html=String(shell.innerHTML||'');
@@ -547,6 +617,7 @@ function tapeRenderMarquee(){
     shell.classList.add('tape-marquee-track');
     shell.style.animationDelay='';
     shell.innerHTML=`<div class="tape-marquee-empty">${E.demoMode?'Sample watchlist quotes appear here once the demo bundle loads.':'Watchlist prices will appear here when Finnhub supplies them.'}</div>`;
+    tapeRenderCadence();
     return;
   }
   if(needsBuild){
@@ -563,12 +634,16 @@ function tapeRenderMarquee(){
   }
   const nodes=typeof shell.querySelectorAll==='function'?shell.querySelectorAll('[data-mq]'):[];
   // Fixture/offline mocks may not parse innerHTML; still keep the dual-set markup honest.
-  if(!nodes.length&&needsBuild)return;
+  if(!nodes.length&&needsBuild){tapeRenderCadence();return}
   Array.from(nodes).forEach(item=>{
     const sym=item.dataset.mq,q=quoteFor(sym);
     const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:q?'QUOTE':'NO DATA',cls:''};
     const p=item.querySelector('.mq-price'),pct=item.querySelector('.mq-pct'),typ=item.querySelector('.mq-type');
     if(!p||!pct||!typ)return;
+    const prev=T.marqueeLast.get(sym);
+    const nextP=q&&Number.isFinite(q.p)?q.p:null;
+    if(nextP!=null&&prev!=null&&prev!==nextP)tapeFlashNode(item,nextP>prev,'mq:'+sym+':'+item.getAttribute('aria-hidden'));
+    if(nextP!=null)T.marqueeLast.set(sym,nextP);
     p.textContent=q?tapePrice(sym,q.p):'—';
     pct.textContent=q?fmtPct(q.change):'—';
     pct.className='mq-pct '+(q?signClass(q.change):'');
@@ -576,11 +651,18 @@ function tapeRenderMarquee(){
     const liveish=/LIVE/i.test(badge.text);
     const demoish=/SNAPSHOT|DEMO/i.test(badge.text);
     typ.className='mq-type'+(liveish?' mq-live':demoish?' mq-demo':q?.type==='stale'?' mq-stale':'');
+    let asof=item.querySelector('.mq-asof');
+    const asOfText=q?tapeQuoteAsOf(q):'';
+    if(asOfText){
+      if(!asof){asof=document.createElement('span');asof.className='mq-asof';item.querySelector('.mq-meta')?.appendChild(asof)}
+      if(asof)asof.textContent=asOfText;
+    }else if(asof)asof.remove();
     item.classList.toggle('mq-up',Boolean(q&&q.change>0));
     item.classList.toggle('mq-down',Boolean(q&&q.change<0));
     item.classList.toggle('mq-flat',Boolean(q&&q.change===0));
-    item.title=q?`${sym} · ${tapePrice(sym,q.p)} · ${fmtPct(q.change)} · ${badge.text}`:`${sym} · no quote yet`;
+    item.title=q?`${sym} · ${tapePrice(sym,q.p)} · ${fmtPct(q.change)} · ${badge.text}${asOfText?' · '+asOfText:''}`:`${sym} · no quote yet`;
   });
+  tapeRenderCadence();
 }
 function tapeRenderHealth(){
   const latest=E.trades.get(T.symbol),quote=E.quotes.get(T.symbol);
@@ -619,7 +701,7 @@ function tapeRenderHealth(){
 function tapeRender(){
   if(!T.setup||E.view!=='tape'||T.pause)return;
   const events=tapeVisible();
-  tapeRenderMetrics(events);tapeRenderTrades(events);tapeRenderRadar();tapeRenderMarquee();tapeRenderHealth();tapeDraw(events);
+  tapeRenderMetrics(events);tapeRenderTrades(events);tapeRenderRadar();tapeRenderMarquee();tapeRenderCadence();tapeRenderHealth();tapeDraw(events);
 }
 function tapeDraw(events=null){
   if(!T.setup||E.view!=='tape')return;
