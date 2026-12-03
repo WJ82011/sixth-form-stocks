@@ -8,14 +8,15 @@
     '/navigation.js',
     '/market-hours.js',
     '/chart-research.js',
+    '/ta-overlays.js?v=6.9.15',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.9.14',
+    '/look43.js?v=6.9.15',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
     '/pro.js?v=6.9.6',
     '/terminal.js?v=6.9.6',
-    '/pro-dashboard.js?v=6.9.14',
+    '/pro-dashboard.js?v=6.9.15',
     '/movers.js?v=6.9.13',
     '/desk.js?v=4.0.6',
     '/v3.js?v=4.6.1',
@@ -24,6 +25,7 @@
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.0c',
     '/chart43.js?v=6.9.11',
+    '/ta-desk.js?v=6.9.15',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
@@ -32,11 +34,12 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=6.9.14',
+    '/desk.css?v=6.9.15',
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.14',
+    '/pro-dashboard.css?v=6.9.15',
+    '/ta-desk.css?v=6.9.15',
   ];
 
   const BUNDLES = {
@@ -83,7 +86,7 @@
       styles: ['/desk61.css?v=6.0.0e'],
     },
     'forecast-lab': {
-      scripts: ['/v19-models.js', '/v19.js'],
+      scripts: ['/ta-overlays.js?v=6.9.15', '/v19-models.js?v=6.9.15', '/v19.js?v=6.9.15'],
       styles: ['/v19.css', '/research-v17.css', '/research-v18.css'],
       after: () => {
         if (typeof setupV19 === 'function') setupV19();

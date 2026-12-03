@@ -1,0 +1,410 @@
+/* Overview chart TA chrome: toggles, legend, honesty, canvas paint helpers.
+   Uses TaOverlays math. Free Finnhub quotes + Massive/Finnhub daily bars only. */
+(function (root) {
+  'use strict';
+
+  const STORAGE = 'md-ta-overlays';
+  const DEFAULTS = {
+    sma20: true,
+    sma50: true,
+    sma200: false,
+    ema12: false,
+    ema26: false,
+    bb: false,
+    ichimoku: false,
+    volume: true,
+  };
+
+  const COLOURS = {
+    sma20: '#eac18b',
+    sma50: '#b39af2',
+    sma200: '#7ec8e3',
+    ema12: '#f0a06a',
+    ema26: '#d4a5ff',
+    bb: '#8a9bb8',
+    ichimokuUp: 'rgba(61,214,140,.18)',
+    ichimokuDown: 'rgba(255,93,115,.16)',
+    tenkan: '#5ec8ff',
+    kijun: '#f0c14a',
+    volumeUp: 'rgba(61,214,140,.38)',
+    volumeDown: 'rgba(255,93,115,.34)',
+  };
+
+  let state = loadState();
+  let pack = null;
+  let mounted = false;
+
+  function loadState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE) || '{}');
+      return { ...DEFAULTS, ...raw };
+    } catch {
+      return { ...DEFAULTS };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE, JSON.stringify(state));
+    } catch {
+      /* ignore quota */
+    }
+  }
+
+  function professionalDefaults() {
+    if (document.body?.dataset?.edition !== 'professional') return;
+    // First Professional visit: denser desk defaults if user never toggled.
+    try {
+      if (localStorage.getItem(STORAGE)) return;
+    } catch {
+      return;
+    }
+    state = { ...DEFAULTS, sma20: true, sma50: true, bb: true, volume: true };
+  }
+
+  function activeKeys() {
+    return Object.keys(DEFAULTS).filter((k) => state[k]);
+  }
+
+  function wantsAny() {
+    return activeKeys().length > 0;
+  }
+
+  function dailyOk() {
+    return typeof E !== 'undefined' && !['1H', '1D'].includes(E.range) && !window.Replay43?.active;
+  }
+
+  function sourceBars() {
+    if (!dailyOk()) return [];
+    const fromLook = window.Look43?.bars;
+    if (Array.isArray(fromLook) && fromLook.length >= 5 && window.Look43?.barsSymbol === E.selected) {
+      return fromLook;
+    }
+    // Fall back to plotted closes (line chart / no OHLC yet).
+    return (E.chartPoints || []).map((p) => ({ t: p.t, p: p.p, c: p.p }));
+  }
+
+  function refreshPack() {
+    if (typeof TaOverlays === 'undefined' || !wantsAny() || !dailyOk()) {
+      pack = null;
+      return null;
+    }
+    const bars = sourceBars();
+    if (bars.length < 5) {
+      pack = null;
+      return null;
+    }
+    pack = TaOverlays.compute(bars);
+    return pack;
+  }
+
+  function mount() {
+    if (mounted) {
+      syncButtons();
+      renderLegend();
+      return;
+    }
+    const host =
+      document.querySelector('.chart-research-toolbar') ||
+      document.getElementById('overview-ranges')?.parentElement;
+    if (!host) return;
+    professionalDefaults();
+    const bar = document.createElement('div');
+    bar.id = 'ta-desk-bar';
+    bar.className = 'ta-desk-bar';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Technical analysis overlays');
+    bar.innerHTML =
+      '<div class="ta-desk-toggles">' +
+      toggle('sma20', 'SMA 20') +
+      toggle('sma50', 'SMA 50') +
+      toggle('sma200', 'SMA 200') +
+      toggle('ema12', 'EMA 12') +
+      toggle('ema26', 'EMA 26') +
+      toggle('bb', 'Bollinger') +
+      toggle('ichimoku', 'Ichimoku') +
+      toggle('volume', 'Volume') +
+      '</div>' +
+      '<p class="ta-desk-honesty" id="ta-desk-honesty" role="note"></p>' +
+      '<div class="ta-desk-legend" id="ta-desk-legend" aria-live="polite"></div>';
+    host.after(bar);
+    bar.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-ta-overlay]');
+      if (!btn) return;
+      event.preventDefault();
+      const key = btn.dataset.taOverlay;
+      state[key] = !state[key];
+      saveState();
+      syncButtons();
+      refreshPack();
+      renderLegend();
+      window.dispatchEvent(new Event('resize'));
+      if (typeof drawChart === 'function') drawChart();
+    });
+    mounted = true;
+    syncButtons();
+    refreshPack();
+    renderLegend();
+  }
+
+  function toggle(key, label) {
+    return (
+      `<button type="button" class="ta-desk-toggle" data-ta-overlay="${key}" aria-pressed="false">` +
+      `<i class="ta-swatch ta-swatch-${key}" aria-hidden="true"></i>${label}</button>`
+    );
+  }
+
+  function syncButtons() {
+    document.querySelectorAll('[data-ta-overlay]').forEach((btn) => {
+      const on = Boolean(state[btn.dataset.taOverlay]);
+      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle('is-on', on);
+    });
+    const bar = document.getElementById('ta-desk-bar');
+    if (bar) bar.hidden = false;
+  }
+
+  function renderLegend() {
+    const honesty = document.getElementById('ta-desk-honesty');
+    const legend = document.getElementById('ta-desk-legend');
+    if (!honesty || !legend) return;
+    if (!dailyOk()) {
+      honesty.textContent =
+        'TA overlays need a daily range (1W+). 1H / 24H stay DEMO/SNAPSHOT on free Finnhub + Massive Basic — no invented intraday ticks.';
+      legend.textContent = '';
+      return;
+    }
+    if (!wantsAny()) {
+      honesty.textContent =
+        'Overlays off. Toggle SMA / EMA / Bollinger / Ichimoku / Volume — computed from daily closes, educational only (not Updata).';
+      legend.textContent = '';
+      return;
+    }
+    refreshPack();
+    if (!pack?.rows?.length) {
+      honesty.textContent =
+        'Waiting for daily history (Massive EOD / Finnhub / snapshot) before drawing overlays.';
+      legend.textContent = '';
+      return;
+    }
+    const last = pack.rows.at(-1);
+    const asOf = last?.t
+      ? new Date(last.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      : '—';
+    const bits = [];
+    if (state.sma20 && last.sma20 != null) bits.push('SMA20 ' + last.sma20.toFixed(2));
+    if (state.sma50 && last.sma50 != null) bits.push('SMA50 ' + last.sma50.toFixed(2));
+    if (state.sma200 && last.sma200 != null) bits.push('SMA200 ' + last.sma200.toFixed(2));
+    if (state.ema12 && last.ema12 != null) bits.push('EMA12 ' + last.ema12.toFixed(2));
+    if (state.ema26 && last.ema26 != null) bits.push('EMA26 ' + last.ema26.toFixed(2));
+    if (state.bb && last.bbHigh != null) bits.push('BB ' + last.bbLow.toFixed(2) + '–' + last.bbHigh.toFixed(2));
+    if (state.ichimoku) {
+      if (pack.meta.readyIchimoku) bits.push('Ichimoku cloud (daily)');
+      else bits.push('Ichimoku needs ~78 daily bars');
+    }
+    if (state.volume) bits.push(pack.meta.hasVolume ? 'Volume bars' : 'Volume unavailable');
+    const plotted = (typeof E !== 'undefined' && Array.isArray(E.chartPoints)) ? E.chartPoints.length : 0;
+    const historyBit =
+      plotted && plotted < pack.meta.count
+        ? pack.meta.count + ' daily bars in series · ' + plotted + ' in this range'
+        : pack.meta.count + ' daily bars';
+    honesty.textContent =
+      (pack.meta.notice || 'Educational overlays from daily closes · not Updata.') +
+      ' · As of ' +
+      asOf +
+      ' · ' +
+      historyBit +
+      '.';
+    legend.textContent = bits.join(' · ');
+  }
+
+  function volumePad() {
+    if (!(state.volume && dailyOk())) return 0;
+    if (!pack) refreshPack();
+    return pack?.meta?.hasVolume ? 46 : 0;
+  }
+
+  function expandScale(min, max, from, to) {
+    if (!pack || !dailyOk() || !wantsAny()) return { min, max };
+    const { rows, cloud } = TaOverlays.sliceVisible(pack, from, to);
+    const vals = [min, max];
+    for (const row of rows) {
+      if (state.sma20 && finite(row.sma20)) vals.push(row.sma20);
+      if (state.sma50 && finite(row.sma50)) vals.push(row.sma50);
+      if (state.sma200 && finite(row.sma200)) vals.push(row.sma200);
+      if (state.ema12 && finite(row.ema12)) vals.push(row.ema12);
+      if (state.ema26 && finite(row.ema26)) vals.push(row.ema26);
+      if (state.bb) {
+        if (finite(row.bbHigh)) vals.push(row.bbHigh);
+        if (finite(row.bbLow)) vals.push(row.bbLow);
+      }
+      if (state.ichimoku) {
+        if (finite(row.tenkan)) vals.push(row.tenkan);
+        if (finite(row.kijun)) vals.push(row.kijun);
+      }
+    }
+    if (state.ichimoku) {
+      for (const c of cloud) {
+        if (finite(c.senkouA)) vals.push(c.senkouA);
+        if (finite(c.senkouB)) vals.push(c.senkouB);
+      }
+    }
+    const clean = vals.filter(finite);
+    if (!clean.length) return { min, max };
+    return { min: Math.min(...clean), max: Math.max(...clean) };
+  }
+
+  function finite(n) {
+    return typeof n === 'number' && Number.isFinite(n);
+  }
+
+  function strokeKey(ctx, rows, key, X, Y, colour, width) {
+    const pts = rows
+      .filter((r) => finite(r[key]) && finite(r.t))
+      .map((r) => ({ t: r.t, p: r[key] }));
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width || 1.35;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.setLineDash([]);
+    if (typeof Chart43?.strokeSeries === 'function' && Chart43.strokeSeries(ctx, pts, X, Y)) ctx.stroke();
+    else {
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(X(p.t), Y(p.p)) : ctx.moveTo(X(p.t), Y(p.p))));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function paintCloud(ctx, cloud, X, Y) {
+    if (!cloud.length) return;
+    for (let i = 1; i < cloud.length; i++) {
+      const a = cloud[i - 1];
+      const b = cloud[i];
+      if (![a.senkouA, a.senkouB, b.senkouA, b.senkouB].every(finite)) continue;
+      const up = b.senkouA >= b.senkouB;
+      ctx.beginPath();
+      ctx.moveTo(X(a.t), Y(a.senkouA));
+      ctx.lineTo(X(b.t), Y(b.senkouA));
+      ctx.lineTo(X(b.t), Y(b.senkouB));
+      ctx.lineTo(X(a.t), Y(a.senkouB));
+      ctx.closePath();
+      ctx.fillStyle = up ? COLOURS.ichimokuUp : COLOURS.ichimokuDown;
+      ctx.fill();
+    }
+  }
+
+  function paintVolume(ctx, rows, X, plotBottom, volH, histW) {
+    const vols = rows.map((r) => r.v).filter((v) => finite(v) && v > 0);
+    if (!vols.length) return;
+    const vmax = Math.max(...vols);
+    const slot = histW / Math.max(rows.length, 1);
+    const width = Math.max(1.5, Math.min(7, slot * 0.55));
+    for (const row of rows) {
+      if (!finite(row.v) || row.v <= 0) continue;
+      const h = (row.v / vmax) * (volH - 4);
+      const x = X(row.t);
+      const up = row.c >= row.o;
+      ctx.fillStyle = up ? COLOURS.volumeUp : COLOURS.volumeDown;
+      ctx.fillRect(x - width / 2, plotBottom + volH - h, width, h);
+    }
+    ctx.fillStyle = 'rgba(158,182,214,.75)';
+    ctx.font = '9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Volume (daily)', X(rows[0].t), plotBottom + 10);
+  }
+
+  /**
+   * Paint overlays onto the Overview canvas after the main price series.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{X,Y,from,to,pad,histW,plotBottom,ph}} geo
+   */
+  function paint(ctx, geo) {
+    if (!dailyOk() || !wantsAny()) {
+      renderLegend();
+      return;
+    }
+    refreshPack();
+    if (!pack?.rows?.length) {
+      renderLegend();
+      return;
+    }
+    const { rows, cloud } = TaOverlays.sliceVisible(pack, geo.from, geo.to);
+    if (!rows.length) {
+      renderLegend();
+      return;
+    }
+    if (state.ichimoku && pack.meta.readyIchimoku) {
+      paintCloud(ctx, cloud, geo.X, geo.Y);
+      strokeKey(ctx, rows, 'tenkan', geo.X, geo.Y, COLOURS.tenkan, 1.15);
+      strokeKey(ctx, rows, 'kijun', geo.X, geo.Y, COLOURS.kijun, 1.15);
+    }
+    if (state.bb) {
+      strokeKey(ctx, rows, 'bbHigh', geo.X, geo.Y, COLOURS.bb, 1);
+      strokeKey(ctx, rows, 'bbLow', geo.X, geo.Y, COLOURS.bb, 1);
+      strokeKey(ctx, rows, 'bbMid', geo.X, geo.Y, COLOURS.bb, 1);
+    }
+    if (state.sma200) strokeKey(ctx, rows, 'sma200', geo.X, geo.Y, COLOURS.sma200, 1.4);
+    if (state.sma50) strokeKey(ctx, rows, 'sma50', geo.X, geo.Y, COLOURS.sma50, 1.45);
+    if (state.sma20) strokeKey(ctx, rows, 'sma20', geo.X, geo.Y, COLOURS.sma20, 1.45);
+    if (state.ema26) strokeKey(ctx, rows, 'ema26', geo.X, geo.Y, COLOURS.ema26, 1.25);
+    if (state.ema12) strokeKey(ctx, rows, 'ema12', geo.X, geo.Y, COLOURS.ema12, 1.25);
+    if (state.volume && pack.meta.hasVolume && geo.volH > 0) {
+      paintVolume(ctx, rows, geo.X, geo.plotBottom, geo.volH, geo.histW);
+    }
+    renderLegend();
+  }
+
+  function sessionRangeNote(record) {
+    if (!record) return '';
+    const h = Number(record.h);
+    const l = Number(record.l);
+    const pc = Number(record.pc);
+    if (!(finite(h) && finite(l) && h > 0 && l > 0 && h >= l)) return '';
+    const span = ((h - l) / (pc > 0 ? pc : l)) * 100;
+    return (
+      'Finnhub session range ' +
+      l.toFixed(2) +
+      '–' +
+      h.toFixed(2) +
+      (finite(span) ? ' · span ' + span.toFixed(2) + '% of prev close' : '') +
+      ' · quote day high/low, not a Linton support/resistance study'
+    );
+  }
+
+  function bootstrap() {
+    mount();
+    refreshPack();
+    renderLegend();
+  }
+
+  const API = {
+    mount,
+    refresh: bootstrap,
+    paint,
+    expandScale,
+    volumePad,
+    refreshPack,
+    sessionRangeNote,
+    get state() {
+      return { ...state };
+    },
+    get pack() {
+      return pack;
+    },
+  };
+
+  root.TaDesk = API;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap, { once: true });
+  } else {
+    bootstrap();
+  }
+  window.addEventListener('marketdesk:ready', () => setTimeout(bootstrap, 0));
+  window.addEventListener('marketdesk:edition-change', () => setTimeout(() => {
+    mount();
+    if (typeof drawChart === 'function') drawChart();
+  }, 0));
+})(typeof window !== 'undefined' ? window : globalThis);

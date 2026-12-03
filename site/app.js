@@ -445,7 +445,7 @@ function removeStock(sym){
   renderAll();resubscribe();toast(sym+' removed');
 }
 function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?elapsed(q.t):'NO DATA'}</span></div></div>`}
-function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();let featured=E.watch.slice(0,4);$('overview-hero').innerHTML=featured.map(heroHTML).join('');$('overview-watchlist').innerHTML=E.watch.slice(0,7).map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym);return `<div class="watch-row" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';$('overview-chart-source').textContent=E.chartPoints.length>1?E.chartSource:(selected?selected.source:'AWAITING DATA');$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';syncOverviewChartLabel()}
+function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();let featured=E.watch.slice(0,4);$('overview-hero').innerHTML=featured.map(heroHTML).join('');$('overview-watchlist').innerHTML=E.watch.slice(0,7).map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym);return `<div class="watch-row" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';{const lastPt=E.chartPoints?.at?.(-1);const asOf=lastPt?.t?(' · AS OF '+new Date(lastPt.t).toISOString().slice(0,10)):'';$('overview-chart-source').textContent=E.chartPoints.length>1?(E.chartSource+(E.chartSource.includes('AS OF')?'':asOf)):(selected?selected.source:'AWAITING DATA');}$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';syncOverviewChartLabel()}
 function renderMarkets(){
  $('watch-count').textContent=E.watch.length;const tab=$('market-tab-watch');if(tab)tab.textContent='My watchlist ('+E.watch.length+')';
  const key=JSON.stringify(E.watch.map(sym=>[sym,safeName(sym)]));
@@ -1102,7 +1102,8 @@ function drawChart(){
   if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
   if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
   const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const w=rect.width,h=rect.height,pad={left:12,right:67,top:22,bottom:29};
+  const volPad=typeof TaDesk!=='undefined'?TaDesk.volumePad():0;
+  const w=rect.width,h=rect.height,pad={left:12,right:67,top:22,bottom:29+volPad};
   const pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom;
   ctx.clearRect(0,0,w,h);
   if(pw<=0||ph<=0)return;
@@ -1160,6 +1161,11 @@ function drawChart(){
   const candleBars=!focus&&window.Look43?.candleBars?Look43.candleBars(from,to):null;
   if(candleBars)for(const bar of candleBars)values.push(bar.l,bar.h);
   let min=Math.min(...values),max=Math.max(...values);
+  if(!focus&&typeof TaDesk!=='undefined'){
+    TaDesk.mount?.();
+    const expanded=TaDesk.expandScale(min,max,from,to);
+    min=expanded.min;max=expanded.max;
+  }
   const span=Math.max((max-min)*.14,max*(focus ? .00005 : .001),.01);min-=span;max+=span;
   const Y=p=>pad.top+(1-(p-min)/(max-min))*ph;
   ctx.lineWidth=1;ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
@@ -1170,6 +1176,8 @@ function drawChart(){
     ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(w-pad.right+3,yy);ctx.stroke();
     ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';ctx.fillText((max-(max-min)*i/4).toFixed(2),w-4,yy+4);
   }
+  ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
+  ctx.fillText('Price scale',w-4,pad.top-6);ctx.restore();
   const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
   ctx.textAlign='center';ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
   // Fewer vertical guides (ends + mid) keep the field calmer while dates stay readable.
@@ -1268,6 +1276,13 @@ function drawChart(){
     ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
   }
   if(window.Chart43)Chart43.paint(ctx,X,Y,points);
+  if(!focus&&typeof TaDesk!=='undefined'){
+    TaDesk.paint(ctx,{
+      X,Y,from,to,pad,histW,ph,
+      plotBottom:h-pad.bottom,
+      volH:volPad
+    });
+  }
   if(holdPrevious){
     ctx.restore();
     ctx.fillStyle='rgba(8,14,22,.28)';ctx.fillRect(pad.left,pad.top,pw,ph);

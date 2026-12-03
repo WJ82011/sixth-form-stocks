@@ -1,0 +1,76 @@
+/* Technical analysis overlay chrome — calm desk, not a cluttered terminal. */
+.ta-desk-bar{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin:10px 0 4px;
+  padding:10px 12px;
+  border:1px solid var(--line,#253b57);
+  border-radius:14px;
+  background:linear-gradient(180deg,rgba(16,28,42,.72),rgba(10,18,28,.55));
+}
+.ta-desk-toggles{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.ta-desk-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid transparent!important;
+  border-radius:10px!important;
+  background:transparent!important;
+  color:#9eb3d0!important;
+  font:650 10px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
+  padding:7px 10px!important;
+  min-height:0!important;
+  box-shadow:none!important;
+}
+.ta-desk-toggle:hover{color:#e8f1ff!important;background:rgba(40,70,110,.28)!important}
+.ta-desk-toggle.is-on,
+.ta-desk-toggle[aria-pressed="true"]{
+  border-color:rgba(120,160,210,.35)!important;
+  background:rgba(40,78,124,.42)!important;
+  color:#e8f2ff!important;
+}
+.ta-swatch{
+  width:8px;height:8px;border-radius:3px;display:inline-block;
+  background:#8aa0b8;
+}
+.ta-swatch-sma20{background:#eac18b}
+.ta-swatch-sma50{background:#b39af2}
+.ta-swatch-sma200{background:#7ec8e3}
+.ta-swatch-ema12{background:#f0a06a}
+.ta-swatch-ema26{background:#d4a5ff}
+.ta-swatch-bb{background:#8a9bb8}
+.ta-swatch-ichimoku{background:linear-gradient(90deg,#3dd68c,#ff5d73)}
+.ta-swatch-volume{background:rgba(61,214,140,.7)}
+.ta-desk-honesty,
+.ta-desk-legend{
+  margin:0;
+  font:450 10px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  color:#9bb3d4;
+}
+.ta-desk-legend{color:#c5d7eb}
+.range-switch button .desk-range-caption{
+  display:block;
+  font:500 8px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  color:#7f95b0;
+  margin-top:2px;
+  letter-spacing:.02em;
+}
+.range-switch button.active .desk-range-caption{color:#c5d8f0}
+.chart-scale-note{
+  margin:0 0 6px;
+  font:450 10px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  color:#8fa5c0;
+}
+body[data-edition="professional"] .ta-desk-bar{
+  padding:8px 10px;
+  margin:8px 0 2px;
+  border-radius:12px;
+}
+@media (max-width:720px){
+  .ta-desk-toggle{padding:6px 8px!important;font-size:9px!important}
+}
