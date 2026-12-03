@@ -77,9 +77,14 @@ body.look43-on .page-scroll,body.look43-on[data-edition="signal"] .page-scroll,b
 .look43-tiles button{min-width:140px;flex:1;border:0;border-radius:16px;padding:16px;text-align:left;color:#fff}
 .look43-tiles .up{background:#1f8a4d}.look43-tiles .down{background:#9b3b48}
 .look43-tape{grid-column:1 / -1}
-.look43-tape table,#look43-watch table{width:100%;border-collapse:collapse}
-.look43-tape th,.look43-watch th{color:var(--look43-muted);font-weight:500;text-align:left}
-.look43-tape td,.look43-watch td{padding:7px 0;border-top:1px solid var(--look43-line)}
+.look43-tape table,#look43-watch table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.look43-tape th,.look43-watch th{color:var(--look43-muted);font-weight:500;text-align:left;font-size:10px;letter-spacing:.04em}
+.look43-tape td,.look43-watch td{padding:6px 0;border-top:1px solid var(--look43-line);font-size:12px}
+.look43-tape header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.look43-tape-badge{font:700 9px/1 var(--font,system-ui);letter-spacing:.04em;padding:4px 7px;border-radius:999px;border:1px solid #3d5f4a;color:#8cecb9;background:#153026}
+.look43-tape-new td{color:#e8fff2}
+.look43-tape .up{color:var(--green,#5de3a5)}.look43-tape .down{color:var(--red,#ff7f88)}
+body[data-edition="professional"] .look43-tape td{padding:5px 0;font-size:11px}
 body[data-look=professional] #look43-head{font-size:18px}
 body[data-look=professional] #look43-head strong{margin-inline-end:8px}
 body[data-look=professional] #look43-head b{font-size:28px;margin-right:8px}

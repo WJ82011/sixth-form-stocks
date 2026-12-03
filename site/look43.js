@@ -440,13 +440,17 @@ const Look43=window.Look43=(()=>{
     const box=document.getElementById('look43-tape');
     if(!box||box.hidden||typeof E==='undefined'||!E.selected)return;
     const symbol=E.selected;
+    const quote=typeof quoteFor==='function'?quoteFor(symbol):null;
+    const badge=typeof quoteModeBadge==='function'?quoteModeBadge(symbol):{text:quote?'QUOTE':'NO DATA'};
+    const demo=Boolean(E.demoMode);
     try{
-      const data=await api('/api/tape?symbol='+encodeURIComponent(symbol)+'&last=1&limit=8');
+      const data=await api('/api/tape?symbol='+encodeURIComponent(symbol)+'&last=1&limit=12');
       if(symbol!==E.selected)return;
       const cursor=window.Replay43?.active?Replay43.cursor:Infinity;
-      const events=(data.events||[]).filter(event=>Number(event.t)<=cursor).slice(-4).reverse();
-      box.innerHTML=`<header><h2>Live Tape</h2><span>${escapeHtml(symbol)}</span></header><table><thead><tr><th>Time</th><th>Price</th><th>Size</th></tr></thead><tbody>${events.map(event=>{const price=Number(event.p);return `<tr><td>${escapeHtml(new Date(event.t).toLocaleTimeString('en-GB',{hour12:false}))}</td><td>${escapeHtml(money(symbol,price))}</td><td>${escapeHtml(String(event.v??'—'))}</td></tr>`}).join('')||'<tr><td colspan="3">No saved trades for this company yet.</td></tr>'}</tbody></table><p>Saved trades already on this Mac. Replay hides anything after the replay clock.</p>`;
-    }catch(error){if(symbol===E.selected)box.innerHTML='<header><h2>Live Tape</h2></header><p>'+escapeHtml(error.message)+'</p>'}
+      const events=(data.events||[]).filter(event=>Number(event.t)<=cursor).slice(-6).reverse();
+      const feed=demo?'DEMO REPLAY':(data.live?'LIVE TICKS':'RECORDED');
+      box.innerHTML=`<header><h2>Live Tape</h2><span>${escapeHtml(symbol)}</span><em class="look43-tape-badge">${escapeHtml(badge.text)}</em></header><table><thead><tr><th>Time</th><th>Last</th><th>%</th><th>Size</th><th>Feed</th></tr></thead><tbody>${events.map((event,i)=>{const price=Number(event.p);const prior=events[i+1]?Number(events[i+1].p):null;const delta=prior&&prior>0?((price/prior)-1)*100:null;return `<tr class="${i===0?'look43-tape-new':''}"><td>${escapeHtml(new Date(event.t).toLocaleTimeString('en-GB',{hour12:false}))}</td><td>${escapeHtml(money(symbol,price))}</td><td class="${delta==null?'':(delta>=0?'up':'down')}">${delta==null?'—':escapeHtml(pct(delta))}</td><td>${escapeHtml(String(event.v??'—'))}</td><td>${escapeHtml(feed)}</td></tr>`}).join('')||`<tr><td colspan="5">${demo?'No bundled demo trades for this symbol yet.':'No saved trades for this company yet.'}</td></tr>`}</tbody></table><p>${demo?'DEMO tape rows are remapped sample prints — not a live tick stream. Marquee/quote badges stay LIVE · CACHED or SNAPSHOT honestly.':'Saved trades already on this Mac. Replay hides anything after the replay clock.'}</p>`;
+    }catch(error){if(symbol===E.selected)box.innerHTML=`<header><h2>Live Tape</h2><em class="look43-tape-badge">${escapeHtml(badge.text)}</em></header><p>${escapeHtml(error.message)}</p>`}
   }
   function resolveSymbol(query){
     const text=String(query||'').trim();

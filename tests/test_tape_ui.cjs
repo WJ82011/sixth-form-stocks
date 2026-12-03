@@ -3,10 +3,10 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('p
 const dirname=path.resolve(__dirname,'../site'),elements=new Map();
 const canvasContext=()=>({setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}});
 const cls=()=>{let set=new Set();return {add(k){set.add(k)},remove(k){set.delete(k)},toggle(k,force){if(force===true)set.add(k);else if(force===false)set.delete(k);else set.has(k)?set.delete(k):set.add(k);return set.has(k)},contains(k){return set.has(k)}}};
-function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',width:0,height:0,classList:cls(),events:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,cb){this.events[k]=cb},querySelectorAll(){return []},querySelector(){return dom(id+'-nested')},getBoundingClientRect(){return id==='tape-canvas'?{width:1024,height:380,left:0}:{width:100,height:100}},getContext(){return canvasContext()},blur(){},setPointerCapture(){}});return elements.get(id)}
+function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',width:0,height:0,dataset:{},classList:cls(),events:{},setAttribute(k,v){this[k]=v;if(String(k).startsWith('data-'))this.dataset[String(k).slice(5)]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,cb){this.events[k]=cb},querySelectorAll(){return []},querySelector(){return dom(id+'-nested')},getBoundingClientRect(){return id==='tape-canvas'?{width:1024,height:380,left:0}:{width:100,height:100}},getContext(){return canvasContext()},blur(){},setPointerCapture(){}});return elements.get(id)}
 const context={Date,Math,Number,JSON,Object,Array,Set,Map,RegExp,String,Promise,Intl,console,
  window:{devicePixelRatio:2,addEventListener(){},WebSocket:{OPEN:1}},
- document:{readyState:'loading',body:dom('body'),getElementById:dom,addEventListener(){},querySelectorAll(){return []}},
+ document:{readyState:'loading',body:Object.assign(dom('body'),{dataset:{}}),documentElement:{dataset:{}},getElementById:dom,addEventListener(){},querySelectorAll(){return []}},
  localStorage:{getItem(){return null},setItem(){}},
  requestAnimationFrame(fn){fn();return 1},setTimeout(){return 1},clearTimeout(){},setInterval(){return 2},clearInterval(){},URL,Blob};
 vm.createContext(context);
@@ -61,12 +61,17 @@ vm.runInContext('T.lastMarqueeSymbols="AAPL|NVDA";tapeRenderMarquee();',context)
 assert(dom('tape-marquee').innerHTML.includes('tape-mq-set'),'marquee rebuilds after wiped DOM');
 assert(dom('tape-marquee').innerHTML.includes('data-mq="AAPL"'),'marquee includes AAPL');
 assert(dom('tape-marquee').innerHTML.includes('mq-sym'),'marquee uses symbol hierarchy class');
+assert(dom('tape-marquee').innerHTML.includes('mq-stack'),'marquee stacks last + % hierarchy');
 assert(dom('tape-marquee').innerHTML.includes('SNAPSHOT')||dom('tape-marquee').innerHTML.includes('mq-demo'),'marquee stamps honest DEMO/SNAPSHOT badge');
-vm.runInContext(`T.minSize=0;T.events=[{t:${t-20000},p:110,v:100,id:1},{t:${t-5000},p:111,v:50,id:2}];tapeRenderHealth();tapeRenderMetrics(tapeVisible());tapeRenderTrades(tapeVisible());`,context);
+vm.runInContext(`T.minSize=0;T.events=[{t:${t-20000},p:110,v:100,id:1},{t:${t-5000},p:111,v:50,id:2}];tapeRenderHealth();tapeRenderMetrics(tapeVisible());tapeRenderTrades(tapeVisible());tapeRenderCadence();`,context);
 assert(dom('tape-feed-pill').textContent.includes('DEMO TAPE'),'demo feed pill stays DEMO TAPE');
 assert(dom('tape-feed-pill').className.includes('tape-pill-demo'),'demo feed pill uses demo class');
 assert(dom('tape-metric-price-note').textContent.includes('DEMO REPLAY'),'metric note names DEMO replay');
 assert(dom('tape-trades-body').innerHTML.includes('DEMO'),'trade rows label DEMO feed');
+assert(dom('tape-trades-body').innerHTML.includes('tape-row-new'),'newest trade row marked for flash hierarchy');
+assert(dom('tape-cadence').textContent.length>10,'cadence strip renders honesty line');
+assert(/DEMO|SNAPSHOT|CACHED|Finnhub/i.test(dom('tape-cadence').textContent),'cadence names DEMO/SNAPSHOT/CACHED honestly');
+assert(dom('tape-shortcuts').innerHTML.includes('tape-chip-quote'),'chips show last + % hierarchy');
 // Loading state must not look like a stuck empty rebuild while a symbol switch is in flight.
 vm.runInContext(`T.loading=true;T.events=[];T.lastTradeSignature='';tapeRenderTrades([]);tapeRenderHealth();`,context);
 assert(dom('tape-trades-body').innerHTML.includes('Loading recorded trades'),'loading row while tape reloads');
@@ -75,7 +80,12 @@ vm.runInContext(`T.loading=false;T.events=[{t:${t-20000},p:110,v:100,id:1},{t:${
 assert(dom('tape-trades-body').innerHTML.includes('DEMO'),'rows restore after load');
 // Empty-placeholder class alone must force a rebuild even when signature matches.
 dom('tape-marquee').innerHTML='<div class="tape-marquee-empty">still empty</div>';
-vm.runInContext('T.lastMarqueeSymbols="AAPL|NVDA";tapeRenderMarquee();',context);
+vm.runInContext('T.lastMarqueeSymbols="AAPL|NVDA#2";tapeRenderMarquee();',context);
 assert(dom('tape-marquee').innerHTML.includes('tape-mq-set'),'marquee rebuilds from empty placeholder class');
 assert(!dom('tape-marquee').innerHTML.includes('tape-marquee-empty'),'empty placeholder cleared after rebuild');
-console.log('Live Tape marquee rebuild + DEMO honesty assertions passed');
+// Breadth: professional mode can request the full free-tier quote cap (16).
+vm.runInContext(`document.body.dataset.edition='professional';E.watch=['AAPL','NVDA','MSFT','GOOGL','AMZN','META','TSLA','AMD','PLTR','JPM','KO','DIS','NFLX','BA','TSM','TTWO'];`,context);
+assert.equal(vm.runInContext('tapeMarqueeLimit()',context),16,'pro marquee breadth uses PUBLIC_QUOTE_MAX');
+vm.runInContext(`document.body.dataset.edition='signal';`,context);
+assert.ok(vm.runInContext('tapeMarqueeLimit()',context)<=14,'standard marquee stays calmer than pro max');
+console.log('Live Tape marquee rebuild + DEMO honesty + denser cadence assertions passed');

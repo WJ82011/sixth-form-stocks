@@ -148,8 +148,10 @@
     for(const x of events){volume+=x.v;notional+=x.p*x.v;low=Math.min(low,x.p);high=Math.max(high,x.p)}
     const mostRecent=events.length?events.reduce((a,b)=>b.t>a.t?b:a):null;
     const indicator=typeof tapeSymbolIndicators==='function'?tapeSymbolIndicators(sym):null;
+    const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):null;
+    const quoteNote=badge?badge.text+(E.demoMode?' · marquee quotes ≠ tape ticks':''):(E.demoMode?'DEMO / SNAPSHOT quotes':'QUOTE STATUS UNKNOWN');
     target.innerHTML=metrics([
-      ['Selected stock',sym,E.names[sym]||sym],
+      ['Selected stock',sym,(E.names[sym]||sym)+' · '+quoteNote],
       ['Captured trades',count(events.length),T.events.length>=4000?'CAPPED LOCAL SAMPLE':'POSITIVE-VOLUME EVENTS ONLY'],
       ['Observed sample volume',count(volume),'UNITS REPORTED BY FINNHUB'],
       ['Observed sample VWAP',volume>0?price(sym,notional/volume):'—','AVERAGE OF RECORDED TRADES, NOT THE WHOLE MARKET'],
