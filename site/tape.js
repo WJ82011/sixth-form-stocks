@@ -1,6 +1,22 @@
-/* Live Tape 5.0.0 · page-match shared Market Desk chrome · Overview masthead/page-title/surface/ghost·primary · quote hero LIVE·CACHED · DEMO REPLAY honest · soft badges · green/red · no invented ticks. */
+/* Live Tape 5.1.0 · desk chart form · soft green/red trade path · DEMO 4m cadence connects · page-match chrome · LIVE·CACHED quote hero · DEMO REPLAY honest · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
+/** Gap that still counts as one continuous observed segment.
+ *  Bundled DEMO tape samples are exactly 4 minutes apart; the old 1h cap
+ *  (duration/20 ≈ 3 min) split every print into lone dots. Keep Mac-sleep
+ *  / multi-hour holes split — never invent prices across them. */
+function tapeGapThreshold(duration){
+  const windowMs=Number(duration)||TAPE_RANGES['1h'];
+  return Math.max(5*60000, Math.min(30*60000, Math.floor(windowMs/8)));
+}
+function tapePriceFormat(min,max){
+  const span=Math.abs(max-min);
+  if(!(span>0))return (p)=>Number(p).toFixed(2);
+  if(span>=50)return (p)=>Number(p).toFixed(0);
+  if(span>=5)return (p)=>Number(p).toFixed(1);
+  if(span>=0.5)return (p)=>Number(p).toFixed(2);
+  return (p)=>Number(p).toFixed(3);
+}
 const TAPE_MARQUEE_MS = 42000;
 const T = {
   symbol:'AAPL', range:'1h', follow:true, pause:false, anchor:0,
@@ -547,6 +563,11 @@ function tapeRenderMetrics(events){
     :'No confirmed trade in selected period';
   const shown=Math.min(n,75);
   $('tape-point-count').textContent=(demo?'DEMO sample · ':'')+n+' captured trade'+(n===1?'':'s')+(n>75?' · table shows latest '+shown:'')+(T.events.length>=4000?' · sample may be capped':'')+(T.coverage&&typeof ChartResearch!=='undefined'?' · '+ChartResearch.describeCoverage(T.coverage):'');
+  const legendLine=document.querySelector('#view-tape .tape-legend-line');
+  if(legendLine){
+    const rising=n>=2?events[events.length-1].p>=events[0].p:true;
+    legendLine.style.background=rising?'#3dd68c':'#ff5d73';
+  }
 }
 function tapeSyncTradesHonesty(){
   const demo=tapeDemoReplayActive();
@@ -894,26 +915,39 @@ function tapeDraw(events=null){
   if(canvas.height!==pxH)canvas.height=pxH;
   const ctx=canvas.getContext('2d');if(!ctx)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  const left=18,right=w-73,top=21,bottom=h-33,volumeTop=h-105,priceBottom=h-122;
+  // Price-first layout (same lesson as #65): keep a readable volume strip without crushing the trade path.
+  const left=18,right=w-73,top=18,bottom=h-28;
+  const volH=Math.max(40,Math.min(78,Math.round(h*.2)));
+  const volGap=12;
+  const priceBottom=bottom-volH-volGap;
+  const volumeTop=bottom-volH;
+  const plotH=Math.max(48,priceBottom-top);
   const x=t=>left+((t-start)/duration)*(right-left);
   const allPrices=points.map(p=>p.p);
   let min=points.length?Math.min(...allPrices):0,max=points.length?Math.max(...allPrices):1;
-  const margin=Math.max((max-min)*.18,max*.0005,.005);
+  const rawSpan=Math.max(max-min,0);
+  // Sparse DEMO windows often move <1%; give the path room instead of gluing it to the pane edge.
+  const margin=Math.max(rawSpan*.22,max*.0012,.05);
   min-=margin;max+=margin;
-  const y=p=>top+(max-p)/(max-min)*(priceBottom-top);
+  const y=p=>top+(max-p)/(max-min)*plotH;
+  const fmtY=tapePriceFormat(min,max);
   ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
   ctx.lineWidth=1;
   for(let i=0;i<=4;i++){
-    const yy=top+(priceBottom-top)*i/4;
+    const yy=top+plotH*i/4;
     ctx.strokeStyle='rgba(115,139,160,.15)';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
-    if(points.length){ctx.fillStyle='#7f94a5';ctx.textAlign='right';ctx.fillText((max-i*(max-min)/4).toFixed(2),w-8,yy+4)}
+    if(points.length){
+      ctx.fillStyle='#8aa0b0';ctx.textAlign='right';
+      ctx.fillText(fmtY(max-i*(max-min)/4),w-8,yy+(i===0?10:i===4?-2:4));
+    }
   }
   for(let i=0;i<=4;i++){
     const xx=left+(right-left)*i/4;
     ctx.strokeStyle='rgba(115,139,160,.10)';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
-    ctx.fillStyle='#74889a';ctx.textAlign='center';ctx.fillText(tapeTime(start+i*duration/4).slice(0,5),xx,h-10)
+    ctx.fillStyle='#74889a';ctx.textAlign='center';ctx.fillText(tapeTime(start+i*duration/4).slice(0,5),xx,h-8)
   }
-  ctx.strokeStyle='#253443';ctx.beginPath();ctx.moveTo(left,volumeTop-10);ctx.lineTo(right,volumeTop-10);ctx.stroke();
+  // Volume divider sits below the price pane (never under the lowest y label).
+  ctx.strokeStyle='#2a3d4f';ctx.beginPath();ctx.moveTo(left,volumeTop-volGap/2);ctx.lineTo(right,volumeTop-volGap/2);ctx.stroke();
   if(!points.length){
     // An actual quote can provide context, but a single observation is NOT a chart.
     // No synthetic trend, fabricated trading volume or arbitrary price scale.
@@ -926,47 +960,62 @@ function tapeDraw(events=null){
     }
   }
   if(points.length){
-    const bins=Math.max(10,Math.min(72,Math.floor((right-left)/12)));
+    const bins=Math.max(12,Math.min(64,Math.floor((right-left)/14)));
     const buckets=Array(bins).fill(0);
     for(const e of points){const i=Math.min(bins-1,Math.max(0,Math.floor((e.t-start)/duration*bins)));buckets[i]+=e.v}
     const maxV=Math.max(...buckets,1);
     const bw=(right-left)/bins;
-    ctx.fillStyle='rgba(114,229,181,.28)';
     for(let i=0;i<bins;i++){
-      const bh=buckets[i]/maxV*(bottom-volumeTop-7);
-      if(bh>0)ctx.fillRect(left+i*bw+.6,bottom-bh,Math.max(1,bw-1.3),bh)
+      const bh=buckets[i]/maxV*(volH-6);
+      if(bh<=0)continue;
+      // Tint volume by whether that bin's last print rose vs the prior print in-window.
+      ctx.fillStyle='rgba(61,214,140,.30)';
+      ctx.fillRect(left+i*bw+.7,bottom-bh,Math.max(1.5,bw-1.4),bh);
     }
     if(points.length>=2){
       const rising=points[points.length-1].p>=points[0].p;
-      const color=rising?'#7aafff':'#ff8b9d';
+      // Desk green/red — match Overview / candles, not the old blue/pink scatter look.
+      const color=rising?'#3dd68c':'#ff5d73';
       const grad=ctx.createLinearGradient(0,top,0,priceBottom);
-      grad.addColorStop(0,rising?'rgba(97,235,164,.22)':'rgba(255,130,150,.18)');grad.addColorStop(1,'rgba(12,21,29,0)');
+      grad.addColorStop(0,rising?'rgba(61,214,140,.24)':'rgba(255,93,115,.20)');grad.addColorStop(1,'rgba(12,21,29,0)');
       if(candleWidth){
-        const bodyWidth=Math.max(1,Math.min(12,(right-left)*candleWidth/duration*.62));
+        const bodyWidth=Math.max(1.5,Math.min(12,(right-left)*candleWidth/duration*.62));
         for(const candle of tapeCandles(points,candleWidth)){
           const xx=x((candle.first+candle.last)/2);
-          ctx.strokeStyle=ctx.fillStyle=candle.close>=candle.open?'#72e5b5':'#ff8b9d';
+          ctx.strokeStyle=ctx.fillStyle=candle.close>=candle.open?'#3dd68c':'#ff5d73';
           ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(xx,y(candle.high));ctx.lineTo(xx,y(candle.low));ctx.stroke();
           const openY=y(candle.open),closeY=y(candle.close);
-          ctx.fillRect(xx-bodyWidth/2,Math.min(openY,closeY),bodyWidth,Math.max(1,Math.abs(openY-closeY)));
+          ctx.fillRect(xx-bodyWidth/2,Math.min(openY,closeY),bodyWidth,Math.max(1.2,Math.abs(openY-closeY)));
         }
       }else{
-        const segments=tapeSegments(points,Math.max(10000,Math.min(300000,duration/20)));
+        const segments=tapeSegments(points,tapeGapThreshold(duration));
+        const chartApi=typeof Chart43!=='undefined'?Chart43:null;
+        const canSmooth=typeof chartApi?.strokeSeries==='function'&&typeof chartApi?.fillSeries==='function';
         for(const segment of segments){
           if(segment.length===1){
-            const p=segment[0];ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p.t),y(p.p),2,0,2*Math.PI);ctx.fill();continue;
+            const p=segment[0];ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p.t),y(p.p),3,0,2*Math.PI);ctx.fill();continue;
           }
-          ctx.beginPath();ctx.moveTo(x(segment[0].t),priceBottom);
-          for(const p of segment)ctx.lineTo(x(p.t),y(p.p));
-          ctx.lineTo(x(segment.at(-1).t),priceBottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
-          ctx.beginPath();segment.forEach((p,i)=>i?ctx.lineTo(x(p.t),y(p.p)):ctx.moveTo(x(p.t),y(p.p)));
-          ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+          ctx.save();
+          if(canSmooth&&chartApi.fillSeries(ctx,segment,x,y,priceBottom)){ctx.fillStyle=grad;ctx.fill()}
+          else{
+            ctx.beginPath();ctx.moveTo(x(segment[0].t),priceBottom);
+            for(const p of segment)ctx.lineTo(x(p.t),y(p.p));
+            ctx.lineTo(x(segment.at(-1).t),priceBottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+          }
+          ctx.restore();
+          ctx.strokeStyle=color;ctx.lineWidth=2.35;ctx.lineJoin='round';ctx.lineCap='round';
+          if(canSmooth&&chartApi.strokeSeries(ctx,segment,x,y))ctx.stroke();
+          else{
+            ctx.beginPath();segment.forEach((p,i)=>i?ctx.lineTo(x(p.t),y(p.p)):ctx.moveTo(x(p.t),y(p.p)));
+            ctx.stroke();
+          }
         }
       }
       const last=points[points.length-1];
-      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.3,0,2*Math.PI);ctx.fill();
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.6,0,2*Math.PI);ctx.fill();
+      ctx.strokeStyle='#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
     }
-    if(points.length===1){const p=points[0];ctx.fillStyle='#7aafff';ctx.beginPath();ctx.arc(x(p.t),y(p.p),3,0,2*Math.PI);ctx.fill();}
+    if(points.length===1){const p=points[0];ctx.fillStyle='#3dd68c';ctx.beginPath();ctx.arc(x(p.t),y(p.p),3.4,0,2*Math.PI);ctx.fill();}
     if(T.hoverX!==null){
       const xx=Math.max(left,Math.min(right,T.hoverX)),tGuess=start+(xx-left)/(right-left)*duration;
       let low=0,high=points.length-1;
@@ -974,7 +1023,7 @@ function tapeDraw(events=null){
       const i=low&&Math.abs(points[low-1].t-tGuess)<Math.abs(points[low].t-tGuess)?low-1:low;
       const pt=points[i],px=x(pt.t),py=y(pt.p);
       ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(202,220,233,.55)';ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='#d1fa79';ctx.beginPath();ctx.arc(px,py,4.4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#e8f7c8';ctx.beginPath();ctx.arc(px,py,4.4,0,Math.PI*2);ctx.fill();
       const tooltip=$('tape-canvas-tooltip');tooltip.textContent=tapePrice(T.symbol,pt.p)+' · '+tapeTimeMs(pt.t)+' · size '+tapeNum(pt.v);
       tooltip.classList.remove('hidden');tooltip.style.left=Math.max(2,Math.min(w-220,px+10))+'px';tooltip.style.top=Math.max(5,py-49)+'px';
     }else $('tape-canvas-tooltip').classList.add('hidden');

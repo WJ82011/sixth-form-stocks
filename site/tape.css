@@ -1,7 +1,7 @@
-/* Live Tape page-match 5.0 · Shared Market Desk chrome (Overview / Charts peers).
+/* Live Tape page-match 5.1 · Shared Market Desk chrome (Overview / Charts peers).
    Masthead · page-title · surface · panel-head · ghost/primary buttons · dashboard-grid.
    Honesty: LIVE·CACHED quote hero vs DEMO REPLAY trades · soft curves · green/red · Standard/Pro.
-   Kill private Demo Tape product energy · no Yahoo/paid feeds. */
+   Desk chart form: green/red path legend · no Yahoo/paid feeds. */
 
 #view-tape{
   --tape-radius:var(--radius,22px);
@@ -471,8 +471,8 @@ body[data-edition="signal"] #view-tape #tape-board-title{
   color:#8ca3af;font-size:10px;margin:8px 0 10px
 }
 #view-tape .tape-chart-legend>span{display:flex;align-items:center;gap:7px}
-#view-tape .tape-legend-line{display:inline-block;height:2px;width:22px;background:#70eaaa;border-radius:2px}
-#view-tape .tape-legend-bar{display:inline-block;width:10px;height:10px;background:#457f69;border-radius:1px}
+#view-tape .tape-legend-line{display:inline-block;height:2px;width:22px;background:#3dd68c;border-radius:2px}
+#view-tape .tape-legend-bar{display:inline-block;width:10px;height:10px;background:rgba(61,214,140,.45);border-radius:1px}
 #view-tape .tape-integrity{
   display:flex;gap:15px;align-items:flex-start;padding:11px 0 0;border-top:1px solid #273941
 }
