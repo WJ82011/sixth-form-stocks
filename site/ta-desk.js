@@ -71,7 +71,12 @@
   }
 
   function dailyOk() {
-    return typeof E !== 'undefined' && !['1H', '1D'].includes(E.range) && !window.Replay43?.active;
+    if (typeof E === 'undefined') return false;
+    if (['1H', '1D'].includes(E.range) || window.Replay43?.active) return false;
+    // Hold overlays while the chart is dimmed / swapping symbol or range —
+    // never paint daily studies over prior intraday ticks or the wrong series.
+    if (E.chartUpdating || E.chartStale) return false;
+    return true;
   }
 
   function sourceBars() {
@@ -80,7 +85,7 @@
     if (Array.isArray(fromLook) && fromLook.length >= 5 && window.Look43?.barsSymbol === E.selected) {
       return fromLook;
     }
-    // Fall back to plotted closes (line chart / no OHLC yet).
+    // Fall back to plotted closes (line chart / no OHLC yet) only when settled.
     return (E.chartPoints || []).map((p) => ({ t: p.t, p: p.p, c: p.p }));
   }
 
@@ -168,6 +173,12 @@
     const honesty = document.getElementById('ta-desk-honesty');
     const legend = document.getElementById('ta-desk-legend');
     if (!honesty || !legend) return;
+    if (typeof E !== 'undefined' && (E.chartUpdating || E.chartStale)) {
+      honesty.textContent =
+        'Overlays paused while the chart updates — waiting for settled daily bars for this symbol and range.';
+      legend.textContent = '';
+      return;
+    }
     if (!dailyOk()) {
       honesty.textContent =
         'TA overlays need a daily range (1W+). 1H / 24H stay DEMO/SNAPSHOT on free Finnhub + Massive Basic — no invented intraday ticks.';

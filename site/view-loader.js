@@ -8,7 +8,7 @@
     '/navigation.js',
     '/market-hours.js',
     '/chart-research.js',
-    '/ta-overlays.js?v=6.9.15',
+    '/ta-overlays.js?v=6.9.16',
     '/shell43.js?v=6.9.6',
     '/look43.js?v=6.9.15',
     '/design.js?v=6.8.7',
@@ -25,7 +25,7 @@
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.0c',
     '/chart43.js?v=6.9.11',
-    '/ta-desk.js?v=6.9.15',
+    '/ta-desk.js?v=6.9.16',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
@@ -39,7 +39,7 @@
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',
     '/pro-dashboard.css?v=6.9.15',
-    '/ta-desk.css?v=6.9.15',
+    '/ta-desk.css?v=6.9.16',
   ];
 
   const BUNDLES = {
@@ -86,7 +86,7 @@
       styles: ['/desk61.css?v=6.0.0e'],
     },
     'forecast-lab': {
-      scripts: ['/ta-overlays.js?v=6.9.15', '/v19-models.js?v=6.9.15', '/v19.js?v=6.9.15'],
+      scripts: ['/ta-overlays.js?v=6.9.16', '/v19-models.js?v=6.9.16', '/v19.js?v=6.9.16'],
       styles: ['/v19.css', '/research-v17.css', '/research-v18.css'],
       after: () => {
         if (typeof setupV19 === 'function') setupV19();

@@ -19,18 +19,32 @@ function v19SvgLine(rows,key,x,y,colour,cls=''){let path='',open=false;
  return '<path d="'+path+'" fill="none" stroke="'+colour+'" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="'+cls+'"/>'}
 function v19DrawIndicators(){const rows=indicatorRows,root=$('ind-chart'),st=$('ind-stats');if(!rows.length)return;
  const selected=[...document.querySelectorAll('[data-indicator]:checked')].map(x=>x.dataset.indicator),slice=rows.slice(-Math.min(260,rows.length));
- const keys=['close',...(selected.includes('sma20')?['sma20']:[]),...(selected.includes('sma50')?['sma50']:[]),...(selected.includes('ema12')?['ema12']:[]),...(selected.includes('ema26')?['ema26']:[]),...(selected.includes('bb')?['bbHigh','bbLow']:[]),...(selected.includes('ichimoku')?['tenkan','kijun','spanA','spanB']:[])];
+ // Prefer displaced Ichimoku cloud (senkouA/B shifted +26) from TaOverlays — spanA/spanB on rows are pre-shift inputs only.
+ let cloudByT=null;
+ if(selected.includes('ichimoku')&&typeof TaOverlays!=='undefined'&&typeof TaOverlays.compute==='function'){
+  const pack=TaOverlays.compute(rows.map(r=>({t:r.t,c:r.close,o:r.o,h:r.h,l:r.l,v:r.v})));
+  const offset=Math.max(0,rows.length-slice.length);
+  cloudByT=new Map((pack.cloud||[]).slice(offset).map(c=>[c.t,c]));
+  slice.forEach(p=>{const c=cloudByT.get(p.t);p.senkouA=c&&Number.isFinite(c.senkouA)?c.senkouA:null;p.senkouB=c&&Number.isFinite(c.senkouB)?c.senkouB:null;});
+ }
+ const keys=['close',...(selected.includes('sma20')?['sma20']:[]),...(selected.includes('sma50')?['sma50']:[]),...(selected.includes('ema12')?['ema12']:[]),...(selected.includes('ema26')?['ema26']:[]),...(selected.includes('bb')?['bbHigh','bbLow']:[]),...(selected.includes('ichimoku')?['tenkan','kijun','senkouA','senkouB']:[])];
  const values=slice.flatMap(p=>keys.map(k=>p[k]).filter(Number.isFinite)),low=Math.min(...values),high=Math.max(...values),pad=Math.max((high-low)*.12,.1),min=low-pad,max=high+pad;
  const W=930,H=340,l=74,r=17,t=20,b=46,x=i=>l+(W-l-r)*i/Math.max(1,slice.length-1),y=v=>t+(max-v)*(H-t-b)/(max-min);
  const grid=[0,.25,.5,.75,1].map(a=>{const val=min+a*(max-min),yy=y(val);return '<line x1="'+l+'" x2="'+(W-r)+'" y1="'+yy+'" y2="'+yy+'" stroke="#30434c" stroke-dasharray="3 5"/><text x="'+(l-8)+'" y="'+(yy+4)+'" text-anchor="end" fill="#92aab5" font-size="12">'+val.toFixed(2)+'</text>'}).join('');
  let bands='';if(selected.includes('bb')){let top=[],bottom=[];slice.forEach((p,i)=>{if(p.bbHigh!==null){top.push(x(i)+','+y(p.bbHigh));bottom.push(x(i)+','+y(p.bbLow))}});if(top.length)bands='<polygon points="'+top.concat(bottom.reverse()).join(' ')+'" fill="#9c8bd5" opacity=".11"/>'}
+ let cloudPoly='';
+ if(selected.includes('ichimoku')){
+  let top=[],bottom=[];
+  slice.forEach((p,i)=>{if(Number.isFinite(p.senkouA)&&Number.isFinite(p.senkouB)){top.push(x(i)+','+y(p.senkouA));bottom.push(x(i)+','+y(p.senkouB))}});
+  if(top.length)cloudPoly='<polygon points="'+top.concat(bottom.reverse()).join(' ')+'" fill="#3dd68c" opacity=".12"/>';
+ }
  const lines=v19SvgLine(slice,'close',x,y,'#8bd9d3')
   +(selected.includes('sma20')?v19SvgLine(slice,'sma20',x,y,'#eac18b'):'')
   +(selected.includes('sma50')?v19SvgLine(slice,'sma50',x,y,'#b39af2'):'')
   +(selected.includes('ema12')?v19SvgLine(slice,'ema12',x,y,'#f0a06a'):'')
   +(selected.includes('ema26')?v19SvgLine(slice,'ema26',x,y,'#d4a5ff'):'')
   +(selected.includes('bb')?v19SvgLine(slice,'bbHigh',x,y,'#a7a6d9')+v19SvgLine(slice,'bbLow',x,y,'#a7a6d9'):'')
-  +(selected.includes('ichimoku')?v19SvgLine(slice,'tenkan',x,y,'#5ec8ff')+v19SvgLine(slice,'kijun',x,y,'#f0c14a')+v19SvgLine(slice,'spanA',x,y,'#3dd68c88')+v19SvgLine(slice,'spanB',x,y,'#ff5d7388'):'');
+  +(selected.includes('ichimoku')?v19SvgLine(slice,'tenkan',x,y,'#5ec8ff')+v19SvgLine(slice,'kijun',x,y,'#f0c14a')+v19SvgLine(slice,'senkouA',x,y,'#3dd68c88')+v19SvgLine(slice,'senkouB',x,y,'#ff5d7388'):'');
  const dates=[0,Math.floor((slice.length-1)/2),slice.length-1].map(i=>'<text x="'+x(i)+'" y="'+(H-16)+'" text-anchor="middle" fill="#9aadb9" font-size="12">'+v19NiceDate(slice[i].t)+'</text>').join('');
  root.innerHTML='<div class="v19-legend"><span><i class="c-teal"></i>Daily closes</span>'
   +(selected.includes('sma20')?'<span><i class="c-amber"></i>SMA 20</span>':'')
@@ -38,13 +52,13 @@ function v19DrawIndicators(){const rows=indicatorRows,root=$('ind-chart'),st=$('
   +(selected.includes('ema12')?'<span><i class="c-amber"></i>EMA 12</span>':'')
   +(selected.includes('ema26')?'<span><i class="c-purple"></i>EMA 26</span>':'')
   +(selected.includes('bb')?'<span><i class="c-grey"></i>Bollinger ±2σ</span>':'')
-  +(selected.includes('ichimoku')?'<span><i class="c-grey"></i>Ichimoku (daily educational)</span>':'')
-  +'</div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Past daily closing prices and selected chart indicators" preserveAspectRatio="xMidYMid meet">'+grid+bands+lines+dates+'</svg>';
+  +(selected.includes('ichimoku')?'<span><i class="c-grey"></i>Ichimoku cloud (+26 displace)</span>':'')
+  +'</div><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Past daily closing prices and selected chart indicators" preserveAspectRatio="xMidYMid meet">'+grid+bands+cloudPoly+lines+dates+'</svg>';
  const last=rows.at(-1),pct=(v)=>v==null?'Not enough daily prices':Number(v).toFixed(2);
  st.innerHTML='<div class="v19-metrics"><article><small>RECORDED CLOSING PRICE</small><strong>'+v19Money(last.close)+'</strong></article><article><small>20-DAY AVERAGE</small><strong>'+pct(last.sma20)+'</strong></article><article><small>50-DAY AVERAGE</small><strong>'+pct(last.sma50)+'</strong></article><article><small>14-DAY PRICE MOMENTUM (RSI)</small><strong>'+(last.rsi14==null?'Not enough daily prices':last.rsi14.toFixed(1)+'/100')+'</strong></article></div>'
   +(selected.includes('ema12')||selected.includes('ema26')||selected.includes('ichimoku')?'<div class="v19-metrics"><article><small>EMA 12</small><strong>'+pct(last.ema12)+'</strong></article><article><small>EMA 26</small><strong>'+pct(last.ema26)+'</strong></article><article><small>TENKAN / KIJUN</small><strong>'+pct(last.tenkan)+' / '+pct(last.kijun)+'</strong></article><article><small>HONESTY</small><strong>Daily educational · not Updata</strong></article></div>':'');
  if(selected.includes('rsi')){const n=last.rsi14;st.innerHTML+='<div class="v19-rsi"><span>14-day RSI — recent price momentum, not advice to buy or sell</span><progress class="v19-rsi-progress" max="100" value="'+(n==null?0:n)+'"></progress><small>0 to 100. Below 30 is often called “oversold”; above 70 “overbought”. Neither guarantees a price reversal.</small></div>'}
- if(selected.includes('ichimoku'))st.innerHTML+='<p class="v19-muted">Ichimoku lines use daily highs/lows when OHLC is available, otherwise closes. Educational on free Massive EOD — not a multi-feed Updata Ichimoku desk.</p>';
+ if(selected.includes('ichimoku'))st.innerHTML+='<p class="v19-muted">Ichimoku tenkan/kijun use daily highs/lows when OHLC is available; the cloud is the standard +26-session displacement (same as Overview). Educational on free Massive EOD — not a multi-feed Updata Ichimoku desk.</p>';
 }
 function v19ValInputs(){const read=id=>{const value=$(id).value.trim();if(!value)throw Error('Fill in each required figure. Empty fields are not guessed.');return Number(value)};
  return {fcf:read('dcf-fcf'),growth:read('dcf-growth'),discount:read('dcf-discount'),terminal:read('dcf-terminal'),netDebt:read('dcf-netdebt'),shares:read('dcf-shares')};}
