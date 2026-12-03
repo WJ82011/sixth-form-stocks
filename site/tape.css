@@ -673,19 +673,33 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-instruments-bar{justify-content:flex-start;padding:10px 12px 6px}
   #view-tape .tape-search-wrap{max-width:none}
   #view-tape .tape-session-line{gap:8px;padding:7px 12px}
-  /* Single-column desk stack: quote → watchlist → chart → trades (no side-by-side crush) */
+  /* Single-column desk stack: quote → watchlist → chart → trades (no side-by-side crush).
+     display:contents reparents panels — lock min-width so the marquee max-content track cannot blow the page out. */
   #view-tape .tape-grid,
   #view-tape .tape-grid.tape-workspace{
-    display:flex;flex-direction:column;gap:12px
+    display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;max-width:100%;overflow-x:clip
   }
   #view-tape .tape-primary,
   #view-tape .tape-secondary{display:contents}
-  #view-tape .tape-quote-panel{order:1}
+  #view-tape .tape-quote-panel,
+  #view-tape .tape-symbol-panel,
+  #view-tape .tape-chart-panel,
+  #view-tape .tape-trades-panel{
+    min-width:0;width:100%;max-width:100%;box-sizing:border-box
+  }
+  #view-tape .tape-quote-panel{order:1;overflow:hidden}
   #view-tape .tape-symbol-panel{order:2}
   #view-tape .tape-chart-panel{order:3}
   #view-tape .tape-trades-panel{order:4}
+  #view-tape .tape-stage,
+  #view-tape .tape-stage-focus,
+  #view-tape .tape-stage-stream,
+  #view-tape .tape-marquee-shell{
+    min-width:0;max-width:100%;width:100%
+  }
   #view-tape .tape-stage-focus{grid-template-columns:1fr!important}
   #view-tape .tape-stage .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-tape .tape-marquee-track{max-width:none} /* track may be wide; shell clips */
 }
 @media(max-width:620px){
   #view-tape .tape-instruments-bar{flex-wrap:wrap}
