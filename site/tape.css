@@ -671,27 +671,31 @@ body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{padding:8px
 }
 
 
-/* 1.4.2 — Professional denser stage: stream | focus side-by-side so hero stays above the fold */
-@media(min-width:1100px){
-  body[data-edition="professional"] #view-tape .tape-stage{
-    display:grid;
-    grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);
-    grid-template-areas:
-      "pro pro"
-      "stream focus";
-    align-items:stretch;
-  }
-  body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{grid-area:pro}
-  body[data-edition="professional"] #view-tape .tape-stage-stream{
-    grid-area:stream;border-bottom:0;border-right:1px solid #243852;display:flex;flex-direction:column;min-width:0
-  }
-  body[data-edition="professional"] #view-tape .tape-stage-focus{
-    grid-area:focus;grid-template-columns:1fr;border-left:0
-  }
-  body[data-edition="professional"] #view-tape .tape-stage .tape-quote-hero{
-    border-right:0!important;border-bottom:1px solid #243852!important
-  }
-  body[data-edition="professional"] #view-tape .tape-stage .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body[data-edition="professional"] #view-tape .tape-stage .tape-marquee-shell{flex:1;min-height:46px;height:auto}
-  body[data-edition="professional"] #view-tape .tape-stage .tape-cadence{margin-top:auto!important}
+/* 1.4.3 — keep horizontal marquee; compact Pro stage; clear nested metrics chrome */
+#view-tape .tape-stage .tape-metrics{
+  margin:0!important;padding:0!important;gap:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
 }
+body[data-edition="professional"] #view-tape .tape-stage .tape-metrics,
+body[data-edition="signal"] #view-tape .tape-stage .tape-metrics{
+  background:transparent!important;border:0!important;box-shadow:none!important
+}
+body[data-edition="professional"] #view-tape .tape-head{margin-bottom:10px}
+body[data-edition="professional"] #view-tape .tape-head h1{font-size:32px;margin:4px 0 4px}
+body[data-edition="professional"] #view-tape .tape-head p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body[data-edition="professional"] #view-tape .tape-switcher{margin-bottom:8px;padding:10px 12px 6px}
+body[data-edition="professional"] #view-tape .tape-shortcuts{padding:6px 2px 4px;margin-top:2px}
+body[data-edition="professional"] #view-tape .tape-chip{min-width:118px;min-height:58px;padding:7px 8px}
+body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{padding:6px 12px 4px!important}
+body[data-edition="professional"] #view-tape .tape-stage > .pro-tape .pro-stat{padding:6px 8px}
+body[data-edition="professional"] #view-tape .tape-stage > .pro-tape .pro-stat strong{font-size:13px}
+body[data-edition="professional"] #view-tape .tape-stage > .pro-tape .pro-footnote{display:none}
+body[data-edition="professional"] #view-tape .tape-stage .tape-marquee-shell{height:44px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-cadence{padding:5px 10px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-quote-hero{padding:10px 12px}
+body[data-edition="professional"] #view-tape .tape-quote-hero-main b{font-size:22px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-metric{padding:8px 10px}
+body[data-edition="professional"] #view-tape .tape-metric-value{font-size:17px;margin:5px 0 2px}
+body[data-edition="professional"] #view-tape .tape-metric small{font-size:9px}
+#view-tape .tape-search-wrap{overflow:visible}
+#view-tape .tape-switcher-main,#view-tape .tape-switcher-actions{overflow:visible}
