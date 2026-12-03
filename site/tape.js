@@ -1,4 +1,4 @@
-/* Live Tape 5.1.0 · desk chart form · soft green/red trade path · DEMO 4m cadence connects · page-match chrome · LIVE·CACHED quote hero · DEMO REPLAY honest · no invented ticks. */
+/* Live Tape 5.2.0 · desk chart verify+polish · soft green/red path · honest DEMO caption · volume tint · observed print marks · DEMO 4m cadence · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
@@ -8,6 +8,48 @@ const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600
 function tapeGapThreshold(duration){
   const windowMs=Number(duration)||TAPE_RANGES['1h'];
   return Math.max(5*60000, Math.min(30*60000, Math.floor(windowMs/8)));
+}
+/** Axis clock for the selected window — short ranges need seconds so 1M labels do not collapse. */
+function tapeAxisTime(t,duration){
+  const stamp=tapeTime(t);
+  return (Number(duration)||0)<=5*60000?stamp:stamp.slice(0,5);
+}
+/**
+ * Chart footer caption. Never pipe DEMO / host `{label,gaps}` packets through
+ * ChartResearch.describeCoverage — that Charts helper expects freshness/asOf/source
+ * and otherwise prints "Source not labelled · timestamp unavailable".
+ */
+function tapeChartCaption(events){
+  const n=Array.isArray(events)?events.length:0;
+  const shown=Math.min(n,75);
+  const demo=tapeDemoReplayActive();
+  const parts=[];
+  parts.push((demo?'DEMO sample · ':'')+n+' captured trade'+(n===1?'':'s'));
+  if(n>75)parts.push('table shows latest '+shown);
+  if(T.events.length>=4000)parts.push('sample may be capped');
+  if(demo){
+    parts.push('remapped clock');
+    parts.push('not live Finnhub prints');
+    return parts.join(' · ');
+  }
+  const cov=T.coverage;
+  if(cov&&typeof cov==='object'){
+    if(typeof ChartResearch!=='undefined'&&(cov.freshness||cov.source||Number.isFinite(cov.asOf)||('complete' in cov))){
+      const described=ChartResearch.describeCoverage(cov);
+      if(described)parts.push(described);
+    }else if(cov.label||cov.source){
+      parts.push(String(cov.label||cov.source));
+      if(Number(cov.gaps||cov.tradingGapCount)>0)parts.push(Number(cov.gaps||cov.tradingGapCount)+' gap'+(Number(cov.gaps||cov.tradingGapCount)===1?'':'s'));
+    }
+  }
+  return parts.join(' · ');
+}
+function tapeSyncIntegrityCopy(){
+  const copy=$('tape-integrity-copy');
+  if(!copy)return;
+  copy.textContent=tapeDemoReplayActive()
+    ?'DEMO REPLAY rows are remapped sample prints from the admissions bundle — not live Finnhub executions. The soft path connects observed sample stamps only; blank intervals stay blank. LIVE · CACHED quotes in the hero are a separate REST last. Sizes and averages describe this DEMO sample.'
+    :'Only Finnhub messages with a reported trade size above zero count as trades here. Updates with no trade size are shown separately. Lines and candles use recorded trade prices. Blank intervals stay visible. Sizes and averages describe this captured sample.';
 }
 function tapePriceFormat(min,max){
   const span=Math.abs(max-min);
@@ -561,12 +603,18 @@ function tapeRenderMetrics(events){
   $('tape-last-time').textContent=last
     ?(demo?'Latest DEMO sample in view: '+tapeFullTime(last.t)+' · remapped clock':'Latest in view: '+tapeFullTime(last.t))
     :'No confirmed trade in selected period';
-  const shown=Math.min(n,75);
-  $('tape-point-count').textContent=(demo?'DEMO sample · ':'')+n+' captured trade'+(n===1?'':'s')+(n>75?' · table shows latest '+shown:'')+(T.events.length>=4000?' · sample may be capped':'')+(T.coverage&&typeof ChartResearch!=='undefined'?' · '+ChartResearch.describeCoverage(T.coverage):'');
-  const legendLine=document.querySelector('#view-tape .tape-legend-line');
+  $('tape-point-count').textContent=tapeChartCaption(events);
+  tapeSyncIntegrityCopy();
+  const legendLine=typeof document.querySelector==='function'
+    ?document.querySelector('#view-tape .tape-legend-line')
+    :null;
   if(legendLine){
     const rising=n>=2?events[events.length-1].p>=events[0].p:true;
     legendLine.style.background=rising?'#3dd68c':'#ff5d73';
+    if(legendLine.classList){
+      legendLine.classList.toggle('is-down',!rising);
+      legendLine.classList.toggle('is-up',rising);
+    }
   }
 }
 function tapeSyncTradesHonesty(){
@@ -915,13 +963,13 @@ function tapeDraw(events=null){
   if(canvas.height!==pxH)canvas.height=pxH;
   const ctx=canvas.getContext('2d');if(!ctx)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  // Price-first layout (same lesson as #65): keep a readable volume strip without crushing the trade path.
-  const left=18,right=w-73,top=18,bottom=h-28;
-  const volH=Math.max(40,Math.min(78,Math.round(h*.2)));
-  const volGap=12;
+  // Price-first layout (same lesson as #65): readable volume strip, no price crush.
+  const left=18,right=w-76,top=18,bottom=h-28;
+  const volH=Math.max(52,Math.min(92,Math.round(h*.24)));
+  const volGap=14;
   const priceBottom=bottom-volH-volGap;
   const volumeTop=bottom-volH;
-  const plotH=Math.max(48,priceBottom-top);
+  const plotH=Math.max(52,priceBottom-top);
   const x=t=>left+((t-start)/duration)*(right-left);
   const allPrices=points.map(p=>p.p);
   let min=points.length?Math.min(...allPrices):0,max=points.length?Math.max(...allPrices):1;
@@ -944,7 +992,7 @@ function tapeDraw(events=null){
   for(let i=0;i<=4;i++){
     const xx=left+(right-left)*i/4;
     ctx.strokeStyle='rgba(115,139,160,.10)';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
-    ctx.fillStyle='#74889a';ctx.textAlign='center';ctx.fillText(tapeTime(start+i*duration/4).slice(0,5),xx,h-8)
+    ctx.fillStyle='#74889a';ctx.textAlign='center';ctx.fillText(tapeAxisTime(start+i*duration/4,duration),xx,h-8)
   }
   // Volume divider sits below the price pane (never under the lowest y label).
   ctx.strokeStyle='#2a3d4f';ctx.beginPath();ctx.moveTo(left,volumeTop-volGap/2);ctx.lineTo(right,volumeTop-volGap/2);ctx.stroke();
@@ -961,15 +1009,26 @@ function tapeDraw(events=null){
   }
   if(points.length){
     const bins=Math.max(12,Math.min(64,Math.floor((right-left)/14)));
-    const buckets=Array(bins).fill(0);
-    for(const e of points){const i=Math.min(bins-1,Math.max(0,Math.floor((e.t-start)/duration*bins)));buckets[i]+=e.v}
-    const maxV=Math.max(...buckets,1);
+    const buckets=Array.from({length:bins},()=>({v:0,lastP:null,prevP:null}));
+    let walkPrev=null;
+    for(const e of points){
+      const i=Math.min(bins-1,Math.max(0,Math.floor((e.t-start)/duration*bins)));
+      const bucket=buckets[i];
+      if(bucket.lastP===null)bucket.prevP=walkPrev;
+      else bucket.prevP=bucket.lastP;
+      bucket.lastP=e.p;
+      bucket.v+=e.v;
+      walkPrev=e.p;
+    }
+    const maxV=Math.max(...buckets.map(b=>b.v),1);
     const bw=(right-left)/bins;
     for(let i=0;i<bins;i++){
-      const bh=buckets[i]/maxV*(volH-6);
+      const bucket=buckets[i];
+      const bh=bucket.v/maxV*(volH-4);
       if(bh<=0)continue;
       // Tint volume by whether that bin's last print rose vs the prior print in-window.
-      ctx.fillStyle='rgba(61,214,140,.30)';
+      const up=bucket.lastP===null||bucket.prevP===null?true:bucket.lastP>=bucket.prevP;
+      ctx.fillStyle=up?'rgba(61,214,140,.42)':'rgba(255,93,115,.38)';
       ctx.fillRect(left+i*bw+.7,bottom-bh,Math.max(1.5,bw-1.4),bh);
     }
     if(points.length>=2){
@@ -977,7 +1036,9 @@ function tapeDraw(events=null){
       // Desk green/red — match Overview / candles, not the old blue/pink scatter look.
       const color=rising?'#3dd68c':'#ff5d73';
       const grad=ctx.createLinearGradient(0,top,0,priceBottom);
-      grad.addColorStop(0,rising?'rgba(61,214,140,.24)':'rgba(255,93,115,.20)');grad.addColorStop(1,'rgba(12,21,29,0)');
+      grad.addColorStop(0,rising?'rgba(61,214,140,.32)':'rgba(255,93,115,.28)');
+      grad.addColorStop(.55,rising?'rgba(61,214,140,.10)':'rgba(255,93,115,.09)');
+      grad.addColorStop(1,'rgba(12,21,29,0)');
       if(candleWidth){
         const bodyWidth=Math.max(1.5,Math.min(12,(right-left)*candleWidth/duration*.62));
         for(const candle of tapeCandles(points,candleWidth)){
@@ -1008,6 +1069,15 @@ function tapeDraw(events=null){
           else{
             ctx.beginPath();segment.forEach((p,i)=>i?ctx.lineTo(x(p.t),y(p.p)):ctx.moveTo(x(p.t),y(p.p)));
             ctx.stroke();
+          }
+          // Soft path is only a visual join — mark each observed print so sparse DEMO
+          // samples are not mistaken for invented in-between ticks.
+          if(segment.length<=48){
+            for(const p of segment){
+              ctx.beginPath();ctx.fillStyle=color;
+              ctx.arc(x(p.t),y(p.p),2.15,0,2*Math.PI);ctx.fill();
+              ctx.strokeStyle='#0b1520aa';ctx.lineWidth=1;ctx.stroke();
+            }
           }
         }
       }

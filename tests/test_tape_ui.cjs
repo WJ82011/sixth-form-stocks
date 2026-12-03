@@ -6,7 +6,7 @@ const cls=()=>{let set=new Set();return {add(k){set.add(k)},remove(k){set.delete
 function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',width:0,height:0,dataset:{},classList:cls(),events:{},setAttribute(k,v){this[k]=v;if(String(k).startsWith('data-'))this.dataset[String(k).slice(5)]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,cb){this.events[k]=cb},querySelectorAll(){return []},querySelector(){return dom(id+'-nested')},getBoundingClientRect(){return id==='tape-canvas'?{width:1024,height:380,left:0}:{width:100,height:100}},getContext(){return canvasContext()},blur(){},setPointerCapture(){}});return elements.get(id)}
 const context={Date,Math,Number,JSON,Object,Array,Set,Map,RegExp,String,Promise,Intl,console,
  window:{devicePixelRatio:2,addEventListener(){},WebSocket:{OPEN:1}},
- document:{readyState:'loading',body:Object.assign(dom('body'),{dataset:{}}),documentElement:{dataset:{}},getElementById:dom,addEventListener(){},querySelectorAll(){return []}},
+ document:{readyState:'loading',body:Object.assign(dom('body'),{dataset:{}}),documentElement:{dataset:{}},getElementById:dom,addEventListener(){},querySelectorAll(){return []},querySelector(sel){if(sel==='#view-tape .tape-legend-line')return dom('tape-legend-line');if(sel==='#view-tape .tape-health-rows > div:first-child strong')return dom('tape-provider-label');return null}},
  localStorage:{getItem(){return null},setItem(){}},
  requestAnimationFrame(fn){fn();return 1},setTimeout(){return 1},clearTimeout(){},setInterval(){return 2},clearInterval(){},URL,Blob};
 vm.createContext(context);

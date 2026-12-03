@@ -233,7 +233,9 @@ input::placeholder,textarea::placeholder{color:#82969c}
 #view-tape .tape-canvas-wrap{background:var(--surf2);border:1px solid #2c4464;border-radius:16px}
 #view-tape .tape-chart-no-data{border-radius:12px;background:#16262be0;border-color:#5b6a65;color:#d4ded8}
 #view-tape .tape-canvas-tooltip{border-radius:11px;background:#243335;color:#e9f1e4;border-color:#bb9a6b}
-#view-tape .tape-legend-line{background:#76e0b0}
+#view-tape .tape-legend-line{background:#3dd68c}
+#view-tape .tape-legend-line.is-down{background:#ff5d73}
+#view-tape .tape-legend-line.is-up{background:#3dd68c}
 #view-tape .tape-integrity>span{border-radius:7px;color:#ebcd9e;border-color:#7e6845}
 #view-tape .tape-table-wrap{border-radius:12px}
 #view-tape .tape-symbol-row{border-radius:12px}

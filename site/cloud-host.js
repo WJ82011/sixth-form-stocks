@@ -924,7 +924,17 @@
       source: 'Portfolio demo · synthetic tape',
       complete_market_tape: false,
       notice: 'Illustrative captured trades on the public demo · remapped DEMO replay, not a live Finnhub socket.',
-      coverage: { label: 'Demo partial tape', gaps: 0 },
+      // Shape matches coverage41 / ChartResearch.describeCoverage so callers that
+      // still pipe the packet through Charts helpers do not print "Source not labelled".
+      coverage: {
+        freshness: 'saved',
+        complete: false,
+        source: 'DEMO REPLAY · bundled sample',
+        asOf: now,
+        tradingGapCount: 0,
+        label: 'Demo partial tape',
+        gaps: 0,
+      },
       demoMode: true,
     };
   }
