@@ -51,13 +51,19 @@
       "memory": 256,
       "maxDuration": 10,
       "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
+    },
+    "api/movers.js": {
+      "memory": 512,
+      "maxDuration": 20,
+      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
     }
   },
   "rewrites": [
     { "source": "/api/v3/crypto-quote", "destination": "/api/crypto-quote" },
     { "source": "/api/v3/crypto-chart", "destination": "/api/crypto-chart" },
     { "source": "/api/v3/crypto-board", "destination": "/api/crypto-board" },
-    { "source": "/api/v3/ask48", "destination": "/api/ask48" }
+    { "source": "/api/v3/ask48", "destination": "/api/ask48" },
+    { "source": "/api/v3/movers", "destination": "/api/movers" }
   ],
   "headers": [
     {
@@ -81,7 +87,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=10, s-maxage=15" }]
     },
     {
-      "source": "/api/(candles|saved-daily)",
+      "source": "/api/(candles|saved-daily|movers)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=30, s-maxage=900" }]
     },
     {

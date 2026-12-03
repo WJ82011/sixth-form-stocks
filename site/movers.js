@@ -295,6 +295,12 @@ const MoversBoard = (() => {
   let bound = false;
   let liveWatchBound = false;
   let lastLiveFlag = null;
+  /** LIVE · CACHED 1m/1y pack from /api/movers (Massive grouped). Null until fetched. */
+  let liveHistoryPack = null;
+  let liveHistoryPromise = null;
+  let liveHistoryFetchedAt = 0;
+  let dayQuoteExpandPromise = null;
+  let dayQuoteExpandAt = 0;
 
   /** True once the public host has upgraded to LIVE · CACHED quotes (not DEMO tape). */
   function hostLiveQuotes() {
@@ -341,6 +347,13 @@ const MoversBoard = (() => {
     return map;
   }
 
+  /** True only for genuine live Finnhub marks — never bundled snapshot quotes. */
+  function isLiveQuote(q) {
+    if (!q) return false;
+    if (q.demoMode === true || q.live === false || q.mode === 'snapshot') return false;
+    return Number.isFinite(Number(q.c)) && Number(q.c) > 0 && Number.isFinite(Number(q.pc)) && Number(q.pc) > 0;
+  }
+
   function remapDemoTape(events, now) {
     const list = Array.isArray(events) ? events : [];
     if (!list.length) return [];
@@ -373,6 +386,64 @@ const MoversBoard = (() => {
     return ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN'];
   }
 
+  /** Prefer heatmap end / bundle generated day so SNAPSHOT is never “unknown date”. */
+  function snapshotAsOfDay() {
+    const snap = window.MarketDeskHost?.snapshot;
+    if (snap?.heatmap?.end && /^\d{4}-\d{2}-\d{2}$/.test(String(snap.heatmap.end))) return String(snap.heatmap.end);
+    if (snap?.generated && /^\d{4}-\d{2}-\d{2}/.test(String(snap.generated))) return String(snap.generated).slice(0, 10);
+    const bars = snap?.dailyBars || {};
+    let max = 0;
+    for (const series of Object.values(bars)) {
+      const t = series?.t?.[series.t.length - 1];
+      if (!Number.isFinite(Number(t))) continue;
+      const ms = Number(t) > 1e12 ? Number(t) : Number(t) * 1000;
+      if (ms > max) max = ms;
+    }
+    return max ? new Date(max).toISOString().slice(0, 10) : null;
+  }
+
+  function applyLiveHistoryWindows(windows) {
+    const pack = liveHistoryPack;
+    if (!pack?.windows) return;
+    for (const key of ['1m', '1y']) {
+      const remote = pack.windows[key];
+      if (!remote) continue;
+      windows[key] = {
+        label: remote.label || (key === '1m' ? '1 month' : '1 year'),
+        mode: remote.mode || (pack.live ? 'live' : 'snapshot'),
+        sourceLabel: remote.sourceLabel || (pack.live ? 'LIVE · CACHED' : 'SNAPSHOT · DEMO DATA'),
+        notice: remote.notice || pack.notice || '',
+        rows: Array.isArray(remote.rows) ? remote.rows : [],
+      };
+    }
+  }
+
+  async function ensureLiveHistory(force = false) {
+    const TTL = 6 * 3600_000;
+    if (!force && liveHistoryPack && Date.now() - liveHistoryFetchedAt < TTL) return liveHistoryPack;
+    if (liveHistoryPromise && !force) return liveHistoryPromise;
+    liveHistoryPromise = (async () => {
+      try {
+        const res = await fetch('/api/movers?limit=5', { credentials: 'same-origin' });
+        if (!res || !res.ok) return liveHistoryPack;
+        const data = await res.json();
+        if (!data?.windows?.['1m'] || !data?.windows?.['1y']) return liveHistoryPack;
+        liveHistoryPack = data;
+        liveHistoryFetchedAt = Date.now();
+        if (window.MarketDeskHost) {
+          window.MarketDeskHost.moversHistorySource = data.live ? 'live' : 'snapshot';
+          window.MarketDeskHost.moversHistoryAsOf = data.asOf || null;
+        }
+        return data;
+      } catch {
+        return liveHistoryPack;
+      } finally {
+        liveHistoryPromise = null;
+      }
+    })();
+    return liveHistoryPromise;
+  }
+
   function collectWindows() {
     const now = Date.now();
     const symbols = universeSymbols();
@@ -380,29 +451,39 @@ const MoversBoard = (() => {
     const dailyBars = window.MarketDeskHost?.snapshot?.dailyBars || {};
     const tape = window.MarketDeskHost?.snapshot?.tape || {};
     const liveQuotes = hostLiveQuotes();
+    const snapAsOf = snapshotAsOfDay();
+    const snapAsOfLabel = snapAsOf ? ` as of ${snapAsOf}` : '';
     const windows = {};
 
-    // 1D — Finnhub-style quotes (LIVE · CACHED when host says live, else SNAPSHOT).
+    // 1D — LIVE only ranks symbols with real Finnhub marks (never mix bundled quotes under a LIVE badge).
     {
-      const rows = symbols.map((symbol) => {
-        const move = MoversMath.changeFromQuote(quotes.get(symbol), now);
-        return { symbol, name: namesFor(symbol), ...move };
-      });
+      const liveRows = [];
+      const snapRows = [];
+      for (const symbol of symbols) {
+        const q = quotes.get(symbol);
+        const move = MoversMath.changeFromQuote(q, now);
+        const row = { symbol, name: namesFor(symbol), ...move };
+        if (liveQuotes && isLiveQuote(q)) liveRows.push(row);
+        else snapRows.push(row);
+      }
+      const useLiveDay = liveQuotes && liveRows.length >= 5;
       const honesty = MoversMath.honestyMode({
-        live: liveQuotes,
-        sourceLabel: liveQuotes ? 'LIVE · CACHED · vs previous close' : 'SNAPSHOT · vs previous close',
+        live: useLiveDay,
+        sourceLabel: useLiveDay
+          ? `LIVE · CACHED · vs previous close · ${liveRows.length} marks`
+          : `SNAPSHOT · vs previous close${snapAsOfLabel}`,
       });
       windows['1d'] = {
         label: '1 day',
         ...honesty,
-        notice: liveQuotes
-          ? 'Day move uses cached Finnhub REST quotes vs each stock’s previous close — not a WebSocket tick feed.'
-          : 'Day move uses bundled snapshot quotes vs previous close. Missing quotes stay missing.',
-        rows,
+        notice: useLiveDay
+          ? `Day move ranks ${liveRows.length} Finnhub REST marks vs previous close (allowlist grows in the background). Bundled snapshot quotes are not mixed under this LIVE badge — not a WebSocket tick feed.`
+          : `Day move uses bundled snapshot quotes vs previous close${snapAsOfLabel}. Missing quotes stay missing.`,
+        rows: useLiveDay ? liveRows : snapRows,
       };
     }
 
-    // 1M / 1Y — bundled dailyBars (honest SNAPSHOT; Finnhub candle 403 stays snapshot).
+    // 1M / 1Y — prefer LIVE · CACHED Massive grouped board; else honest SNAPSHOT with as-of.
     for (const [key, ms] of [['1m', 30 * 86400000], ['1y', 365 * 86400000]]) {
       const rows = symbols.map((symbol) => {
         const move = MoversMath.changeFromBars(dailyBars[symbol], ms, now);
@@ -410,14 +491,17 @@ const MoversBoard = (() => {
       });
       windows[key] = {
         label: key === '1m' ? '1 month' : '1 year',
-        ...MoversMath.honestyMode({ sourceLabel: 'SNAPSHOT · DEMO DATA · daily closes' }),
+        ...MoversMath.honestyMode({
+          sourceLabel: `SNAPSHOT · DEMO DATA · daily closes${snapAsOfLabel}`,
+        }),
         notice:
           key === '1m'
-            ? 'Month move uses bundled daily closes across ~30 calendar days. Not live Massive downloads on the public host.'
-            : 'Year move uses bundled daily closes across ~365 calendar days when the snapshot holds them.',
+            ? `Month move uses bundled daily closes${snapAsOfLabel || ' across ~30 calendar days'}. Trying LIVE Massive grouped summary first when the public host has MASSIVE_API_KEY.`
+            : `Year move uses bundled daily closes${snapAsOfLabel || ' across ~365 calendar days'}. Trying LIVE Massive grouped summary first when the public host has MASSIVE_API_KEY.`,
         rows,
       };
     }
+    applyLiveHistoryWindows(windows);
 
     // 1H — Mac live trades → SESSION · LIVE (c vs open) → remapped DEMO tape fallback.
     {
@@ -521,6 +605,61 @@ const MoversBoard = (() => {
     return paint();
   }
 
+  /**
+   * Progressively widen LIVE 1d coverage via /api/quotes (16 symbols / call, free Finnhub budget).
+   * Each successful chunk merges into MarketDeskHost.liveMarks through cloud-host markQuoteSource.
+   */
+  async function expandLiveDayQuotes(force = false) {
+    if (!hostLiveQuotes()) return null;
+    const TTL = 10 * 60_000;
+    if (!force && dayQuoteExpandPromise) return dayQuoteExpandPromise;
+    if (!force && Date.now() - dayQuoteExpandAt < TTL) return null;
+    dayQuoteExpandPromise = (async () => {
+      try {
+        const symbols = universeSymbols();
+        const have = () => new Set(Object.keys(window.MarketDeskHost?.liveMarks || {}));
+        const missing = () => symbols.filter((sym) => !have().has(sym));
+        let pending = missing();
+        // Cap background expansion so one desk open does not burn the whole free Finnhub minute.
+        const maxChunks = 4;
+        for (let chunkIndex = 0; chunkIndex < maxChunks && pending.length; chunkIndex += 1) {
+          const chunk = pending.slice(0, 16);
+          try {
+            await fetch('/api/quotes?symbols=' + encodeURIComponent(chunk.join(',')), {
+              credentials: 'same-origin',
+            });
+          } catch {
+            break;
+          }
+          refresh();
+          pending = missing();
+          if (pending.length && chunkIndex < maxChunks - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+          }
+        }
+        dayQuoteExpandAt = Date.now();
+        return have().size;
+      } finally {
+        dayQuoteExpandPromise = null;
+      }
+    })();
+    return dayQuoteExpandPromise;
+  }
+
+  /** Kick LIVE Massive 1m/1y + widen Finnhub 1d marks, then repaint as packs land. */
+  function refreshWithLiveHistory(force = false) {
+    const painted = refresh();
+    ensureLiveHistory(force).then((pack) => {
+      if (!pack) return;
+      refresh();
+    });
+    expandLiveDayQuotes(force).then((count) => {
+      if (!count) return;
+      refresh();
+    });
+    return painted;
+  }
+
   function onClick(event) {
     const tab = event.target.closest('[data-movers-window]');
     if (tab) {
@@ -539,8 +678,11 @@ const MoversBoard = (() => {
 
   function onHostQuotesChanged() {
     const live = hostLiveQuotes();
+    const becameLive = live && live !== lastLiveFlag;
     if (live === lastLiveFlag && lastBoard) return;
     refresh();
+    // Widen 1d LIVE marks only after the host has actually upgraded to live quotes.
+    if (becameLive) expandLiveDayQuotes(false);
   }
 
   function bindLiveWatch() {
@@ -552,7 +694,9 @@ const MoversBoard = (() => {
       if (!document.getElementById('desk-movers') && !document.getElementById('pd-movers')) return;
       const live = hostLiveQuotes();
       if (live === lastLiveFlag) return;
+      const becameLive = live && live !== lastLiveFlag;
       refresh();
+      if (becameLive) expandLiveDayQuotes(false);
     }, 2500);
   }
 
@@ -577,7 +721,17 @@ const MoversBoard = (() => {
     hero.insertAdjacentElement('afterend', section);
   }
 
-  return { refresh, paint, collectWindows, ensureProMount, bind, get activeWindow() { return activeWindow; } };
+  return {
+    refresh,
+    refreshWithLiveHistory,
+    paint,
+    collectWindows,
+    ensureLiveHistory,
+    ensureProMount,
+    bind,
+    get activeWindow() { return activeWindow; },
+    get liveHistoryPack() { return liveHistoryPack; },
+  };
 })();
 
 if (typeof window !== 'undefined') {

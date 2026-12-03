@@ -11,6 +11,8 @@ const root = path.join(__dirname, '..');
 const site = path.join(root, 'site');
 const { handleCandlesRequest } = require(path.join(root, 'lib/candles-api'));
 const { handleQuotesRequest } = require(path.join(root, 'lib/quotes-api'));
+const { handleMoversRequest } = require(path.join(root, 'lib/movers-api'));
+const { handleIntelligenceRequest } = require(path.join(root, 'lib/intelligence-api'));
 
 const PORT = Number(process.env.PORT || 8792);
 const mime = {
@@ -59,6 +61,58 @@ const server = http.createServer(async (req, res) => {
           cwd: root,
         })
       );
+    }
+    if (p === '/api/movers' || p === '/api/v3/movers') {
+      return sendJson(res, await handleMoversRequest({ query, env: process.env, cwd: root }));
+    }
+    if (p === '/api/intelligence') {
+      return sendJson(res, await handleIntelligenceRequest({ query, env: process.env, cwd: root }));
+    }
+    if (p === '/api/v3/forecast61') {
+      // Minimal live-anchored DEMO forecast for local proof hosts.
+      const snap = JSON.parse(fs.readFileSync(path.join(site, 'demo/snapshot.json'), 'utf8'));
+      const sym = String(query.symbol || 'AAPL').toUpperCase();
+      const packet = snap.forecasts?.[sym];
+      if (!packet) {
+        return sendJson(res, {
+          statusCode: 200,
+          body: { symbol: sym, status: 'withheld', rows: [], demoMode: true, notice: 'No forecast packet.' },
+        });
+      }
+      const to = Math.floor(Date.now() / 1000);
+      const from = to - 400 * 86400;
+      const candles = await handleCandlesRequest({
+        mode: 'candles',
+        query: { symbol: sym, resolution: 'D', from: String(from), to: String(to) },
+        env: process.env,
+        cwd: root,
+      });
+      const body = candles.body || {};
+      if (body.live === true && body.candles?.c?.length) {
+        const last = Number(body.candles.c.at(-1));
+        const lastSec = Number(body.candles.t.at(-1));
+        const anchorDate = new Date(lastSec * 1000).toISOString().slice(0, 10);
+        const base = Number(packet.rows?.find((r) => Number(r.day) === 0)?.price) || last;
+        const scale = base > 0 ? last / base : 1;
+        return sendJson(res, {
+          statusCode: 200,
+          body: {
+            ...packet,
+            symbol: sym,
+            demoMode: true,
+            anchorDate,
+            rows: (packet.rows || []).map((row) => ({
+              ...row,
+              price: Number(row.price) * scale,
+              low: Number(row.low) * scale,
+              high: Number(row.high) * scale,
+            })),
+            label: 'DEMO · anchored to LIVE · CACHED Massive last close',
+            notice: `DEMO chronological model · purple path anchored to LIVE · CACHED Massive last close ${anchorDate}.`,
+          },
+        });
+      }
+      return sendJson(res, { statusCode: 200, body: { ...packet, symbol: sym, demoMode: true } });
     }
     if (p === '/api/status') {
       return sendJson(res, {
