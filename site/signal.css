@@ -191,11 +191,11 @@ input::placeholder,textarea::placeholder{color:#82969c}
 .toast{border-radius:3px}
 /* Live Tape gets a consistent institutional face without changing its functionality. */
 #view-tape{--tape-edge:#34474b;--tape-soft:#121d22;--tape-light:#ecefe8;--tape-chart:#101a20;--tape-lime:#e9c184;--tape-green:#70e3b2;--tape-red:#ff8794;--tape-muted:#8da4aa;max-width:none}
-/* Live Tape 2.0 command bar — tape.css owns title scale; Signal only tints accents */
+/* Live Tape 3.0 board — tape.css owns toolbar scale; Signal tints masthead/board */
+#view-tape .tape-masthead{border-color:#243239}
+#view-tape .tape-mast-edition{border-color:#6d5b46;color:#e9c48a}
 #view-tape .tape-head{margin-bottom:0}
-#view-tape .tape-head h1{letter-spacing:-.4px}
-#view-tape .tape-head p{color:#a3b4b7}
-#view-tape .tape-version{font-family:var(--mono);font-size:9px;color:#d6bd95;letter-spacing:.3px;border-left:1px solid #876e4a;padding-left:12px}
+#view-tape .tape-head h1,#view-tape #tape-board-title{letter-spacing:-.2px}
 #view-tape .tape-feed-pill{border-radius:11px;background:#27271e;color:#e6cb94;border-color:#7e6a46;font-family:var(--mono)}
 #view-tape .tape-pill-live{color:#7be6b4;border-color:#40735a;background:#143329}
 #view-tape .tape-pill-offline{color:#ffadb0;background:#311c20;border-color:#73444b}
@@ -203,13 +203,7 @@ input::placeholder,textarea::placeholder{color:#82969c}
 #view-tape .tape-btn:hover{background:#283b42;border-color:#b79b73}
 #view-tape .tape-btn-accent{background:#eac17e;border-color:#eac17e;color:#1c2427}
 #view-tape .tape-btn-accent:hover{background:#f7daa4;color:#141f24}
-#view-tape .tape-switcher{
-  border-radius:18px;padding:16px 18px 12px;
-  background:linear-gradient(120deg,#121f33,#0f1a2b 70%,#122033);
-  border:1px solid #2d4565;border-top:1px solid #2d4565;box-shadow:none;
-}
-#view-tape .tape-switcher-label strong{font-family:var(--display);font-size:22px;font-weight:500;color:#f1efe5}
-#view-tape .tape-switcher-label small{color:#9eb1b1}
+#view-tape .tape-board{border-color:#2d4565}
 #view-tape .tape-search-caption,#view-tape .tape-filter-label{color:#d2b68d;font-family:var(--mono)}
 #view-tape #tape-quick-search{border-radius:11px;background:#0c181d;border-color:#607170;color:#f7f3e7}
 #view-tape #tape-quick-search:focus{border-color:#e3bd81;box-shadow:0 0 0 2px #e3bd8126}
@@ -218,30 +212,23 @@ input::placeholder,textarea::placeholder{color:#82969c}
 #view-tape .tape-watchlist-link{border-color:#896c4b;color:#f0d6a9;background:#322b25}
 #view-tape .tape-shortcuts{scrollbar-color:#7e715d transparent}
 #view-tape .tape-chip{
-  border-radius:14px;min-height:72px;min-width:135px;
+  border-radius:14px;min-height:58px;min-width:122px;
   background:#0c1624;border-color:#2d4565;
 }
 #view-tape .tape-chip:hover{background:#1c3034;border-color:#8a8869}
-#view-tape .tape-chip.selected{background:linear-gradient(125deg,#313329,#192c30);border-color:#e5c385;box-shadow:inset 0 2px #e7c184}
+#view-tape .tape-chip.selected{background:linear-gradient(125deg,#313329,#192c30);border-color:#e5c385;box-shadow:inset 3px 0 0 #e7c184}
 #view-tape .tape-chip-name strong{font-family:var(--mono);color:#f0f3e9}
 #view-tape .tape-session-line{border-top-color:#445351;color:#9aaead}
 #view-tape .tape-session-line a{color:#ead19c}
-#view-tape .tape-marquee-shell{border-radius:14px;border-color:#2d4565;background:#101b2b;box-shadow:none}
-#view-tape .tape-marquee-shell:before{background:linear-gradient(90deg,#111f23,transparent)}
-#view-tape .tape-marquee-shell:after{background:linear-gradient(270deg,#111f23,transparent)}
-#view-tape .tape-metric{
-  border-radius:14px;border-color:#2d4565;
-  background:linear-gradient(135deg,#121f33,#0e1a2b);
-  padding:16px;
-}
-#view-tape .tape-metric-featured{border-top:2px solid #d3aa6a;background:linear-gradient(125deg,#242c28,#172427)}
+#view-tape .tape-stage .tape-marquee-shell:before{background:linear-gradient(90deg,#121f33,transparent)}
+#view-tape .tape-stage .tape-marquee-shell:after{background:linear-gradient(270deg,#0f1c2e,transparent)}
 #view-tape .tape-metric>span{font-family:var(--mono);font-size:9px;color:#adbbb4}
-#view-tape .tape-metric-value{font-family:var(--mono);font-size:26px;font-weight:630;color:#f2f3e9}
+#view-tape .tape-metric-value{font-family:var(--mono);font-weight:630;color:#f2f3e9}
 #view-tape .tape-panel{border-radius:18px;border-color:#2d4565;background:#101b2b;padding:18px}
 #view-tape .tape-chart-panel{border-top:2px solid #c9a672;background:linear-gradient(170deg,#17252a,#101c22 90%)}
 #view-tape .tape-symbol-name>strong{font-family:var(--mono);font-size:24px}
-#view-tape .tape-section-head h3{font-family:var(--display);font-weight:500;letter-spacing:-.3px;font-size:21px}
-#view-tape .tape-source{border-radius:999px;background:#342b20;border-color:#8d734b;color:#e4c38f}
+#view-tape .tape-section-head h3{font-family:var(--display);font-weight:500;letter-spacing:-.3px;font-size:18px}
+#view-tape .tape-source{border-radius:7px;background:#342b20;border-color:#8d734b;color:#e4c38f}
 #view-tape .tape-source.good{background:#15352a;color:#98f0c4;border-color:#3b8161}
 #view-tape .tape-range{border-radius:12px;background:#0b1524;border-color:#304967}
 #view-tape .tape-range button{border-radius:8px;font-family:var(--mono)}
@@ -250,7 +237,7 @@ input::placeholder,textarea::placeholder{color:#82969c}
 #view-tape .tape-chart-no-data{border-radius:12px;background:#16262be0;border-color:#5b6a65;color:#d4ded8}
 #view-tape .tape-canvas-tooltip{border-radius:11px;background:#243335;color:#e9f1e4;border-color:#bb9a6b}
 #view-tape .tape-legend-line{background:#76e0b0}
-#view-tape .tape-integrity>span{border-radius:999px;color:#ebcd9e;border-color:#7e6845}
+#view-tape .tape-integrity>span{border-radius:7px;color:#ebcd9e;border-color:#7e6845}
 #view-tape .tape-table-wrap{border-radius:12px}
 #view-tape .tape-symbol-row{border-radius:12px}
 #view-tape .tape-symbol-row.selected{background:#28352f;border-color:#8e7e5b;box-shadow:inset 3px 0 #e6bf7f}

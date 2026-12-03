@@ -21,8 +21,9 @@
     ['#view-learning .page-title > div > p', 'Sample training results from the bundle. Live collection needs server.py on your Mac.'],
     // Markets eyebrow is owned by demo-wiring assertDemoChrome (LIVE vs SNAPSHOT).
     ['#view-markets .page-title .eyebrow', null],
-    ['#view-tape .tape-head .eyebrow', 'PUBLIC PORTFOLIO / DEMO TAPE'],
-    ['#view-tape .tape-head > div > p', 'Quotes may be LIVE · CACHED (Finnhub REST last). Trade rows stay DEMO REPLAY — remapped sample prints, not live ticks. True tick tape needs Finnhub WS via server.py.'],
+    ['#view-tape #tape-mast-caption', 'PUBLIC PORTFOLIO · DEMO TAPE · QUOTE BOARD + DEMO REPLAY'],
+    ['#view-tape #tape-mast-edition', 'DEMO TAPE'],
+    ['#view-tape #tape-board-title', 'Demo Tape'],
     ['#view-forecast .page-title .eyebrow', 'PRICE ESTIMATES / DEMO DATA'],
     ['#view-forecast .forecast-banner p', 'Bundled daily closes only on this host. Calculate shows a labelled learned or withheld path, then links DEMO or LIVE headlines as student evidence — never silent inputs that nudge the purple line.'],
     ['#view-reports .page-title .eyebrow', 'INVESTMENT RESEARCH / DEMO BROWSER'],
@@ -235,16 +236,17 @@
   }
 
   function polishTapeChrome() {
-    // Title + eyebrow live in .tape-head (not .page-title). Keep H1 honest.
-    const title = document.querySelector('#view-tape .tape-head h1');
-    if (title) {
-      const version = title.querySelector('.tape-version');
-      const versionHtml = version ? version.outerHTML : '';
-      const next = 'Demo <span class="accent">Tape.</span> ' + versionHtml;
-      if (title.innerHTML.replace(/\s+/g, ' ').trim() !== next.replace(/\s+/g, ' ').trim()) {
-        title.innerHTML = next;
-      }
+    // Desk-3: Overview masthead owns DEMO honesty — no giant Demo Tape. product hero.
+    const caption = document.getElementById('tape-mast-caption');
+    if (caption) {
+      caption.textContent = liveQuotes()
+        ? 'PUBLIC PORTFOLIO · DEMO TAPE · LIVE · CACHED QUOTES + DEMO REPLAY'
+        : 'PUBLIC PORTFOLIO · DEMO TAPE · QUOTE BOARD + DEMO REPLAY';
     }
+    const edition = document.getElementById('tape-mast-edition');
+    if (edition) edition.textContent = 'DEMO TAPE';
+    const title = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-head h1');
+    if (title && title.textContent.trim() === 'Live Tape') title.textContent = 'Demo Tape';
     const crumb = document.getElementById('breadcrumb-current');
     if (crumb && document.querySelector('.view.active')?.id === 'view-tape' && crumb.textContent === 'Live Tape') {
       crumb.textContent = 'Demo Tape';

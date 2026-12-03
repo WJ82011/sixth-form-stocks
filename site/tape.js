@@ -1,4 +1,4 @@
-/* Live Tape 2.0.0 · Market Desk redesign overhaul · command bar + dock + quote-first stage · soft badges · green/red · quote hero LIVE·CACHED · DEMO REPLAY honest · no invented ticks. */
+/* Live Tape 3.0.0 · Market Desk redesign 2 · Overview masthead + unified quote board · no Demo Tape product-hero · soft badges · green/red · quote hero LIVE·CACHED · DEMO REPLAY honest · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 const TAPE_MARQUEE_MS = 42000;
@@ -92,8 +92,17 @@ function tapeSymbolIndicators(sym,at=new Date()){
   const feed=verified?'LIVE TRADE':q?.type==='stale'?'STALE QUOTE':q?'QUOTE ONLY':E.wsOpen&&E.subscribed.has(sym)?'AWAITING TRADE':'NO LIVE TICK';
   return {market,verified,feed,quote:q};
 }
-function tapeSessionPill(s){
-  return `<span class="tape-session-badge ${escapeHtml(s.market.state)}" title="${escapeHtml(s.market.detail)}">${escapeHtml(s.market.label)}</span>`;
+function tapeSessionPill(s,compact=false){
+  const full=s.market.label||'HOURS UNKNOWN';
+  const short=({
+    'MARKET OPEN':'OPEN',
+    'MARKET CLOSED':'CLOSED',
+    'PRE-MARKET':'PRE',
+    'AFTER-HOURS':'AH',
+    'HOURS UNKNOWN':'HOURS?'
+  })[full]||full;
+  const label=compact?short:full;
+  return `<span class="tape-session-badge ${escapeHtml(s.market.state)}" title="${escapeHtml(s.market.detail)}">${escapeHtml(label)}</span>`;
 }
 function tapeFeedPill(s){
   return `<span class="tape-feed-badge ${s.verified?'verified':'idle'}" title="${escapeHtml(s.verified?'Recent Finnhub trade with a reported size above zero':'No recent confirmed trade with a size above zero for this stock')}">${s.verified?'● LIVE':'○ '+escapeHtml(s.feed)}</span>`;
@@ -252,7 +261,7 @@ function tapeRenderSwitcher(force=false){
     $('tape-shortcuts').innerHTML=symbols.map(sym=>{
     const s=tapeSymbolIndicators(sym);const selected=sym===T.symbol;const q=s.quote;
     const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:q?'QUOTE':'NO DATA'};
-    return `<button type="button" class="tape-chip ${selected?'selected':''}${q?.stale?' tape-chip-stale':''}" aria-pressed="${selected}" data-tape-symbol="${escapeHtml(sym)}" data-chip="${escapeHtml(sym)}" title="${escapeHtml(safeName(sym))} — ${escapeHtml(s.market.detail)}; ${escapeHtml(badge.text)}; ${s.verified?'verified live trade':'no recent verified trade'}"><span class="tape-chip-name"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small></span><span class="tape-chip-quote"><b>${q?escapeHtml(tapePrice(sym,q.p)):'—'}</b><em class="${q?signClass(q.change):''}">${q?escapeHtml(fmtPct(q.change)):'—'}</em></span><span class="tape-chip-badges">${tapeSessionPill(s)}<span class="tape-chip-mode" title="${escapeHtml(badge.text)}">${escapeHtml(tapeModeCompact(badge.text))}</span><i class="tape-chip-feed ${s.verified?'verified':''}" title="${escapeHtml(s.feed)}"></i></span></button>`;
+    return `<button type="button" class="tape-chip ${selected?'selected':''}${q?.stale?' tape-chip-stale':''}" aria-pressed="${selected}" data-tape-symbol="${escapeHtml(sym)}" data-chip="${escapeHtml(sym)}" title="${escapeHtml(safeName(sym))} — ${escapeHtml(s.market.detail)}; ${escapeHtml(badge.text)}; ${s.verified?'verified live trade':'no recent verified trade'}"><span class="tape-chip-name"><strong>${escapeHtml(sym)}</strong><small>${escapeHtml(safeName(sym))}</small></span><span class="tape-chip-quote"><b>${q?escapeHtml(tapePrice(sym,q.p)):'—'}</b><em class="${q?signClass(q.change):''}">${q?escapeHtml(fmtPct(q.change)):'—'}</em></span><span class="tape-chip-badges">${tapeSessionPill(s,true)}<span class="tape-chip-mode" title="${escapeHtml(badge.text)}">${escapeHtml(tapeModeCompact(badge.text))}</span><i class="tape-chip-feed ${s.verified?'verified':''}" title="${escapeHtml(s.feed)}"></i></span></button>`;
   }).join('');
     $('tape-shortcuts').scrollLeft=oldScroll;
   }else{
