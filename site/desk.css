@@ -110,12 +110,20 @@ body.desk-v27[data-desk-mode=stock] .desk-intro,body.desk-v27[data-desk-mode=adv
 body.desk-v27[data-desk-mode=stock] .desk-intro h1,body.desk-v27[data-desk-mode=advanced] .desk-intro h1{font-size:29px!important;letter-spacing:-.8px!important;margin-bottom:10px!important}
 body.desk-v27[data-desk-mode=stock] .desk-intro p:not(.desk-eyebrow),body.desk-v27[data-desk-mode=advanced] .desk-intro p:not(.desk-eyebrow){font-size:12px}
 
-/* The retained terminal originally hid all direct Overview children. Restore
-   the new wrapper surfaces explicitly in Professional Edition. */
-body.desk-v27[data-edition="professional"] #view-overview > #desk-start,
-body.desk-v27[data-edition="professional"] #view-overview > #desk-briefing:not([hidden]),
-body.desk-v27[data-edition="professional"] #view-overview > #desk-stock:not([hidden]),
-body.desk-v27[data-edition="professional"] #view-overview > #desk-legacy:not([hidden]){display:block!important}
+/* MLS-110: #pro-dashboard owns Professional Overview. Do not re-show the
+   Standard briefing/company panes underneath the denser desk. */
+body.desk-v27[data-edition="professional"]:has(#pro-dashboard) #view-overview > #desk-start,
+body.desk-v27[data-edition="professional"]:has(#pro-dashboard) #view-overview > #desk-briefing,
+body.desk-v27[data-edition="professional"]:has(#pro-dashboard) #view-overview > #desk-stock,
+body.desk-v27[data-edition="professional"]:has(#pro-dashboard) #view-overview > #desk-legacy,
+body.desk-v27[data-edition="professional"]:has(#pro-dashboard) #view-overview > .demo-first-run{
+  display:none!important;
+}
+/* Legacy Professional terminal only (no #pro-dashboard shell). */
+body.desk-v27[data-edition="professional"]:not(:has(#pro-dashboard)) #view-overview > #desk-start,
+body.desk-v27[data-edition="professional"]:not(:has(#pro-dashboard)) #view-overview > #desk-briefing:not([hidden]),
+body.desk-v27[data-edition="professional"]:not(:has(#pro-dashboard)) #view-overview > #desk-stock:not([hidden]),
+body.desk-v27[data-edition="professional"]:not(:has(#pro-dashboard)) #view-overview > #desk-legacy:not([hidden]){display:block!important}
 /* Keep the retained fullscreen chart inside its viewport after reparenting. */
 body.desk-v27 #desk-chart-mount .main-chart-panel.is-expanded{width:auto!important;max-width:none;box-sizing:border-box}
 body.desk-v27 .main-chart-panel.is-expanded #overview-ranges{grid-template-columns:repeat(10,minmax(0,1fr));margin:12px 0;gap:5px}
