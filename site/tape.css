@@ -647,3 +647,25 @@ body[data-edition="signal"] #view-tape .tape-metric-value{font-size:24px}
 @media(prefers-reduced-motion:reduce){
   #view-tape .tape-stage .tape-marquee-track{animation:none}
 }
+
+
+/* 1.4.1 — nest Pro diagnostics in stage; tighter chips; mobile rail padding safety */
+#view-tape .tape-stage > .pro-tape{
+  margin:0!important;border:0!important;border-bottom:1px solid #243852!important;
+  border-radius:0!important;background:transparent!important;padding:10px 14px 8px!important
+}
+#view-tape .tape-stage > .pro-tape .pro-tape-stats{gap:6px}
+#view-tape .tape-stage > .pro-tape .pro-stat{
+  padding:8px 9px;border-radius:10px!important;background:#0c1624;border:1px solid #2a405d
+}
+#view-tape .tape-stage > .pro-tape .pro-footnote{margin-top:8px;font-size:9px}
+#view-tape .tape-chip{min-height:64px}
+#view-tape .tape-chip-quote{margin-top:auto}
+body[data-edition="signal"] #view-tape .tape-chip{min-height:68px}
+body[data-edition="professional"] #view-tape .tape-head{margin-bottom:12px}
+body[data-edition="professional"] #view-tape .tape-switcher{margin-bottom:10px;padding:12px 14px 8px}
+body[data-edition="professional"] #view-tape .tape-stage > .pro-tape{padding:8px 12px 6px!important}
+@media(max-width:900px){
+  body.look43-on[data-edition="professional"] #view-tape,
+  body.look43-on[data-edition="signal"] #view-tape{max-width:100%}
+}
