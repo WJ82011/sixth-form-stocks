@@ -1,4 +1,4 @@
-/* MARKET DESK LIVE TAPE / Pro workstation — all local assets, no external fonts. */
+/* MARKET DESK LIVE TAPE / soft desk stage — all local assets, no external fonts. */
 #view-tape {--tape-edge:#283542;--tape-soft:#0f171f;--tape-light:#f1f7f5;--tape-chart:#131e27;--tape-lime:#d8fc78;--tape-green:#70ecae;--tape-red:#ff8d98;--tape-muted:#7e95a6;max-width:1660px;margin:auto}
 #view-tape .tape-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin:0 0 19px}
 #view-tape .tape-head h1{font-size:45px;line-height:1.1;letter-spacing:-1.7px;font-weight:790;margin:12px 0 9px;display:flex;align-items:baseline;gap:15px}
@@ -357,4 +357,293 @@ body[data-edition="signal"] #view-tape .tape-cadence{margin:0 0 12px}
   #view-tape .tape-mq-item.mq-flash-up,#view-tape .tape-mq-item.mq-flash-down,
   #view-tape .tape-symbol-row.mq-flash-up,#view-tape .tape-symbol-row.mq-flash-down,
   #view-tape .tape-quote-hero.mq-flash-up,#view-tape .tape-quote-hero.mq-flash-down{animation:none}
+}
+
+
+/* 1.4.0 — Live Tape layout fit: one soft desk stage (Overview/Pro chrome), not a bolted terminal */
+#view-tape{
+  --tape-radius:18px;
+  --tape-radius-sm:12px;
+  --tape-line:#2d4565;
+  --tape-surf:#101b2b;
+  --tape-surf2:#0c1624;
+  --tape-ink:#e8f0fb;
+  --tape-muted:#9bb4d4;
+  --tape-green:#70e3b2;
+  --tape-red:#ff8794;
+  --tape-lime:#d8fc78;
+  max-width:1660px;
+  margin:auto;
+}
+#view-tape .tape-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:0 0 16px}
+#view-tape .tape-head h1{font-size:clamp(34px,3.2vw,46px);line-height:1.08;letter-spacing:-1.4px;font-weight:760;margin:8px 0 8px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#view-tape .tape-head p{font-size:12px;color:var(--tape-muted);margin:0;max-width:720px;line-height:1.65}
+#view-tape .tape-version{font-size:9px;letter-spacing:.8px;color:#9eb6d4;font-weight:750;border-left:1px solid #3a5678;padding-left:10px;white-space:nowrap}
+#view-tape .tape-top-actions{padding-top:18px;justify-content:flex-end;gap:8px}
+#view-tape .tape-feed-pill,
+#view-tape .tape-btn{
+  border-radius:11px!important;
+}
+#view-tape .tape-btn{background:#142338;color:#c5d8f0;border:1px solid #35557a;padding:9px 12px;min-height:36px;font-size:10px;font-weight:720}
+#view-tape .tape-btn:hover{background:#1c3150;border-color:#5c86be;color:#f1f6ff}
+#view-tape .tape-btn-accent{color:#0e191c;background:var(--tape-lime);border-color:var(--tape-lime)}
+#view-tape .tape-btn-accent:hover{background:#e6ff9e;color:#0b1910}
+#view-tape .tape-feed-pill{font-size:9px;letter-spacing:.6px;font-weight:800;border:1px solid #49607a;background:#182636;color:#d7c48a;padding:9px 12px}
+#view-tape .tape-pill-live{color:#8af0b5;border-color:#38714e;background:#153026}
+#view-tape .tape-pill-demo{color:#e8d08a;border-color:#6a5a2e;background:#2a2618}
+#view-tape .tape-pill-idle{color:#d7c48a;border-color:#4a4634;background:#242218}
+#view-tape .tape-pill-offline{color:#f7a1a1;border-color:#623c44;background:#281a20}
+
+/* Switcher: lighter desk control strip */
+#view-tape .tape-switcher{
+  position:relative;z-index:5;margin:0 0 12px;padding:14px 16px 10px;
+  background:linear-gradient(120deg,#121f33,#0f1a2b 60%,#122033);
+  border:1px solid var(--tape-line);border-radius:var(--tape-radius)!important;
+  box-shadow:inset 0 1px 0 #ffffff08;
+}
+#view-tape .tape-switcher-label strong{color:var(--tape-ink);font-size:17px;letter-spacing:-.3px;font-weight:650}
+#view-tape .tape-switcher-label small{color:var(--tape-muted);font-size:10px}
+#view-tape .tape-skip{
+  height:40px;min-width:38px;border-radius:11px!important;border:1px solid #35557a;background:#142338;color:#d5e6fb;font-size:24px
+}
+#view-tape .tape-skip:hover{background:#1c3150;border-color:#5c86be}
+#view-tape #tape-quick-search{
+  height:40px;border-radius:11px!important;background:#0b1524;border:1px solid #35557a;color:var(--tape-ink)
+}
+#view-tape #tape-quick-search:focus{border-color:#7eb0ef;box-shadow:0 0 0 3px #4f8cff22}
+#view-tape .tape-watchlist-link{height:40px;border-radius:11px!important;border-color:#3d6a55;background:#163028;color:#c8f0d4}
+#view-tape .tape-shortcuts{
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3d5f86 transparent;
+  scroll-snap-type:x proximity;padding:10px 2px 8px;margin-top:6px;
+  mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);
+}
+#view-tape .tape-chip{
+  scroll-snap-align:start;flex:0 0 auto;min-width:136px;min-height:72px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+  padding:10px 11px;background:#0c1624;border:1px solid #2d4565;
+  border-radius:14px!important;color:var(--tape-ink);text-align:left
+}
+#view-tape .tape-chip:hover{background:#15263c;border-color:#4d739d;transform:none}
+#view-tape .tape-chip.selected{
+  background:linear-gradient(145deg,#1a3348,#132436);border-color:#7eb0ef;
+  box-shadow:inset 0 0 0 1px #7eb0ef33
+}
+#view-tape .tape-chip-mode{
+  max-width:100%;overflow:visible;text-overflow:clip;white-space:nowrap;
+  border-radius:999px;padding:3px 7px;font-size:8px
+}
+#view-tape .tape-session-line{border-top:1px solid #2a405d;margin-top:6px;padding-top:8px;color:#8fa8c8;font-size:10px}
+
+/* Pro diagnostics: same desk language, denser strip */
+#view-tape .pro-tape{
+  margin:0 0 12px!important;padding:12px 14px!important;
+  border-radius:var(--tape-radius)!important;border:1px solid var(--tape-line)!important;
+  border-top:1px solid var(--tape-line)!important;background:var(--tape-surf)!important
+}
+#view-tape .pro-tape .pro-kicker{color:#9eb6d4;letter-spacing:.8px}
+#view-tape .pro-tape .pro-stat{border-radius:12px!important;background:#0c1624;border:1px solid #2a405d}
+
+/* ONE stage: marquee + cadence + hero + metrics read as one composition */
+#view-tape .tape-stage{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;
+  margin:0 0 14px;border:1px solid var(--tape-line);border-radius:22px;
+  background:linear-gradient(165deg,#121f33 0%,#0e1a2b 48%,#101b2b 100%);
+  box-shadow:inset 0 1px 0 #ffffff08;overflow:hidden;min-width:0
+}
+#view-tape .tape-stage-stream{min-width:0;border-bottom:1px solid #243852}
+#view-tape .tape-stage-focus{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  gap:0;min-width:0;align-items:stretch
+}
+#view-tape .tape-stage .tape-marquee-shell{
+  height:52px;margin:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important
+}
+#view-tape .tape-stage .tape-marquee-shell:before{background:linear-gradient(90deg,#121f33,transparent)}
+#view-tape .tape-stage .tape-marquee-shell:after{background:linear-gradient(270deg,#0e1a2b,transparent)}
+#view-tape .tape-mq-item{
+  grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;padding:0 16px;
+  border-right:1px solid #2a405d66
+}
+#view-tape .tape-mq-item .mq-sym{color:#f0f6ff;font-size:12px;font-weight:780;min-width:3em}
+#view-tape .tape-mq-item .mq-price{color:#d7e4f5;font-size:13px}
+#view-tape .tape-mq-item .mq-pct.positive{color:var(--tape-green)}
+#view-tape .tape-mq-item .mq-pct.negative{color:var(--tape-red)}
+#view-tape .tape-mq-item .mq-type{
+  border-radius:999px;padding:3px 7px;font-size:8px;letter-spacing:.4px
+}
+#view-tape .tape-mq-item .mq-type.mq-live{color:#8cecb9;border-color:#3d5f4a;background:#153026}
+#view-tape .tape-mq-item .mq-type.mq-demo{color:#e5c77b;border-color:#5a5132;background:#2a2618}
+#view-tape .tape-mq-item .mq-type.mq-stale{color:#f0b090;border-color:#5a4034;background:#2a1e18}
+
+#view-tape .tape-stage .tape-cadence{
+  margin:0!important;border:0!important;border-top:1px solid #243852!important;
+  border-radius:0!important;background:transparent!important;
+  padding:8px 14px;min-height:0;gap:6px 8px;color:#9bb4d4
+}
+#view-tape .tape-cadence-chip{
+  border-radius:999px;padding:4px 8px;font-size:9px;font-weight:780;
+  border:1px solid #35557a;background:#0c1624;color:#c5d8f0
+}
+#view-tape .tape-cadence-chip.is-live{border-color:#3d6b52;color:#9fe0b8;background:#13251c}
+#view-tape .tape-cadence-chip.is-demo{border-color:#6a5a2e;color:#f0d58a;background:#2a2414}
+#view-tape .tape-cadence-chip.is-stale{border-color:#5a4538;color:#e0b89a;background:#241912}
+#view-tape .tape-cadence-chip.is-snap{border-color:#4a5560;color:#b8c4cc}
+#view-tape .tape-cadence-note{color:#7f95ae;font-size:9px}
+
+#view-tape .tape-stage .tape-quote-hero{
+  margin:0!important;border:0!important;border-right:1px solid #243852!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  padding:16px 18px;gap:8px;align-content:center
+}
+#view-tape .tape-quote-hero-kicker{color:#8ec9a6;letter-spacing:1px}
+#view-tape .tape-quote-hero-main{gap:8px 14px}
+#view-tape .tape-quote-hero-main strong{font-size:14px;color:#eef4ff;letter-spacing:.35px}
+#view-tape .tape-quote-hero-main b{font-size:28px;font-weight:740;color:#f4f8ff;letter-spacing:-.5px}
+#view-tape .tape-quote-hero-main em.positive,#view-tape .tape-quote-hero-main em.up{color:var(--tape-green)}
+#view-tape .tape-quote-hero-main em.negative,#view-tape .tape-quote-hero-main em.down{color:var(--tape-red)}
+#view-tape .tape-quote-hero-badge{border-radius:999px;padding:4px 8px}
+#view-tape .tape-quote-hero-meta,#view-tape .tape-quote-hero-range{color:#93a9c4;font-size:10px;line-height:1.5}
+
+#view-tape .tape-stage .tape-metrics{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0!important;min-width:0
+}
+#view-tape .tape-stage .tape-metric{
+  margin:0;border:0!important;border-radius:0!important;
+  border-right:1px solid #243852!important;border-bottom:1px solid #243852!important;
+  background:transparent!important;padding:14px 16px;min-width:0;overflow:hidden
+}
+#view-tape .tape-stage .tape-metric:nth-child(2n){border-right:0!important}
+#view-tape .tape-stage .tape-metric:nth-last-child(-n+2){border-bottom:0!important}
+#view-tape .tape-stage .tape-metric-featured{box-shadow:inset 3px 0 0 #70e3b288}
+#view-tape .tape-metric>span{
+  display:block;font-size:8px;font-weight:780;color:#8fa8c8;letter-spacing:.7px;
+  white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;max-width:100%
+}
+#view-tape .tape-metric-value{
+  font-size:22px;line-height:1.15;color:var(--tape-ink);letter-spacing:-.4px;font-weight:720;
+  margin:10px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#view-tape .tape-metric-value.positive{color:var(--tape-green)}
+#view-tape .tape-metric-value.negative{color:var(--tape-red)}
+#view-tape .tape-metric small{
+  display:block;color:#7f95ae;font-size:10px;min-height:0;
+  white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4
+}
+
+/* Desk panels below the stage */
+#view-tape .tape-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.78fr);gap:14px;align-items:start}
+#view-tape .tape-panel{
+  background:var(--tape-surf)!important;border:1px solid var(--tape-line)!important;
+  border-radius:20px!important;padding:18px 18px;min-width:0
+}
+#view-tape .tape-chart-panel{
+  border-color:#35557a!important;
+  background:radial-gradient(ellipse at 50% 0%,#1a3a5522,transparent 55%),linear-gradient(170deg,#121f33,#0c1624 88%)!important
+}
+#view-tape .tape-label{color:#9eb6d4;font-size:9px;font-weight:800;letter-spacing:1.2px}
+#view-tape .tape-section-head h3{color:#eef3fb;font-size:17px;letter-spacing:-.3px;font-weight:650;margin:6px 0 0}
+#view-tape .tape-symbol-name>strong{font-size:24px;color:#f0f5ff;letter-spacing:-.6px}
+#view-tape .tape-source{border-radius:999px;padding:4px 8px}
+#view-tape .tape-range{border-radius:12px!important;background:#0b1524;border:1px solid #304967;padding:4px}
+#view-tape .tape-range button{border-radius:8px;color:#9bb4d4;padding:7px 11px;font-size:10px;font-weight:720}
+#view-tape .tape-range button.active{color:#e0edff;background:#2b507d}
+#view-tape .tape-canvas-wrap{
+  height:340px;border-radius:16px!important;background:#0c1624!important;border:1px solid #2c4464!important;overflow:hidden
+}
+#view-tape .tape-trades-panel.tape-trades-demo{border-color:#6a5a2e!important;box-shadow:inset 0 0 0 1px #6a5a2e33}
+#view-tape .tape-trades-banner{
+  border-radius:12px;margin:0 0 10px;padding:9px 12px;
+  border:1px solid #6a5a2e;background:linear-gradient(90deg,#2a2414,#1c1a12);
+  color:#f0d58a;font:750 11px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace
+}
+#view-tape .tape-trades-mode-badge{border-radius:999px}
+#view-tape .tape-trades-table{min-width:560px;font-size:11px}
+#view-tape .tape-trades-table th{
+  background:#132238;color:#9db7db;padding:10px 8px;letter-spacing:.8px;font-size:9px;
+  border-bottom:1px solid #2a405d;white-space:nowrap
+}
+#view-tape .tape-trades-table td{padding:10px 8px;border-bottom:1px solid #1e2f45;color:#c5d8f0}
+#view-tape .tape-trades-table tbody tr:hover{background:#15263c}
+#view-tape .tape-table-wrap{max-height:360px;margin-top:12px;border-radius:12px;overflow:auto}
+#view-tape .tape-trade-filter{display:flex;align-items:center;gap:8px;padding:0 0 10px;color:var(--tape-muted);font-size:11px}
+#view-tape .tape-trade-filter input{
+  width:90px;padding:7px 9px;border:1px solid #35557a;border-radius:10px;background:#0b1524;color:var(--tape-ink)
+}
+#view-tape .tape-table-foot{font-size:10px;color:#7f95ae;border-top:1px solid #243852;padding-top:12px;margin-top:8px;line-height:1.65}
+#view-tape .tape-symbol-row{border-radius:12px!important;border-bottom-color:#243852}
+#view-tape .tape-symbol-row.selected{background:#15263c;border-color:#4d739d;box-shadow:inset 3px 0 0 var(--tape-lime)}
+#view-tape .tape-health-rows>div{border-bottom-color:#243852}
+#view-tape .tape-connection-help{background:#15263c;border-left-color:#4f8cff;border-radius:8px;color:#9bb4d4}
+#view-tape .tape-guide-panel{background:linear-gradient(160deg,#121f33,#0e1a2b)!important}
+#view-tape .tape-guide-item{border-top-color:#243852}
+#view-tape .tape-guide-item>b{color:#7eb0ef}
+#view-tape .tape-guide-item p{color:#93a9c4}
+#view-tape .tape-guide-item strong{color:#e8f0fb}
+#view-tape .tape-search-results{border-radius:14px!important;background:#101b2b;border-color:#4d739d}
+#view-tape .tape-autocomplete-result:hover,#view-tape .tape-autocomplete-result.is-active{background:#15263c;box-shadow:inset 3px 0 var(--tape-lime)}
+
+/* Professional denser but same composition */
+body[data-edition="professional"] #view-tape{max-width:1850px}
+body[data-edition="professional"] #view-tape .tape-head h1{font-size:34px;margin:6px 0 6px}
+body[data-edition="professional"] #view-tape .tape-head p{font-size:11px}
+body[data-edition="professional"] #view-tape .tape-stage{border-radius:18px;margin-bottom:12px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-marquee-shell{height:46px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-cadence{padding:6px 12px}
+body[data-edition="professional"] #view-tape .tape-cadence-chip{font-size:8px;padding:3px 6px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-quote-hero{padding:12px 14px}
+body[data-edition="professional"] #view-tape .tape-quote-hero-main b{font-size:24px}
+body[data-edition="professional"] #view-tape .tape-stage .tape-metric{padding:10px 12px}
+body[data-edition="professional"] #view-tape .tape-metric-value{font-size:18px;margin:7px 0 4px}
+body[data-edition="professional"] #view-tape .tape-chip{min-width:124px;min-height:64px;padding:8px 9px;border-radius:12px!important}
+body[data-edition="professional"] #view-tape .tape-panel{padding:14px 15px;border-radius:16px!important}
+body[data-edition="professional"] #view-tape .tape-canvas-wrap{height:320px}
+body[data-edition="professional"] #view-tape .tape-trades-table th{padding:7px 6px;font-size:8px}
+body[data-edition="professional"] #view-tape .tape-trades-table td{padding:6px 6px}
+body[data-edition="professional"] #view-tape .pro-tape{padding:10px 12px!important;margin-bottom:10px!important}
+body[data-edition="professional"] #view-tape .tape-grid{gap:10px}
+
+/* Standard calmer: airier stage, quieter cadence note */
+body[data-edition="signal"] #view-tape .tape-stage .tape-quote-hero{padding:18px 20px}
+body[data-edition="signal"] #view-tape .tape-chip{min-height:76px}
+body[data-edition="signal"] #view-tape .tape-cadence-note{opacity:.9}
+body[data-edition="signal"] #view-tape .tape-stage .tape-metric{padding:16px 18px}
+body[data-edition="signal"] #view-tape .tape-metric-value{font-size:24px}
+
+@media(max-width:1150px){
+  #view-tape .tape-stage-focus{grid-template-columns:1fr}
+  #view-tape .tape-stage .tape-quote-hero{border-right:0!important;border-bottom:1px solid #243852!important}
+  #view-tape .tape-grid{grid-template-columns:minmax(0,1fr)}
+  #view-tape .tape-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #view-tape .tape-guide-panel{grid-column:1/-1}
+}
+@media(max-width:820px){
+  #view-tape .tape-secondary{grid-template-columns:1fr}
+  #view-tape .tape-guide-panel{grid-column:auto}
+  #view-tape .tape-stage .tape-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-tape .tape-head{flex-direction:column;gap:12px}
+  #view-tape .tape-top-actions{padding-top:0;justify-content:flex-start}
+}
+@media(max-width:580px){
+  #view-tape .tape-head h1{font-size:30px}
+  #view-tape .tape-version{border:0;padding:0;display:block;width:100%}
+  #view-tape .tape-stage{border-radius:16px}
+  #view-tape .tape-stage .tape-marquee-shell{height:48px}
+  #view-tape .tape-stage .tape-cadence{padding:7px 10px;font-size:8px}
+  #view-tape .tape-cadence-note{flex-basis:100%}
+  #view-tape .tape-stage .tape-quote-hero{padding:12px 14px}
+  #view-tape .tape-quote-hero-main b{font-size:22px}
+  #view-tape .tape-quote-hero-range{display:none}
+  #view-tape .tape-stage .tape-metric{padding:12px}
+  #view-tape .tape-metric-value{font-size:18px}
+  #view-tape .tape-metric>span{font-size:7.5px}
+  #view-tape .tape-panel{padding:14px 12px;border-radius:16px!important}
+  #view-tape .tape-canvas-wrap{height:260px}
+  #view-tape .tape-chip{min-width:118px}
+  #view-tape .tape-chip-mode{font-size:7px;max-width:7.2em;overflow:hidden;text-overflow:ellipsis}
+  #view-tape .tape-switcher{padding:12px 11px;border-radius:16px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #view-tape .tape-stage .tape-marquee-track{animation:none}
 }
