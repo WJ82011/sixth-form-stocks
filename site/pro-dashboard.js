@@ -109,8 +109,8 @@
             <div class="pd-index" id="pd-index" aria-label="Watchlist pulse"></div>
             <section class="pd-hero" aria-label="Welcome">
               <div>
-                <h2>Welcome to Market Desk</h2>
-                <p>Live markets, company analysis and economic research — with honest LIVE / DEMO labels and no invented prices.</p>
+                <h2>Market Desk · Professional</h2>
+                <p>Watchlist pulse, movers and charts — honest LIVE / DEMO labels, no invented prices.</p>
               </div>
               <span class="pd-badge" id="pd-honesty">Checking data mode…</span>
             </section>

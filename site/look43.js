@@ -3,7 +3,22 @@ const Look43=window.Look43=(()=>{
   let bars=[],barsSymbol='',barsSource='',heat='1D',series=localStorage.getItem('md-look-series')||'line',controlsBound=false,loadingSymbol='';
   const money=(sym,value)=>typeof fmtUnit==='function'?fmtUnit(sym,value):Number(value).toFixed(2);
   const pct=value=>Number.isFinite(value)?`${value>=0?'+':''}${value.toFixed(2)}%`:'—';
-  const notice=(text)=>{const feed=document.getElementById('look43-feed');if(feed&&text)feed.textContent=text;if(typeof toast==='function'&&text)toast(text)};
+  const honestyFeedText=()=>{
+    const demoHost=typeof E!=='undefined'&&(E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true');
+    if(!demoHost)return '';
+    const live=window.MarketDeskHost?.quoteSource==='live';
+    const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+    return live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+  };
+  // Public admissions host: keep LIVE/DEMO/SNAPSHOT honesty in #look43-feed.
+  // Candle notices go to toast / coverage — never overwrite the honesty chip.
+  const notice=(text)=>{
+    const demoHost=typeof E!=='undefined'&&(E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true');
+    const feed=document.getElementById('look43-feed');
+    if(feed&&text&&!demoHost)feed.textContent=text;
+    else if(feed&&demoHost){const honesty=honestyFeedText();if(honesty)feed.textContent=honesty}
+    if(typeof toast==='function'&&text)toast(text);
+  };
   function changeFor(symbol){
     const quote=typeof quoteFor==='function'?quoteFor(symbol):null;
     if(quote&&Number.isFinite(quote.change))return quote.change;
@@ -79,14 +94,26 @@ const Look43=window.Look43=(()=>{
       if(typeof drawChart==='function')drawChart();
       if(wantsCandles()&&!next.length)notice('No OHLC bars for '+symbol+' in the snapshot or API.');
       else if(wantsCandles()&&next.length&&demoHost&&barsSource){
+        // Keep honesty chip stable on the public host (MLS-110). Candle detail
+        // belongs in coverage text, not the LIVE / SNAPSHOT feed.
         const feed=document.getElementById('look43-feed');
-        if(feed){
+        const honesty=honestyFeedText();
+        if(feed&&honesty)feed.textContent=honesty;
+        const coverage=document.getElementById('look43-coverage');
+        if(coverage){
           const live=data?.live||data?.mode==='live';
-          const pro=document.body.dataset.edition==='professional';
           const provider=data?.provider==='massive'?'Massive EOD':'Finnhub';
-          feed.textContent=live
-            ? (pro?'Candles · LIVE daily OHLC':'Candles · LIVE · CACHED '+provider+' daily OHLC')
-            : (pro?'Candles · bundled demo OHLC':('Candles · '+(barsSource.includes('DEMO')||barsSource.includes('demo')||barsSource.includes('Portfolio')?barsSource:'bundled daily OHLC')));
+          const candleNote=live
+            ? ('Candles · LIVE · CACHED '+provider+' daily OHLC')
+            : ('Candles · '+(barsSource.includes('DEMO')||barsSource.includes('demo')||barsSource.includes('Portfolio')?barsSource:'bundled daily OHLC'));
+          let note=coverage.querySelector('[data-look43-candle-note]');
+          if(!note){
+            note=document.createElement('p');
+            note.dataset.look43CandleNote='1';
+            note.className='look43-candle-note';
+            coverage.append(note);
+          }
+          note.textContent=candleNote;
         }
       }
     }finally{if(loadingSymbol===symbol)loadingSymbol=''}
@@ -354,6 +381,7 @@ const Look43=window.Look43=(()=>{
     const brief=document.getElementById('chart-observed-summary')?.textContent||'';
     const forecast=document.getElementById('chart-forecast-legend')?.textContent||'';
     const coverage=document.getElementById('look43-coverage');
+    const demoHost=E.demoMode||window.MarketDeskHost?.demoMode||document.documentElement.dataset.demoMode==='true';
     if(coverage){
       coverage.replaceChildren();
       const summary=document.createElement('p');
@@ -365,6 +393,14 @@ const Look43=window.Look43=(()=>{
       more.textContent=[brief,forecast,note,barsSource&&wantsCandles()?'OHLC: '+barsSource:''].filter(Boolean).join(' ');
       detail.append(label,more);
       coverage.append(summary,detail);
+      if(demoHost&&barsSource&&wantsCandles()){
+        const candle=document.createElement('p');
+        candle.dataset.look43CandleNote='1';
+        candle.className='look43-candle-note';
+        const liveBars=/LIVE|live|Massive|Finnhub/.test(barsSource)&&window.MarketDeskHost?.quoteSource==='live';
+        candle.textContent=liveBars?'Candles · LIVE · CACHED daily OHLC':('Candles · '+barsSource);
+        coverage.append(candle);
+      }
     }
     const symbols=(E.watch||[]).slice(0,professional?6:4);
     const watch=document.getElementById('look43-watch');

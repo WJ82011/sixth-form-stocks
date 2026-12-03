@@ -9,13 +9,13 @@
     '/market-hours.js',
     '/chart-research.js',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.9.11',
+    '/look43.js?v=6.9.14',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
     '/pro.js?v=6.9.6',
     '/terminal.js?v=6.9.6',
-    '/pro-dashboard.js?v=6.9.9',
+    '/pro-dashboard.js?v=6.9.14',
     '/movers.js?v=6.9.13',
     '/desk.js?v=4.0.6',
     '/v3.js?v=4.6.1',
@@ -32,11 +32,11 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=4.0.4',
+    '/desk.css?v=6.9.14',
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.11',
+    '/pro-dashboard.css?v=6.9.14',
   ];
 
   const BUNDLES = {
@@ -58,8 +58,8 @@
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
-      scripts: ['/intelligence.js?v=6.9.2', '/ai-research.js', '/ask48.js?v=6.9.2'],
-      styles: ['/intelligence.css?v=6.9.1', '/ai-research.css'],
+      scripts: ['/intelligence.js?v=6.9.14', '/ai-research.js', '/ask48.js?v=6.9.2'],
+      styles: ['/intelligence.css?v=6.9.14', '/ai-research.css'],
       after: () => {
         if (typeof MDI !== 'undefined' && typeof MDI.setup === 'function') MDI.setup();
         if (window.Ask48 && typeof Ask48.setup === 'function') Ask48.setup();

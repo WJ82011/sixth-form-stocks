@@ -1052,3 +1052,193 @@ html[data-demo-mode='true'] body.look43-on .news-mode-badge {
   }
 }
 
+/* MLS-110 — Admissions professionalism: denser Pro, calmer Standard hierarchy,
+   Intelligence framing, less chrome noise. Honesty labels stay intact. */
+
+/* Quieter ribbon right strip — left edition + session remain the primary honesty signal. */
+html[data-demo-mode='true'] body.look43-on .desk-ribbon-right {
+  opacity: 0.78;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+html[data-demo-mode='true'] body.look43-on #look43-feed {
+  font: 650 11px / 1.25 var(--font);
+  max-width: 15rem;
+}
+
+/* Standard Overview — tighten intro + chart chrome without hiding honesty badges. */
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #view-overview .desk-intro {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #view-overview .desk-intro h1 {
+  font: 650 clamp(24px, 2.6vw, 30px) / 1.15 var(--font);
+  letter-spacing: -0.035em;
+  margin: 4px 0 6px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #view-overview .desk-stock-tools {
+  margin-bottom: 12px !important;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #desk-chart-mount #main-chart-panel {
+  padding: 16px 16px 12px !important;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #desk-chart-mount .big-price {
+  font-size: 28px !important;
+  margin: 0 0 10px !important;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #desk-chart-mount .chart-research-toolbar {
+  margin: 6px 0 !important;
+  padding: 6px 0 !important;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #desk-chart-mount #desk-range-hint {
+  margin: 6px 0 4px !important;
+  padding: 8px 10px !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] #desk-chart-mount .source-tag {
+  max-width: 220px;
+  line-height: 1.35;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .focus-context {
+  gap: 12px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .focus-intelligence {
+  padding: 16px 18px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .focus-intelligence h2 {
+  font-size: 18px !important;
+  margin: 4px 0 8px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .focus-chart-layout {
+  gap: 14px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .movers-board {
+  padding: 16px 16px 14px;
+}
+html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .movers-title {
+  font-size: 18px;
+  margin: 4px 0 6px;
+}
+
+/* Intelligence — one primary ask surface; soft-hide Mac-only local AI on public host. */
+html[data-demo-mode='true'] #view-intelligence #mdi-local-ai {
+  display: none !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .page-title {
+  margin-bottom: 14px;
+  gap: 12px;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .page-title h1 {
+  font: 650 clamp(26px, 3vw, 34px) / 1.15 var(--font);
+  letter-spacing: -0.035em;
+  margin: 4px 0 8px;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .page-title p {
+  max-width: 42rem;
+  color: var(--look43-muted);
+  font: 450 13px / 1.55 var(--font);
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-assistant {
+  padding: 18px 18px 16px;
+  margin: 0 0 14px;
+  border-radius: 18px;
+  background: var(--look43-surf);
+  border: 1px solid var(--look43-line);
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-assistant-head h2 {
+  font-size: 22px;
+  margin: 6px 0 6px;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-assistant-form textarea {
+  min-height: 72px;
+  border-radius: 12px;
+  border-color: var(--look43-line);
+  background: #0c121c;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-card {
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: var(--look43-surf) !important;
+  border: 1px solid var(--look43-line) !important;
+  box-shadow: none !important;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-card h2 {
+  font-size: 22px;
+  margin: 8px 0 10px;
+  letter-spacing: -0.03em;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-grid {
+  gap: 12px;
+  margin: 12px 0;
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-answer {
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #0c1424;
+  border-left-color: var(--look43-blue-soft);
+}
+html[data-demo-mode='true'] body.look43-on #view-intelligence .section-tag {
+  color: var(--look43-muted) !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* Forecast Lab — denser tiles + quieter banner under Professional. */
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title {
+  margin-bottom: 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .page-title h1 {
+  font: 650 clamp(26px, 3vw, 34px) / 1.15 var(--font);
+  letter-spacing: -0.035em;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-banner {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile {
+  padding: 14px 16px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-tile strong {
+  font-size: 22px;
+}
+html[data-demo-mode='true'] body.look43-on #view-forecast .forecast-validation-card {
+  padding: 12px 14px;
+}
+html[data-demo-mode='true'] body.look43-on #chart-forecast-legend,
+html[data-demo-mode='true'] body.look43-on .forecast-legend {
+  border-radius: 10px;
+  border-left-color: #8b7cc8;
+  background: rgba(139, 124, 200, 0.06);
+  color: #c5bfd8;
+  font: 450 10px / 1.55 var(--font);
+  padding: 8px 10px;
+}
+
+/* Mobile look43 top — keep Standard/Professional readable; avoid clipped labels. */
+@media (max-width: 900px) {
+  html[data-demo-mode='true'] body.look43-on .look43-top {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-top-actions {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  html[data-demo-mode='true'] body.look43-on #look43-mode button {
+    padding: 7px 11px;
+    font-size: 11px;
+  }
+  html[data-demo-mode='true'] body.look43-on #look43-feed {
+    max-width: 11rem;
+    font-size: 10px;
+  }
+  html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
+    padding: 128px 10px 120px !important;
+  }
+  html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

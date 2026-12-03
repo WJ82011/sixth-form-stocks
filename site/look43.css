@@ -58,6 +58,7 @@ body.look43-on .page-scroll,body.look43-on[data-edition="signal"] .page-scroll,b
 #home43 .stock-research-bar,#home43 .panel-head,#home43 #overview-chart-price,#home43 .chart-research-toolbar,#home43 #chart-forecast-legend,#home43 #history-import-panel,#home43 #chart-refresh-saved,#home43 #chart-story,#home43 #desk-range-hint,#home43 #truth36-chart,#home43 #chart-observed-summary,#home43 #desk-quote-date,#home43 #chart43-tools,#home43 #overview-ranges{display:none !important}
 #home43 .chart-wrap{min-height:360px;height:390px}
 #look43-coverage{margin-top:22px;color:#8ea3bf;font-size:12px;line-height:1.35}
+#look43-coverage .look43-candle-note{margin:6px 0 0;color:#9eb0c9;font-size:11px;line-height:1.35}
 .look43-side{display:flex;flex-direction:column;gap:16px}
 .look43-card{padding:16px}
 .look43-card header,.look43-heat header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
