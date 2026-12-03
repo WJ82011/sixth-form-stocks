@@ -191,11 +191,12 @@ input::placeholder,textarea::placeholder{color:#82969c}
 .toast{border-radius:3px}
 /* Live Tape gets a consistent institutional face without changing its functionality. */
 #view-tape{--tape-edge:#34474b;--tape-soft:#121d22;--tape-light:#ecefe8;--tape-chart:#101a20;--tape-lime:#e9c184;--tape-green:#70e3b2;--tape-red:#ff8794;--tape-muted:#8da4aa;max-width:none}
-/* Live Tape 3.0 board — tape.css owns toolbar scale; Signal tints masthead/board */
+/* Live Tape 4.0 desk — tape.css owns intro scale; Signal tints masthead/instruments */
 #view-tape .tape-masthead{border-color:#243239}
 #view-tape .tape-mast-edition{border-color:#6d5b46;color:#e9c48a}
-#view-tape .tape-head{margin-bottom:0}
-#view-tape .tape-head h1,#view-tape #tape-board-title{letter-spacing:-.2px}
+#view-tape .tape-instruments{border-color:#2c3d45;background:linear-gradient(180deg,#1a2628cc,#131e2399)}
+#view-tape .tape-intro{margin-bottom:0}
+#view-tape .tape-intro h1,#view-tape #tape-board-title{letter-spacing:-.35px}
 #view-tape .tape-feed-pill{border-radius:11px;background:#27271e;color:#e6cb94;border-color:#7e6a46;font-family:var(--mono)}
 #view-tape .tape-pill-live{color:#7be6b4;border-color:#40735a;background:#143329}
 #view-tape .tape-pill-offline{color:#ffadb0;background:#311c20;border-color:#73444b}
@@ -203,7 +204,7 @@ input::placeholder,textarea::placeholder{color:#82969c}
 #view-tape .tape-btn:hover{background:#283b42;border-color:#b79b73}
 #view-tape .tape-btn-accent{background:#eac17e;border-color:#eac17e;color:#1c2427}
 #view-tape .tape-btn-accent:hover{background:#f7daa4;color:#141f24}
-#view-tape .tape-board{border-color:#2d4565}
+#view-tape .tape-quote-panel{border-color:#2d4565}
 #view-tape .tape-search-caption,#view-tape .tape-filter-label{color:#d2b68d;font-family:var(--mono)}
 #view-tape #tape-quick-search{border-radius:11px;background:#0c181d;border-color:#607170;color:#f7f3e7}
 #view-tape #tape-quick-search:focus{border-color:#e3bd81;box-shadow:0 0 0 2px #e3bd8126}

@@ -21,8 +21,9 @@
     ['#view-learning .page-title > div > p', 'Sample training results from the bundle. Live collection needs server.py on your Mac.'],
     // Markets eyebrow is owned by demo-wiring assertDemoChrome (LIVE vs SNAPSHOT).
     ['#view-markets .page-title .eyebrow', null],
-    ['#view-tape #tape-mast-caption', 'PUBLIC PORTFOLIO · DEMO TAPE · QUOTE BOARD + DEMO REPLAY'],
+    ['#view-tape #tape-mast-caption', 'PUBLIC PORTFOLIO · DEMO TAPE · CACHED QUOTES + DEMO REPLAY'],
     ['#view-tape #tape-mast-edition', 'DEMO TAPE'],
+    ['#view-tape #tape-intro-eyebrow', 'MARKET DESK / DEMO TAPE'],
     ['#view-tape #tape-board-title', 'Demo Tape'],
     ['#view-forecast .page-title .eyebrow', 'PRICE ESTIMATES / DEMO DATA'],
     ['#view-forecast .forecast-banner p', 'Bundled daily closes only on this host. Calculate shows a labelled learned or withheld path, then links DEMO or LIVE headlines as student evidence — never silent inputs that nudge the purple line.'],
@@ -236,16 +237,24 @@
   }
 
   function polishTapeChrome() {
-    // Desk-3: Overview masthead owns DEMO honesty — no giant Demo Tape. product hero.
+    // Desk-4: Overview masthead + desk intro own DEMO honesty — no giant Demo Tape. product hero.
     const caption = document.getElementById('tape-mast-caption');
     if (caption) {
       caption.textContent = liveQuotes()
         ? 'PUBLIC PORTFOLIO · DEMO TAPE · LIVE · CACHED QUOTES + DEMO REPLAY'
-        : 'PUBLIC PORTFOLIO · DEMO TAPE · QUOTE BOARD + DEMO REPLAY';
+        : 'PUBLIC PORTFOLIO · DEMO TAPE · CACHED QUOTES + DEMO REPLAY';
     }
     const edition = document.getElementById('tape-mast-edition');
     if (edition) edition.textContent = 'DEMO TAPE';
-    const title = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-head h1');
+    const eyebrow = document.getElementById('tape-intro-eyebrow');
+    if (eyebrow) eyebrow.textContent = 'MARKET DESK / DEMO TAPE';
+    const lead = document.getElementById('tape-intro-lead');
+    if (lead) {
+      lead.textContent = liveQuotes()
+        ? 'Demo quotes can show LIVE · CACHED when the public host refreshes Finnhub — trade rows stay DEMO REPLAY.'
+        : 'Bundled snapshot quotes and remapped DEMO REPLAY trades — not a live tick tape.';
+    }
+    const title = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-intro h1');
     if (title && title.textContent.trim() === 'Live Tape') title.textContent = 'Demo Tape';
     const crumb = document.getElementById('breadcrumb-current');
     if (crumb && document.querySelector('.view.active')?.id === 'view-tape' && crumb.textContent === 'Live Tape') {

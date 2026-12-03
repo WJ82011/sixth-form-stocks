@@ -184,19 +184,19 @@ def main():
             pill = page.locator('#tape-feed-pill').inner_text(timeout=5000)
             assert 'DEMO TAPE' in pill, f'tape pill ({pill!r})'
             assert 'LIVE' not in pill or 'DEMO' in pill, f'tape pill must not claim live stream ({pill!r})'
-            title = page.locator('#tape-board-title, #view-tape .tape-head h1').first.inner_text(timeout=5000)
+            title = page.locator('#tape-board-title, #view-tape .tape-intro h1').first.inner_text(timeout=5000)
             assert 'Demo' in title and 'Tape' in title, f'tape title ({title!r})'
             assert 'Live Tape' not in title, f'tape title still Live ({title!r})'
             mast = page.locator('#tape-mast-caption').inner_text(timeout=5000)
             assert 'DEMO TAPE' in mast, f'tape masthead ({mast!r})'
-            # Desk-3: board title is chrome-scale, not a giant Demo Tape product hero.
+            # Desk-4: intro title is chrome-scale, not a giant Demo Tape product hero.
             hero_size = page.evaluate(
                 '''() => {
-                  const el = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-head h1');
+                  const el = document.getElementById('tape-board-title') || document.querySelector('#view-tape .tape-intro h1');
                   return el ? parseFloat(getComputedStyle(el).fontSize) : 0;
                 }'''
             )
-            assert hero_size and hero_size <= 20, f'tape board title still product-hero sized ({hero_size})'
+            assert hero_size and hero_size <= 20, f'tape intro title still product-hero sized ({hero_size})'
             # Default 1H follow window must show remapped bundled trades (not empty).
             range_label = page.evaluate('() => T.range')
             assert range_label == '1h', f'default tape range ({range_label!r})'

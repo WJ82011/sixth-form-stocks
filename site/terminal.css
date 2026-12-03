@@ -35,9 +35,9 @@ body[data-edition="professional"] .ticker-item{font-size:10px}
 body[data-edition="professional"] .page-scroll{max-width:none;margin:0;padding:13px 15px 48px}
 body[data-edition="professional"] .view.active{animation:none}
 body[data-edition="professional"] .page-title h1{font:740 25px/1.25 var(--mono);letter-spacing:-.7px}
-/* Live Tape 3.0 toolbar stays desk-chrome scale in Professional density */
-body[data-edition="professional"] #view-tape .tape-head h1,
-body[data-edition="professional"] #view-tape #tape-board-title{font:700 13px/1.2 var(--font);letter-spacing:-.2px}
+/* Live Tape 4.0 intro stays desk-chrome scale in Professional density */
+body[data-edition="professional"] #view-tape .tape-intro h1,
+body[data-edition="professional"] #view-tape #tape-board-title{font:720 15px/1.2 var(--font);letter-spacing:-.35px}
 body[data-edition="professional"] .page-title p{font-size:10px}
 body[data-edition="professional"] .section-heading h2,body[data-edition="professional"] .panel-head h3{font:650 15px var(--mono);letter-spacing:-.2px}
 body[data-edition="professional"] .section-tag,body[data-edition="professional"] .eyebrow{font-size:8px;letter-spacing:.7px}
@@ -137,7 +137,7 @@ body[data-edition="professional"] .pro-console button:focus-visible,body[data-ed
 .pro-wire-item small{display:block;font:640 8px var(--mono);color:#7f9ba4;margin-bottom:5px}
 .pro-disclosure{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:11px 1px;font:680 8px var(--mono);color:#83969f}
 .pro-disclosure span{color:#acaa8e}
-/* Live Tape 3.0 redesign owns Professional density in tape.css — do not reintroduce bolted metric chrome here */
+/* Live Tape 4.0 redesign owns Professional density in tape.css — do not reintroduce bolted metric chrome here */
 body[data-edition="professional"] #view-tape .tape-trades-table{font:620 10px var(--mono)}
 body[data-edition="professional"] #view-tape .tape-btn{font:720 9px var(--font)}
 body[data-edition="professional"] #view-markets .market-row{font:630 10px var(--mono);min-height:38px}
