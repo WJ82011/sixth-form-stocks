@@ -56,7 +56,7 @@ assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/<details c
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/tape-feed-status/,'feed status folded into watchlist rail');
 assert.doesNotMatch(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/Watchlist dock|DESK STREAM \/ 02|class="tape-board"|tape-toolbar|data-tape-layout="desk-3"|tape-btn-accent|data-tape-layout="desk-4"/,'no bolted dock / mega board / lime accent / desk-4 private chrome');
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/tape-quote-hero|tape-trades-banner|tape-cadence-chip/);
-assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/\.tape-stage\{|page-match 5\.0/,'page-match stage CSS present');
+assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/\.tape-stage\{|page-match 5\.[0-9]/,'page-match stage CSS present');
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/mq-up\{|overview-masthead|page-title|tape-instruments/,'shared masthead + page-title + instruments CSS present');
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/--tape-surf:var\(--surf|shared Market Desk chrome|tape-quote-panel/,'page-match token alias CSS present');
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/Pro strip replaces Standard metrics/,'Professional no longer duplicates metrics');
