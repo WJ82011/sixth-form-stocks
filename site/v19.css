@@ -13,10 +13,10 @@
 .v19-status{font-size:12px;margin:18px 0 4px;color:#a5c2ca;line-height:1.75;border-left:2px solid #7ccdc0;padding:8px 12px;background:#0e2229;overflow-wrap:anywhere}
 .v19-muted{font-size:12px;color:#9ab0b9;line-height:1.85;overflow-wrap:anywhere}
 .v19-chart{max-width:100%;margin-top:18px;min-height:60px}
-.v19-chart svg{display:block;width:100%;height:auto;max-height:410px}
+.v19-chart svg{display:block;width:100%;height:auto;aspect-ratio:930 / 340;max-height:none}
 .v19-legend{display:flex;flex-wrap:wrap;gap:17px;font-size:11px;color:#b8cad0;margin-bottom:7px}
 .v19-legend span{display:flex;gap:6px;align-items:center}
-.v19-legend i{display:block;width:19px;height:3px;background:#8bd9d3}.v19-legend i.c-amber{background:#eac18b}.v19-legend i.c-purple{background:#b39af2}.v19-legend i.c-grey{background:#a7a6d9}
+.v19-legend i{display:block;width:19px;height:3px;background:#8bd9d3}.v19-legend i.c-amber{background:#eac18b}.v19-legend i.c-purple{background:#d4a5ff}.v19-legend i.c-teal{background:#5ec8b0}.v19-legend i.c-grey{background:#a7a6d9}
 .v19-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0 21px}
 .v19-metrics article{padding:19px 14px;border:1px solid #354b54;background:#10212a;min-width:0;display:grid;gap:12px}
 .v19-metrics small{font-size:10px;line-height:1.5;letter-spacing:.8px;color:#9cafba;font-weight:700}

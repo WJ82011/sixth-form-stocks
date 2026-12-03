@@ -146,14 +146,29 @@
     });
 
     // Shift cloud forward 26 sessions (standard Ichimoku displacement on daily bars).
+    // Historical cells: cloud[i] shows span from i-26. Future cells: last 26 spans
+    // project past the final bar so the leading edge of the cloud is visible.
     const cloud = rows.map((row, i) => {
       const src = i >= 26 ? rows[i - 26] : null;
       return {
         t: row.t,
         senkouA: src ? src.spanA : null,
         senkouB: src ? src.spanB : null,
+        forward: false,
       };
     });
+    const lastT = bars.at(-1)?.t || null;
+    if (lastT && rows.length >= 26) {
+      for (let k = 1; k <= 26; k++) {
+        const src = rows[rows.length - 26 + (k - 1)];
+        cloud.push({
+          t: lastT + k * DAY,
+          senkouA: src ? src.spanA : null,
+          senkouB: src ? src.spanB : null,
+          forward: true,
+        });
+      }
+    }
 
     const readyIchimoku = bars.length >= 78;
     return {
@@ -164,6 +179,7 @@
         closeOnly,
         hasVolume,
         readyIchimoku,
+        forwardMs: lastT && rows.length >= 26 ? 26 * DAY : 0,
         first: bars[0]?.t || null,
         last: bars.at(-1)?.t || null,
         notice: closeOnly
