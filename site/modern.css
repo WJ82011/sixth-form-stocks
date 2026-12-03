@@ -113,14 +113,15 @@ body .nav-btn.active,body[data-edition="professional"] .nav-btn.active{
 .page-title h1,body[data-edition="professional"] .page-title h1{
  font:720 clamp(28px,3vw,43px)/1.13 var(--font)!important;letter-spacing:-1.5px;color:#edf4ff;
 }
-/* Live Tape 3.0 desk toolbar title — never Overview-scale / Demo Tape product-hero */
-#view-tape .tape-head h1,#view-tape #tape-board-title,
-body[data-edition="professional"] #view-tape .tape-head h1,body[data-edition="professional"] #view-tape #tape-board-title{
- font:700 15px/1.2 var(--font)!important;letter-spacing:-.2px;color:#edf4ff;
+/* Live Tape 4.0 desk intro title — never Overview-scale / Demo Tape product-hero */
+#view-tape .tape-intro h1,#view-tape #tape-board-title,
+body[data-edition="professional"] #view-tape .tape-intro h1,body[data-edition="professional"] #view-tape #tape-board-title{
+ font:720 18px/1.2 var(--font)!important;letter-spacing:-.35px;color:#edf4ff;
 }
-body[data-edition="professional"] #view-tape .tape-head h1,
-body[data-edition="professional"] #view-tape #tape-board-title{font-size:13px!important}
+body[data-edition="professional"] #view-tape .tape-intro h1,
+body[data-edition="professional"] #view-tape #tape-board-title{font-size:15px!important}
 #view-tape .tape-masthead{border-color:#26374f}
+#view-tape .tape-instruments{border-color:#2a405d}
 .page-title h1 em,.page-title h1 .accent{color:var(--accent)!important;font-style:normal}
 .h1-secondary{color:#8fa9cf!important;font-weight:500}
 .page-title p{font:450 12px/1.7 var(--font);color:#a1b3cd;max-width:700px;margin-top:12px}
@@ -287,8 +288,8 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 /* Soft desk badges (not full pills) — honesty stays readable without capsule clutter */
 #view-tape .tape-cadence-chip,#view-tape .tape-quote-hero-badge,#view-tape .tape-trades-mode-badge,#view-tape .tape-chip-mode{border-radius:7px!important}
 #view-tape .tape-chip{border-radius:14px!important;background:#0c1624!important;border-color:#2d4565!important}
-#view-tape .tape-board{border-color:#2a405d}
-#view-tape .tape-head{border-color:#243852}
+#view-tape .tape-instruments{border-color:#2a405d}
+#view-tape .tape-quote-panel{border-color:#2a405d}
 #view-tape .tape-mast-caption{font-family:var(--font)}
 #view-tape .tape-btn{border-radius:11px!important}
 #view-tape .tape-timeframes,#view-tape .tape-ranges{border-radius:12px;background:#0b1728;padding:4px;gap:3px}
