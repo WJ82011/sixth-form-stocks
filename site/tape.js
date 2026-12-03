@@ -1,4 +1,4 @@
-/* Live Tape 4.0.0 · Market Desk redesign 3 · Overview intro + instruments + quote panel desk · no mega board chrome · soft badges · green/red · quote hero LIVE·CACHED · DEMO REPLAY honest · no invented ticks. */
+/* Live Tape 5.0.0 · page-match shared Market Desk chrome · Overview masthead/page-title/surface/ghost·primary · quote hero LIVE·CACHED · DEMO REPLAY honest · soft badges · green/red · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 const TAPE_MARQUEE_MS = 42000;

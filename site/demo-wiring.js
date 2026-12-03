@@ -183,7 +183,8 @@
       overviewBtn.textContent = 'Overview desk';
     }
     document.querySelectorAll('.nav-btn[data-view="tape"] span:nth-child(2)').forEach((el) => {
-      if (el.textContent.trim() === 'Live Tape') el.textContent = 'Demo Tape';
+      // Peer page title — DEMO honesty lives in masthead / feed pill / DEMO REPLAY, not a renamed nav product.
+      if (el.textContent.trim() === 'Demo Tape') el.textContent = 'Live Tape';
     });
     document.querySelectorAll('.sidebar-group').forEach((group) => {
       const buttons = group.querySelectorAll('.nav-btn[data-view]');
@@ -212,7 +213,7 @@
         source.querySelector('span:nth-child(2)')?.textContent ||
         source.textContent.trim();
       name = String(name).replace(/\s+/g, ' ').trim();
-      if (view === 'tape' && /live tape/i.test(name)) name = 'Demo Tape';
+      if (view === 'tape' && /demo tape/i.test(name)) name = 'Live Tape';
       if (view === 'overview') name = 'Overview desk';
       if (view === 'sources') name = 'Sources & honesty';
       button.textContent = name;
