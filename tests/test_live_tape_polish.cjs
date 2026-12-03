@@ -36,8 +36,15 @@ assert.match(dom('tape-cadence').innerHTML,/tape-cadence-chip/,'cadence uses chi
 assert.match(dom('tape-cadence').innerHTML,/TRADES · DEMO REPLAY/,'cadence separates DEMO trades');
 assert.match(dom('tape-quote-hero-last').textContent,/345/);
 assert.match(dom('tape-quote-hero-badge').textContent,/LIVE · CACHED|LIVE·CACHED|LIVE/i,'quote hero is live signal');
+assert.match(dom('tape-quote-hero-kicker').textContent,/LIVE · CACHED QUOTE/i,'kicker matches LIVE·CACHED mode');
 assert.match(dom('tape-quote-hero-range').textContent,/O |H |L |PC /,'day fields from cached Finnhub quote');
 assert.match(dom('tape-quote-hero-meta').textContent,/not a recorded trade|hero live signal/i,'hero meta separates quote from trades');
+// Hero must ignore WS trade prints even when quoteFor would prefer them.
+vm.runInContext(`E.wsOpen=true;E.subscribed.add('AAPL');E.trades.set('AAPL',{p:999.99,t:Date.now(),v:10,receivedAt:Date.now()});tapeRenderQuoteHero();`,context);
+assert.doesNotMatch(dom('tape-quote-hero-last').textContent,/999/,'hero stays on REST last, not WS trade');
+assert.match(dom('tape-quote-hero-last').textContent,/345/);
+vm.runInContext(`E.quotes.set('AAPL',{quote:{c:100,pc:99,o:98,h:101,l:97,t:Math.floor(Date.now()/1000),dp:1},receivedAt:Date.now(),demoMode:true,live:false,mode:'snapshot'});tapeRenderQuoteHero();`,context);
+assert.match(dom('tape-quote-hero-kicker').textContent,/SNAPSHOT|DEMO/i,'kicker is not LIVE on snapshot quotes');
 
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/id="tape-quote-hero"/);
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/id="tape-trades-banner"/);

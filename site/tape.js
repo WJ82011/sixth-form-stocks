@@ -37,20 +37,37 @@ function tapeModeCompact(text){
   return raw.slice(0,12)||'NO DATA';
 }
 function tapeDemoReplayActive(){return Boolean(E.demoMode)}
+function tapeRestQuoteBadge(sym){
+  // Honesty for the quote hero must ignore WS trade prints that quoteFor prefers.
+  const item=E.quotes.get(sym);
+  if(!item?.quote)return {text:'NO DATA',cls:'is-empty'};
+  if(item.stale||item.mode==='stale')return {text:'STALE',cls:'is-stale'};
+  if(typeof publicLiveQuotes==='function'&&publicLiveQuotes()&&!item.demoMode&&item.live!==false){
+    return {text:'LIVE · CACHED',cls:'is-live'};
+  }
+  if(E.demoMode)return {text:item.mode==='snapshot'||item.demoMode?'SNAPSHOT':'DEMO',cls:'is-snapshot'};
+  return {text:'QUOTE',cls:'is-quote'};
+}
 function tapeQuoteDayFields(sym){
-  const q=quoteFor(sym);
-  const raw=E.quotes.get(sym)?.quote;
-  if(!q&&!raw)return null;
+  // Hero / day-range must use the cached REST quote payload only — never a WS trade print.
+  const item=E.quotes.get(sym);
+  const raw=item?.quote;
+  if(!raw||!(Number.isFinite(raw.c)&&raw.c>0))return null;
+  const badge=tapeRestQuoteBadge(sym);
+  const stale=Boolean(item?.stale||item?.mode==='stale'||/STALE/i.test(badge.text||''));
+  const t=Number.isFinite(raw.t)?raw.t*1000:null;
   return {
-    last:q?.p??(Number.isFinite(raw?.c)?raw.c:null),
-    change:q?.change??(Number.isFinite(raw?.dp)?raw.dp:null),
-    o:Number.isFinite(q?.o)?q.o:(Number.isFinite(raw?.o)?raw.o:null),
-    h:Number.isFinite(q?.h)?q.h:(Number.isFinite(raw?.h)?raw.h:null),
-    l:Number.isFinite(q?.l)?q.l:(Number.isFinite(raw?.l)?raw.l:null),
-    pc:Number.isFinite(q?.pc)?q.pc:(Number.isFinite(raw?.pc)?raw.pc:null),
-    t:q?.t||(Number.isFinite(raw?.t)?raw.t*1000:null),
-    stale:Boolean(q?.stale||q?.type==='stale'),
-    type:q?.type||null
+    last:raw.c,
+    change:Number.isFinite(raw.dp)?raw.dp:(Number.isFinite(raw.pc)&&raw.pc>0?((raw.c-raw.pc)/raw.pc)*100:null),
+    o:Number.isFinite(raw.o)?raw.o:null,
+    h:Number.isFinite(raw.h)?raw.h:null,
+    l:Number.isFinite(raw.l)?raw.l:null,
+    pc:Number.isFinite(raw.pc)?raw.pc:null,
+    t,
+    stale,
+    type:stale?'stale':'quote',
+    demoMode:Boolean(item?.demoMode),
+    live:item?.live!==false&&!item?.demoMode
   };
 }
 function tapeQuoteAsOf(q){
@@ -682,13 +699,22 @@ function tapeRenderQuoteHero(){
   const el=$('tape-quote-hero');
   if(!el)return;
   const sym=T.symbol;
-  const badge=typeof quoteModeBadge==='function'?quoteModeBadge(sym):{text:'NO DATA',cls:''};
+  const badge=tapeRestQuoteBadge(sym);
   const day=tapeQuoteDayFields(sym);
-  const liveish=/LIVE/i.test(badge.text)&&!/TRADE/i.test(badge.text);
+  const liveish=/LIVE\s*·\s*CACHED/i.test(badge.text);
   const stale=Boolean(day?.stale)||/STALE/i.test(badge.text);
   const demoish=/SNAPSHOT|DEMO/i.test(badge.text);
-  el.dataset.mode=stale?'stale':liveish?'live-cached':demoish?'demo':day?'quote':'empty';
+  const mode=stale?'stale':liveish?'live-cached':demoish?'demo':day?'quote':'empty';
+  el.dataset.mode=mode;
   el.classList.toggle('is-stale',stale);
+  const kicker=$('tape-quote-hero-kicker');
+  if(kicker){
+    kicker.textContent=liveish?'LIVE · CACHED QUOTE · SELECTED'
+      :stale?'STALE QUOTE · SELECTED'
+      :demoish?'SNAPSHOT / DEMO QUOTE · SELECTED'
+      :day?'REST QUOTE · SELECTED'
+      :'QUOTE · SELECTED';
+  }
   $('tape-quote-hero-sym').textContent=sym;
   $('tape-quote-hero-last').textContent=day?.last!=null?tapePrice(sym,day.last):'—';
   const pct=$('tape-quote-hero-pct');
@@ -844,12 +870,14 @@ function tapeDraw(events=null){
   const note=$('tape-chart-no-data');
   note.classList.toggle('hidden',points.length>0);
   const alternate=quoteFor(T.symbol);
+  const quoteHint=alternate&&alternate.type!=='live'&&alternate.p
+    ?(' Latest Finnhub '+(alternate.stale?'STALE quote':(/LIVE · CACHED/i.test(alternate.source||'')?'LIVE · CACHED quote':'quote snapshot'))+': '+tapePrice(T.symbol,alternate.p)+' at '+fmtDateTime(alternate.t)+' (quote ≠ trade).')
+    :'';
   note.textContent=points.length===1
     ?(E.demoMode?'One DEMO sample print. A second sample is needed before drawing a line.':'One trade recorded. A second trade is needed before drawing a line.')
     :(E.demoMode
       ?'No DEMO replay rows in this window. No price trend is made up.'
-      :'No confirmed trades were recorded during this period. No price trend is made up.')+
-    (alternate?.p?' Latest Finnhub '+(alternate.stale?'STALE quote':(/LIVE/i.test(alternate.source||'')?'LIVE · CACHED quote':'quote'))+': '+tapePrice(T.symbol,alternate.p)+' at '+fmtDateTime(alternate.t)+' (quote ≠ trade).':'');
+      :'No confirmed trades were recorded during this period. No price trend is made up.')+quoteHint;
   const dpr=Math.min(window.devicePixelRatio||1,2);
   const w=box.width,h=box.height;
   const pxW=Math.max(1,Math.round(w*dpr)),pxH=Math.max(1,Math.round(h*dpr));
