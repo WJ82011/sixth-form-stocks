@@ -52,6 +52,8 @@ assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/class="tap
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'),/tape-stage-stream|tape-stage-focus/,'stage has stream + focus zones');
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/tape-quote-hero|tape-trades-banner|tape-cadence-chip/);
 assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/\.tape-stage\{|Live Tape layout fit/,'layout fit CSS present');
+assert.match(fs.readFileSync(path.join(dirname,'tape.css'),'utf8'),/1\.5\.0 — modern professional desk polish|mq-up\{/,'modern polish CSS present');
+assert.match(fs.readFileSync(path.join(dirname,'modern.css'),'utf8'),/border-radius:7px!important/,'soft desk badges not full pills');
 assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),/tapeRenderQuoteHero|DEMO REPLAY · NOT LIVE PRINTS/);
 assert.doesNotMatch(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),/fake trade|Math\.random\(\)\s*\*\s*(price|p)\b/i);
 assert.match(fs.readFileSync(path.join(dirname,'app.js'),'utf8'),/day fields from the same cached Finnhub quote|Pass through Finnhub quote day fields/);

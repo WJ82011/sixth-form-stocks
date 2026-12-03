@@ -276,7 +276,8 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 #view-tape .tape-stage .tape-marquee-shell,#view-tape .tape-stage .tape-metric,#view-tape .tape-stage .tape-metrics,#view-tape .tape-stage .tape-quote-hero,#view-tape .tape-stage .tape-cadence{
  border-radius:0!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;
 }
-#view-tape .tape-cadence-chip,#view-tape .tape-quote-hero-badge,#view-tape .tape-trades-mode-badge,#view-tape .tape-chip-mode{border-radius:999px!important}
+/* Soft desk badges (not full pills) — honesty stays readable without capsule clutter */
+#view-tape .tape-cadence-chip,#view-tape .tape-quote-hero-badge,#view-tape .tape-trades-mode-badge,#view-tape .tape-chip-mode{border-radius:7px!important}
 #view-tape .tape-chip{border-radius:14px!important;background:#0c1624!important;border-color:#2d4565!important}
 #view-tape .tape-head{border-color:#2a405d}
 #view-tape .tape-head p{font-family:var(--font);color:#a4bbda}
