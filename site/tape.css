@@ -45,7 +45,7 @@
   display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
   margin:0;padding:2px 2px 4px
 }
-#view-tape .tape-intro-copy{min-width:0;flex:1 1 280px;max-width:720px}
+#view-tape .tape-intro-copy{min-width:0;flex:1 1 auto;max-width:720px}
 #view-tape .tape-eyebrow{
   margin:0 0 8px;color:#98b9e9;font:700 9px/1.5 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif);
   letter-spacing:.95px
@@ -139,8 +139,8 @@ body[data-edition="signal"] #view-tape .tape-intro h1{
 #view-tape .tape-shortcuts{
   display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3d5f86 transparent;
   scroll-snap-type:x proximity;padding:8px 14px 6px;margin:0;
-  mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 14px),transparent)
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),transparent);
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),transparent)
 }
 #view-tape .tape-chip{
   scroll-snap-align:start;flex:0 0 auto;min-width:122px;min-height:58px;
@@ -664,10 +664,15 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
 @media(max-width:900px){
   #view-tape{gap:12px}
   #view-tape .tape-mast-caption{display:none}
-  #view-tape .tape-intro{align-items:flex-start;flex-direction:column}
-  #view-tape .tape-intro-actions{justify-content:flex-start}
-  #view-tape .tape-instruments-bar{justify-content:flex-start}
+  #view-tape .tape-intro{
+    align-items:flex-start;flex-direction:column;gap:10px;padding:0
+  }
+  #view-tape .tape-intro-copy{flex:0 1 auto;max-width:none;width:100%}
+  #view-tape .tape-intro-lead{margin-top:6px;max-width:none}
+  #view-tape .tape-intro-actions{justify-content:flex-start;width:100%;gap:7px}
+  #view-tape .tape-instruments-bar{justify-content:flex-start;padding:10px 12px 6px}
   #view-tape .tape-search-wrap{max-width:none}
+  #view-tape .tape-session-line{gap:8px;padding:7px 12px}
 }
 @media(max-width:820px){
   #view-tape .tape-secondary{grid-template-columns:1fr}
@@ -681,10 +686,19 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-search-results{left:-10px;right:-10px}
   #view-tape .tape-autocomplete-result .tape-autocomplete-symbol{width:56px;flex-basis:56px}
 }
-@media(max-width:580px){
-  #view-tape .tape-masthead{gap:10px;padding-bottom:8px}
-  #view-tape .tape-mast-edition{display:none}
+@media(max-width:730px){
+  /* Match Overview: drop masthead on small screens to keep the desk intro first */
+  #view-tape .tape-masthead{display:none}
+  #view-tape{gap:10px;padding-bottom:88px}
+  #view-tape .tape-intro{gap:8px}
+  #view-tape .tape-eyebrow{margin-bottom:6px}
+  #view-tape .tape-intro-lead{font-size:11px;line-height:1.55}
+  #view-tape .tape-feed-pill,#view-tape .tape-btn{min-height:34px;padding:8px 10px}
   #view-tape .tape-instruments{border-radius:14px}
+  #view-tape .tape-shortcuts{padding:6px 10px 4px}
+  #view-tape .tape-session-line>span:last-child{display:none}
+}
+@media(max-width:580px){
   #view-tape #tape-board-title{font-size:16px!important}
   #view-tape .tape-intro-lead{font-size:11px}
   #view-tape .tape-stage .tape-marquee-shell{height:46px}
@@ -697,6 +711,7 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-metric-value{font-size:18px}
   #view-tape .tape-metric>span{font-size:7.5px}
   #view-tape .tape-panel{padding:14px 12px;border-radius:16px!important}
+  #view-tape .tape-quote-panel{padding:0!important}
   #view-tape .tape-canvas-wrap{height:260px}
   #view-tape .tape-chip{min-width:118px}
   #view-tape .tape-chip-mode{font-size:7px;max-width:7.2em;overflow:hidden;text-overflow:ellipsis}
