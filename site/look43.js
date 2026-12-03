@@ -91,6 +91,7 @@ const Look43=window.Look43=(()=>{
       bars=next;
       barsSymbol=next.length?symbol:'';
       barsSource=data?.source||data?.notice||(next.length?'Daily OHLC bars':'');
+      if(typeof window.TaDesk!=='undefined')TaDesk.refresh?.();
       if(typeof drawChart==='function')drawChart();
       if(wantsCandles()&&!next.length)notice('No OHLC bars for '+symbol+' in the snapshot or API.');
       else if(wantsCandles()&&next.length&&demoHost&&barsSource){
@@ -474,5 +475,5 @@ const Look43=window.Look43=(()=>{
   window.addEventListener('marketdesk:edition-change',()=>setTimeout(refresh,0));
   window.addEventListener('marketdesk:ready',()=>setTimeout(()=>{loadCandles(true);refresh()},0));
   window.addEventListener('marketdesk:layout',()=>setTimeout(syncSeriesDock,0));
-  return {candleBars,refresh,loadCandles,setSeries:applySeries,get series(){return series},get bars(){return bars.slice()},get barsSource(){return barsSource}};
+  return {candleBars,refresh,loadCandles,setSeries:applySeries,get series(){return series},get bars(){return bars.slice()},get barsSource(){return barsSource},get barsSymbol(){return barsSymbol}};
 })();

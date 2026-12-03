@@ -1,11 +1,14 @@
-/* Market Desk v1.9: deterministic analytics from authenticated historical data or explicit user assumptions. */
+/* Market Desk v1.9: deterministic analytics from authenticated historical data or explicit user assumptions.
+   Chart indicators prefer TaOverlays (SMA/EMA/BB/RSI/Ichimoku) when the shared module is loaded. */
 (function(root){'use strict';
  const finite=n=>typeof n==='number'&&Number.isFinite(n);
  const round=(n,d=4)=>Math.round((n+Number.EPSILON)*10**d)/10**d;
  const nvalid=(n,lo,hi)=>finite(n)&&n>=lo&&n<=hi;
  function indicators(raw){
+  const shared=typeof root.TaOverlays!=='undefined'?root.TaOverlays:(typeof require==='function'?(()=>{try{return require('./ta-overlays.js')}catch{return null}})():null);
+  if(shared&&typeof shared.indicators==='function')return shared.indicators(raw);
   if(!Array.isArray(raw))return [];
-  const rows=raw.map(x=>({t:Number(x.t),close:Number(x.p)})).filter(x=>finite(x.t)&&finite(x.close)&&x.close>0).sort((a,b)=>a.t-b.t);
+  const rows=raw.map(x=>({t:Number(x.t),close:Number(x.p??x.c??x.close)})).filter(x=>finite(x.t)&&finite(x.close)&&x.close>0).sort((a,b)=>a.t-b.t);
   const clean=[];for(const x of rows){if(clean.length&&clean.at(-1).t===x.t)clean[clean.length-1]=x;else clean.push(x)}
   let gain=0,loss=0;
   return clean.map((x,i)=>{

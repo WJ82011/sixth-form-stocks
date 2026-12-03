@@ -340,8 +340,9 @@
         <div class="pd-fact"><span>Previous close</span><strong>${safe(money(sym, record?.pc))}</strong></div>
         <div class="pd-fact"><span>Session open</span><strong>${safe(money(sym, record?.o))}</strong></div>
         <div class="pd-fact"><span>Session high / low</span><strong>${safe(money(sym, record?.h))} / ${safe(money(sym, record?.l))}</strong></div>
+        <div class="pd-fact"><span>Session range note</span><strong>${safe((typeof TaDesk!=='undefined'&&TaDesk.sessionRangeNote?TaDesk.sessionRangeNote(record):'')||'Finnhub quote day high/low when present — not Linton S/R')}</strong></div>
       </div>
-      <p class="pd-muted">Fundamentals open in Company Overview / Financial Health when available. Missing ratios stay blank.</p>`;
+      <p class="pd-muted">Fundamentals open in Company Overview / Financial Health when available. Missing ratios stay blank. Quote O/H/L/C/PC are free Finnhub REST fields already on the desk.</p>`;
   }
 
   function renderMacro() {
