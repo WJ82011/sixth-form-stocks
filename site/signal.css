@@ -115,7 +115,7 @@ a{color:#edca91}
 .masthead-caption{white-space:nowrap;color:#98a7aa}
 .masthead-edition{white-space:nowrap;color:#e9c48a;border:1px solid #6d5b46;padding:4px 8px}
 .page-title{margin-bottom:34px}
-.page-title h1,#view-tape .tape-head h1{
+.page-title h1{
   font-family:var(--display);font-weight:500;letter-spacing:-1.7px;
   color:#f1f1e9;line-height:1.12;
 }
@@ -191,8 +191,9 @@ input::placeholder,textarea::placeholder{color:#82969c}
 .toast{border-radius:3px}
 /* Live Tape gets a consistent institutional face without changing its functionality. */
 #view-tape{--tape-edge:#34474b;--tape-soft:#121d22;--tape-light:#ecefe8;--tape-chart:#101a20;--tape-lime:#e9c184;--tape-green:#70e3b2;--tape-red:#ff8794;--tape-muted:#8da4aa;max-width:none}
-#view-tape .tape-head{margin-bottom:22px}
-#view-tape .tape-head h1{font-size:clamp(36px,3.3vw,51px);letter-spacing:-1.5px;margin:8px 0 12px}
+/* Live Tape 2.0 command bar — tape.css owns title scale; Signal only tints accents */
+#view-tape .tape-head{margin-bottom:0}
+#view-tape .tape-head h1{letter-spacing:-.4px}
 #view-tape .tape-head p{color:#a3b4b7}
 #view-tape .tape-version{font-family:var(--mono);font-size:9px;color:#d6bd95;letter-spacing:.3px;border-left:1px solid #876e4a;padding-left:12px}
 #view-tape .tape-feed-pill{border-radius:11px;background:#27271e;color:#e6cb94;border-color:#7e6a46;font-family:var(--mono)}

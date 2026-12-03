@@ -110,9 +110,14 @@ body .nav-btn.active,body[data-edition="professional"] .nav-btn.active{
 .masthead-caption,.masthead-edition{font:650 8px/1.5 var(--font);letter-spacing:.65px;color:#91a7c5}
 .masthead-line{background:#2b405e}
 .page-title{margin-bottom:26px;align-items:center;gap:20px}
-.page-title h1,body[data-edition="professional"] .page-title h1,#view-tape .tape-head h1,body[data-edition="professional"] #view-tape .tape-head h1{
+.page-title h1,body[data-edition="professional"] .page-title h1{
  font:720 clamp(28px,3vw,43px)/1.13 var(--font)!important;letter-spacing:-1.5px;color:#edf4ff;
 }
+/* Live Tape 2.0 owns its command-bar title — do not force Overview-scale page-title sizes */
+#view-tape .tape-head h1,body[data-edition="professional"] #view-tape .tape-head h1{
+ font:720 22px/1.2 var(--font)!important;letter-spacing:-.4px;color:#edf4ff;
+}
+body[data-edition="professional"] #view-tape .tape-head h1{font-size:18px!important}
 .page-title h1 em,.page-title h1 .accent{color:var(--accent)!important;font-style:normal}
 .h1-secondary{color:#8fa9cf!important;font-weight:500}
 .page-title p{font:450 12px/1.7 var(--font);color:#a1b3cd;max-width:700px;margin-top:12px}

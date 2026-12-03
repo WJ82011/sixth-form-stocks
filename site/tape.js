@@ -1,4 +1,4 @@
-/* Live Tape 1.5.0 · modern desk polish · soft badges · green/red shade · quote hero LIVE·CACHED · DEMO REPLAY honest. */
+/* Live Tape 2.0.0 · Market Desk redesign overhaul · command bar + dock + quote-first stage · soft badges · green/red · quote hero LIVE·CACHED · DEMO REPLAY honest · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 const TAPE_MARQUEE_MS = 42000;
