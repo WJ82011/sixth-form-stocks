@@ -24,7 +24,138 @@ function loadStockDirectory() {
   return stockDirectoryReady;
 }
 
-const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1Y',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null,chartUpdating:false,chartStale:false, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1Y',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null,chartUpdating:false,chartStale:false,compareSymbol:'',comparePoints:[],compareSource:'',keyStatsSymbol:'', ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+/** Recent daily closes for sparklines — snapshot first, then any cached candle series. No invented ticks. */
+function sparkCloses(sym,n=48){
+  const want=String(sym||'').toUpperCase();
+  if(!want)return[];
+  const bars=window.MarketDeskHost?.snapshot?.dailyBars?.[want];
+  if(bars?.c?.length)return bars.c.slice(-n).map(Number).filter(Number.isFinite);
+  for(const [key,state] of E.candles){
+    if(!(String(key)===want||String(key).startsWith(want+'|')))continue;
+    const pts=Array.isArray(state?.points)?state.points:[];
+    if(pts.length>2)return pts.slice(-n).map(p=>Number(p.p)).filter(Number.isFinite);
+  }
+  return[];
+}
+function sparklineSVG(closes){
+  if(!closes||closes.length<2)return'<span class="spark-empty" aria-hidden="true"></span>';
+  const w=72,h=28,min=Math.min(...closes),max=Math.max(...closes),span=Math.max(max-min,max*0.002,0.01);
+  const pts=closes.map((p,i)=>{
+    const x=(i/(closes.length-1))*w;
+    const y=h-((p-min)/span)*(h-4)-2;
+    return x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+  const up=closes[closes.length-1]>=closes[0];
+  return `<svg class="sparkline ${up?'up':'down'}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+function fmtMarketCap(millions,currency){
+  const n=Number(millions);if(!Number.isFinite(n)||n<=0)return'Unavailable';
+  const bn=n/1000;const unit=(currency&&String(currency).toUpperCase()!=='USD')?(' '+String(currency).toUpperCase()):'';
+  if(bn>=1000)return(bn/1000).toFixed(2)+'tn'+unit;
+  if(bn>=1)return bn.toFixed(2)+'bn'+unit;
+  return n.toFixed(0)+'m'+unit;
+}
+function keyStatsHonesty(){
+  if(E.demoMode||window.MarketDeskHost?.demoMode){
+    const asOf=window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'';
+    const day=(String(asOf).match(/(\d{4}-\d{2}-\d{2})/)||[])[1];
+    return day?('SNAPSHOT · DEMO DATA · AS OF '+day):'SNAPSHOT · DEMO DATA';
+  }
+  const badge=typeof quoteModeBadge==='function'?quoteModeBadge(E.selected):null;
+  return badge?.text||'LIVE·CACHED / RECORDED';
+}
+function renderKeyStats(sym,data){
+  const pane=$('overview-key-stats');if(!pane)return;
+  if(!sym){pane.innerHTML='<div class="overview-key-stats-empty">Choose a stock to see key statistics.</div>';return}
+  if(!data){pane.innerHTML='<div class="overview-key-stats-empty">Loading key stats…</div>';return}
+  const p=data.profile||{},m=data.metrics?.metric||{};
+  const pe=m.peBasicExclExtraTTM??m.peTTM;
+  const cells=[
+    ['Market cap',p.marketCapitalization?fmtMarketCap(p.marketCapitalization,p.currency):'Unavailable'],
+    ['P/E (TTM)',pe==null||pe===''?'Unavailable':Number(pe).toFixed(1)+'×'],
+    ['52-week high',m['52WeekHigh']!=null?fmtUnit(sym,m['52WeekHigh']):'Unavailable'],
+    ['52-week low',m['52WeekLow']!=null?fmtUnit(sym,m['52WeekLow']):'Unavailable'],
+    ['Rev. growth',m.revenueGrowthTTMYoy==null||m.revenueGrowthTTMYoy===''?'Unavailable':(Number(m.revenueGrowthTTMYoy)>=0?'+':'')+Number(m.revenueGrowthTTMYoy).toFixed(1)+'%'],
+    ['Net margin',m.netProfitMarginTTM==null||m.netProfitMarginTTM===''?'Unavailable':Number(m.netProfitMarginTTM).toFixed(1)+'%'],
+    ['Industry',p.finnhubIndustry||'Unavailable'],
+    ['Honesty',keyStatsHonesty()]
+  ];
+  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof">${escapeHtml(data.label||keyStatsHonesty())}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join('')}</div><p class="overview-key-stats-note">Finnhub profile + metric (DEMO uses screener + dailyBars 52-week). Figures can lag the quote. Missing values are not filled in.${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
+}
+async function loadKeyStats(sym){
+  const want=String(sym||E.selected||'').toUpperCase();
+  const pane=$('overview-key-stats');
+  if(!want){renderKeyStats('',null);return}
+  E.keyStatsSymbol=want;
+  if(E.fundamentals.has(want)){renderKeyStats(want,E.fundamentals.get(want));return}
+  if(pane)pane.innerHTML='<div class="overview-key-stats-empty">Loading key stats…</div>';
+  try{
+    if(!E.configured&&!E.demoMode&&!window.MarketDeskHost?.demoMode){
+      renderKeyStats(want,{profile:{},metrics:{metric:{}},metrics_error:'Connect Finnhub on your Mac, or open the public DEMO host.',label:'NOT CONFIGURED'});
+      return;
+    }
+    const data=await api('/api/company?symbol='+encodeURIComponent(want));
+    if(E.keyStatsSymbol!==want)return;
+    data.retrievedAt=Number(data.retrieved_at)||Date.now();
+    E.fundamentals.set(want,data);
+    if(data.profile?.name)E.names[want]=data.profile.name;
+    renderKeyStats(want,data);
+  }catch(err){
+    if(E.keyStatsSymbol===want)renderKeyStats(want,{profile:{},metrics:{metric:{}},metrics_error:err.message,label:'UNAVAILABLE'});
+  }
+}
+function fillComparePicker(){
+  const sel=$('chart-compare-symbol');if(!sel)return;
+  const prev=E.compareSymbol||sel.value||'';
+  const options=['<option value="">Off</option>'].concat(
+    (E.watch||[]).filter(s=>s&&s!==E.selected).map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)} · ${escapeHtml(safeName(s))}</option>`)
+  );
+  sel.innerHTML=options.join('');
+  sel.value=(E.watch||[]).includes(prev)&&prev!==E.selected?prev:'';
+  E.compareSymbol=sel.value||'';
+}
+async function loadCompareSeries(){
+  const sym=String(E.compareSymbol||'').toUpperCase();
+  if(!sym||['1H','1D'].includes(E.range)){E.comparePoints=[];E.compareSource='';return}
+  try{
+    const state=await historicalFor(sym,E.range,true,false);
+    if(E.compareSymbol!==sym)return;
+    const pts=Array.isArray(state?.points)?state.points.filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p)):[];
+    const from=E.chartDomain?.from||(E.chartPoints[0]?.t);
+    const to=E.chartDomain?.to||(E.chartPoints.at?.(-1)?.t);
+    E.comparePoints=pts.filter(p=>(!from||p.t>=from)&&(!to||p.t<=to));
+    E.compareSource=state?.label||state?.source||(E.demoMode?'SNAPSHOT · DEMO DATA':'RECORDED CLOSES');
+  }catch{
+    if(E.compareSymbol===sym){E.comparePoints=[];E.compareSource='Compare history unavailable';}
+  }
+}
+function exportChartCsv(){
+  const points=(E.chartPoints||[]).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
+  if(points.length<1){toast('No plotted prices to export for this range.');return}
+  const last=points.at(-1);
+  const asOf=last?.t?new Date(last.t).toISOString().slice(0,10):'';
+  const honesty=(E.chartSource||keyStatsHonesty()).replace(/[\r\n]+/g,' ');
+  const lines=[
+    '# Market Desk chart export',
+    '# symbol='+E.selected,
+    '# range='+E.range,
+    '# honesty='+honesty,
+    '# asOf='+asOf,
+    '# notice=Displayed points only. Not a full vendor history dump. Missing sessions stay missing.',
+    'date,close'
+  ];
+  for(const p of points){
+    lines.push(new Date(p.t).toISOString().slice(0,10)+','+Number(p.p));
+  }
+  const blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='MarketDesk-'+E.selected+'-'+E.range+'-'+asOf+'.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('Exported '+points.length+' plotted closes · '+honesty);
+}
 function chartWrapEl(){return document.querySelector('#main-chart-panel .chart-wrap')||document.querySelector('.chart-wrap')}
 function setChartUpdating(on,message){
   E.chartUpdating=Boolean(on);
@@ -423,6 +554,7 @@ function setSelected(sym){
   E.selectionSeq=(E.selectionSeq||0)+1;
   if(changed){
     E.forecastFocus=false;E.chartForecast=null;E.chartHover=null;E.chartSource='Loading recorded prices';
+    if(E.compareSymbol===sym){E.compareSymbol='';E.comparePoints=[];E.compareSource='';fillComparePicker._key='';}
     // Keep the previous path dimmed while the next symbol loads — blanking the
     // canvas first is what made symbol switches feel janky.
     E.chartStale=E.chartPoints.length>0;
@@ -452,8 +584,15 @@ function removeStock(sym){
   if(wasSelected){E.selected='';if(E.watch.length)setSelected(E.watch[0]);else{E.chartPoints=[];E.chartForecast=null;E.chartSource='No stock selected';drawChart()}}
   renderAll();resubscribe();toast(sym+' removed');
 }
-function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?elapsed(q.t):'NO DATA'}</span></div></div>`}
-function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();let featured=E.watch.slice(0,4);$('overview-hero').innerHTML=featured.map(heroHTML).join('');$('overview-watchlist').innerHTML=E.watch.slice(0,7).map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym);return `<div class="watch-row" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';{const loading=Boolean(E.chartUpdating||E.chartStale)||/^Loading\b/i.test(String(E.chartSource||''));const lastPt=E.chartPoints?.at?.(-1);const asOf=(!loading&&lastPt?.t)?(' · AS OF '+new Date(lastPt.t).toISOString().slice(0,10)):'';$('overview-chart-source').textContent=loading?(E.chartSource||'Loading recorded prices'):(E.chartPoints.length>1?(E.chartSource+(E.chartSource.includes('AS OF')?'':asOf)):(selected?selected.source:'AWAITING DATA'));}$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';syncOverviewChartLabel()}
+function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,40);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price-row"><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div>${sparklineSVG(closes)}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?elapsed(q.t):'NO DATA'}</span></div></div>`}
+function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();const featuredCount=document.body?.dataset?.edition==='professional'?6:4;let featured=E.watch.slice(0,featuredCount);$('overview-hero').innerHTML=featured.map(heroHTML).join('');const watchLimit=document.body?.dataset?.edition==='professional'?14:12;$('overview-watchlist').innerHTML=E.watch.slice(0,watchLimit).map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,32);return `<div class="watch-row" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-spark" aria-hidden="true">${sparklineSVG(closes)}</span><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';{const loading=Boolean(E.chartUpdating||E.chartStale)||/^Loading\b/i.test(String(E.chartSource||''));const lastPt=E.chartPoints?.at?.(-1);const asOf=(!loading&&lastPt?.t)?(' · AS OF '+new Date(lastPt.t).toISOString().slice(0,10)):'';const compareNote=E.compareSymbol&&E.comparePoints.length>1?(' · COMPARE % '+E.compareSymbol):'';$('overview-chart-source').textContent=loading?(E.chartSource||'Loading recorded prices'):(E.chartPoints.length>1?(E.chartSource+(E.chartSource.includes('AS OF')?'':asOf)+compareNote):(selected?selected.source:'AWAITING DATA'));}$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';
+  const compareKey=(E.watch||[]).join('|')+'#'+(E.selected||'');
+  if(compareKey!==fillComparePicker._key){fillComparePicker._key=compareKey;fillComparePicker()}
+  if(E.selected){
+    if(E.fundamentals.has(E.selected))renderKeyStats(E.selected,E.fundamentals.get(E.selected));
+    else loadKeyStats(E.selected);
+  }
+  syncOverviewChartLabel()}
 function renderMarkets(){
  $('watch-count').textContent=E.watch.length;const tab=$('market-tab-watch');if(tab)tab.textContent='My watchlist ('+E.watch.length+')';
  const key=JSON.stringify(E.watch.map(sym=>[sym,safeName(sym)]));
@@ -1131,6 +1270,8 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   if(savedSession){note='LAST SAVED SESSION: '+new Date(cutoff).toLocaleString('en-GB')+' to '+new Date(end).toLocaleString('en-GB')+'. No prices were recorded in the current '+(range==='1H'?'hour':'24 hours')+'. These are genuine older recordings, not live prices or a backfill of time while the Mac was off. Intelligence’s current-hour/day overview remains separate. '+note;$('chart-data-coverage').textContent='Last saved session · '+$('chart-data-coverage').textContent;}
   $('overview-chart-note').textContent=note;
   // Draw the saved closes before the forecast check. The check can take longer than the chart read.
+  await loadCompareSeries();
+  if(id!==chartReq||sym!==E.selected||range!==E.range)return;
   renderOverview();drawChart();window.Look43?.refresh();
   if(id!==chartReq||sym!==E.selected||range!==E.range)return;
   if(!E.forecastEnabled){forecastStatus('The forecast line is off. Past prices are still shown.');}
@@ -1174,16 +1315,39 @@ function drawChart(){
   const replaying=Boolean(window.Replay43?.active);
   const base=replaying?Replay43.prices():loaded;
   const lens=window.Chart43?.lens(base);
-  const points=(lens?lens.points:base).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
+  let points=(lens?lens.points:base).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
   const holdPrevious=Boolean((E.chartUpdating||E.chartStale)&&points.length&&!replaying);
   if(holdPrevious){ctx.save();ctx.globalAlpha=0.48}
   if(typeof MarketTruth36!=='undefined')MarketTruth36.updateLabel(E.selected);
-  const plottedLabel=$('chart-observed-summary');if(plottedLabel){
-    const first=points[0],last=points.at(-1),change=points.length>1?(last.p/first.p-1)*100:null;
-    const date=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-    plottedLabel.textContent=change!==null?`${E.savedSession?'Last saved session · ':''}${change>=0?'↑ Up':'↓ Down'} ${Math.abs(change).toFixed(2)}% between the displayed prices · ${fmtUnit(E.selected,first.p)} (${date(first.t)}) → ${fmtUnit(E.selected,last.p)} (${date(last.t)}) · ${E.heatmapWindow?'completed-session close-to-close return for the selected heatmap period':'change within this displayed range, NOT the full-session previous-close return'}; no separate dividends added. Missing history is not counted.`:points.length?'Only one recorded price; no change can be calculated.':'No prices plotted for this period.';
+  let compareSeries=null;
+  let yIsPercent=false;
+  const pricePoints=points;
+  const compareRaw=(E.compareSymbol&&!replaying&&!['1H','1D'].includes(E.range)?(E.comparePoints||[]):[]).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
+  if(compareRaw.length>=2&&points.length>=2){
+    // Align on the overlapping daily window so both % series start at the left edge.
+    const t0=Math.max(points[0].t,compareRaw[0].t);
+    const t1=Math.min(points.at(-1).t,compareRaw.at(-1).t);
+    const primary=points.filter(p=>p.t>=t0&&p.t<=t1);
+    const secondary=compareRaw.filter(p=>p.t>=t0&&p.t<=t1);
+    if(primary.length>=2&&secondary.length>=2){
+      yIsPercent=true;
+      const baseP=primary[0].p;
+      const baseC=secondary[0].p;
+      points=primary.map(p=>({t:p.t,p:((p.p/baseP)-1)*100}));
+      compareSeries=secondary.map(p=>({t:p.t,p:((p.p/baseC)-1)*100}));
+    }
   }
-  const forecast=!replaying&&E.forecastEnabled&&!['1H','1D'].includes(E.range)?E.chartForecast:null;
+  const plottedLabel=$('chart-observed-summary');if(plottedLabel){
+    if(yIsPercent){
+      const last=points.at(-1),cmp=compareSeries?.at?.(-1);
+      plottedLabel.textContent=`Compare % mode · ${E.selected} ${last.p>=0?'+':''}${last.p.toFixed(2)}% vs first plotted close`+(cmp?` · ${E.compareSymbol} ${cmp.p>=0?'+':''}${cmp.p.toFixed(2)}%`:'')+` · ${E.compareSource||'recorded closes'} · not a live overlay`;
+    }else{
+      const first=pricePoints[0],last=pricePoints.at(-1),change=pricePoints.length>1?(last.p/first.p-1)*100:null;
+      const date=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      plottedLabel.textContent=change!==null?`${E.savedSession?'Last saved session · ':''}${change>=0?'↑ Up':'↓ Down'} ${Math.abs(change).toFixed(2)}% between the displayed prices · ${fmtUnit(E.selected,first.p)} (${date(first.t)}) → ${fmtUnit(E.selected,last.p)} (${date(last.t)}) · ${E.heatmapWindow?'completed-session close-to-close return for the selected heatmap period':'change within this displayed range, NOT the full-session previous-close return'}; no separate dividends added. Missing history is not counted.`:pricePoints.length?'Only one recorded price; no change can be calculated.':'No prices plotted for this period.';
+    }
+  }
+  const forecast=!replaying&&!yIsPercent&&E.forecastEnabled&&!['1H','1D'].includes(E.range)?E.chartForecast:null;
   const focus=Boolean(forecast?.rows?.length&&E.forecastFocus);
   const focusButton=$('chart-forecast-focus');
   if(focusButton){
@@ -1233,19 +1397,20 @@ function drawChart(){
     ctx.fillText(E.chartUpdating?'Loading recorded prices…':'No recorded prices for '+E.range+' · review data coverage below',w/2,h/2);
     $('overview-tooltip').classList.add('hidden');return;
   }
-  const sessionReference=!replaying&&!E.sessionReplay&&typeof MarketTruth36!=='undefined'?MarketTruth36.context(E.selected,points):null;
+  const sessionReference=!yIsPercent&&!replaying&&!E.sessionReplay&&typeof MarketTruth36!=='undefined'?MarketTruth36.context(E.selected,pricePoints):null;
   const values=focus?forecast.rows.map(row=>row.price):points.map(p=>p.p);
   if(!focus&&sessionReference)values.push(sessionReference.previous);
   if(!focus&&forecast)for(const row of forecast.rows)values.push(row.low,row.high);
-  const candleBars=!focus&&window.Look43?.candleBars?Look43.candleBars(from,to):null;
+  if(!focus&&compareSeries)for(const p of compareSeries)values.push(p.p);
+  const candleBars=!yIsPercent&&!focus&&window.Look43?.candleBars?Look43.candleBars(from,to):null;
   if(candleBars)for(const bar of candleBars)values.push(bar.l,bar.h);
   let min=Math.min(...values),max=Math.max(...values);
-  if(!focus&&typeof TaDesk!=='undefined'){
+  if(!focus&&!yIsPercent&&typeof TaDesk!=='undefined'){
     TaDesk.mount?.();
     const expanded=TaDesk.expandScale(min,max,from,to);
     min=expanded.min;max=expanded.max;
   }
-  const span=Math.max((max-min)*.14,max*(focus ? .00005 : .001),.01);min-=span;max+=span;
+  const span=Math.max((max-min)*.14,(yIsPercent?1:max*(focus ? .00005 : .001)),.01);min-=span;max+=span;
   const Y=p=>pad.top+(1-(p-min)/(max-min))*ph;
   const plotBottom=pad.top+ph;
   ctx.lineWidth=1;ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
@@ -1257,10 +1422,11 @@ function drawChart(){
     ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
     // Keep the lowest price label above the volume strip / date row.
     const labelY=i===4?yy-2:yy+4;
-    ctx.fillText((max-(max-min)*i/4).toFixed(2),w-6,labelY);
+    const tick=max-(max-min)*i/4;
+    ctx.fillText(yIsPercent?((tick>=0?'+':'')+tick.toFixed(1)+'%'):tick.toFixed(2),w-6,labelY);
   }
   ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
-  ctx.fillText('Price scale',pad.left,pad.top-8);ctx.restore();
+  ctx.fillText(yIsPercent?'% vs first plotted close':'Price scale',pad.left,pad.top-8);ctx.restore();
   const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['YTD','1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
   ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
   // Fewer vertical guides (ends + mid). Edge labels align inward so they are not clipped.
@@ -1361,8 +1527,22 @@ function drawChart(){
     const p=points.at(-1);ctx.fillStyle=colour;ctx.beginPath();ctx.arc(X(p.t),Y(p.p),3.6,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
   }
-  if(window.Chart43)Chart43.paint(ctx,X,Y,points);
-  if(!focus&&typeof TaDesk!=='undefined'){
+  if(!focus&&compareSeries?.length>=2){
+    ctx.save();
+    ctx.strokeStyle=isLight?'#2f6fbf':'#7eb6ff';
+    ctx.lineWidth=1.7;ctx.setLineDash([5,4]);ctx.lineJoin='round';ctx.lineCap='round';
+    if(typeof Chart43?.strokeSeries==='function'&&Chart43.strokeSeries(ctx,compareSeries,X,Y))ctx.stroke();
+    else{ctx.beginPath();compareSeries.forEach((p,i)=>i?ctx.lineTo(X(p.t),Y(p.p)):ctx.moveTo(X(p.t),Y(p.p)));ctx.stroke()}
+    ctx.setLineDash([]);
+    const lastC=compareSeries.at(-1);
+    ctx.fillStyle=isLight?'#2f6fbf':'#7eb6ff';
+    ctx.beginPath();ctx.arc(X(lastC.t),Y(lastC.p),3,0,Math.PI*2);ctx.fill();
+    ctx.font='10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
+    ctx.fillText(E.compareSymbol+' %',Math.min(X(lastC.t)+6,w-pad.right-36),Y(lastC.p)-6);
+    ctx.restore();
+  }
+  if(window.Chart43&&!yIsPercent)Chart43.paint(ctx,X,Y,points);
+  if(!focus&&!yIsPercent&&typeof TaDesk!=='undefined'){
     TaDesk.paint(ctx,{
       X,Y,from,to,pad,histW,ph,
       plotBottom,
@@ -1386,7 +1566,9 @@ function drawChart(){
       ctx.fillStyle='#e8f4ff';ctx.beginPath();ctx.arc(px,py,4.2,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=isLight?'#1f9a63':'#3dd68c';ctx.lineWidth=1.4;ctx.stroke();
       const tip=$('overview-tooltip');tip.classList.remove('hidden');
-      tip.textContent=`OBSERVED · ${fmtUnit(E.selected,pick.p)} · ${fmtDateTime(pick.t)}`;
+      tip.textContent=yIsPercent
+        ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}% · ${fmtDateTime(pick.t)}`
+        :`OBSERVED · ${fmtUnit(E.selected,pick.p)} · ${fmtDateTime(pick.t)}`;
       tip.style.left=Math.max(0,Math.min(px-80,w-240))+'px';tip.style.top=Math.max(0,py-44)+'px';
     }else if(forecast && mx<=w-pad.right){
       const row=forecast.rows.reduce((best,r)=>Math.abs(FX(r.day)-mx)<Math.abs(FX(best.day)-mx)?r:best,forecast.rows[0]);
@@ -1597,7 +1779,7 @@ async function testMassive(){
 }
 async function saveToken(){if(E.demoMode){toast('Provider keys are not stored on this public demo.');return}let token=$('api-key').value.trim();try{await post('/api/token',{token});$('api-key').value='';E.configured=true;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.lastGoodQuoteAt=0;E.probe=null;E.fundamentals.clear();alertBanner('');renderAll();connectWS();await runDiagnostics();await autoQuoteCycle();loadNews();loadChart();toast('Finnhub token saved locally; check the connection result above')}catch(e){toast('Could not save token: '+e.message)}}
 async function clearToken(){if(E.demoMode){toast('No Finnhub key is stored on this host.');return}try{await post('/api/token',{clear:true});stopWS();E.configured=false;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.probe=null;E.lastGoodQuoteAt=0;renderAll();toast('Saved token removed from this Mac')}catch(e){toast('Could not clear key: '+e.message)}}
-function attachEvents(){$('chart-forecast-focus').addEventListener('click',()=>{E.forecastFocus=!E.forecastFocus;E.chartHover=null;drawChart()});$('chart-session38').addEventListener('click',toggleSessionReplay);$('chart-refresh-saved').addEventListener('click',()=>{resetSessionReplay();E.heatmapWindow=null;if(['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}E.candles.clear();loadChart(true,true)});setupHistoryImport();if(typeof PriceAlerts!=='undefined')PriceAlerts.setup();setupStockDirectory();setupMarketTabs();if(typeof setupResearchV18==='function')setupResearchV18();window.addEventListener('storage',e=>{if(e.key==='md-reborn-reports'&&typeof reportsOnView==='function')reportsOnView()});if(typeof setupResearchV17==='function')setupResearchV17();if(typeof setupV19==='function')setupV19();document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));$('open-settings').addEventListener('click',()=>changeView('settings'));$('menu-toggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('overview-explore').addEventListener('click',()=>changeView('markets'));$('chart-expand').addEventListener('click',toggleExpandedChart);if(typeof tapeSetup==='function')tapeSetup();$('refresh-overview').addEventListener('click',()=>manualRefreshQuotes('overview'));$('markets-refresh').addEventListener('click',()=>manualRefreshQuotes('markets'));const heatRefreshQuotes=$('heat-refresh-quotes');if(heatRefreshQuotes)heatRefreshQuotes.addEventListener('click',()=>manualRefreshQuotes('heatmap'));$('markets-search-focus').addEventListener('click',()=>{switchMarketsTab('explore');$('directory-search').focus()});$('company-reload').addEventListener('click',()=>{E.fundamentals.delete($('company-select').value);loadCompany()});$('company-select').addEventListener('change',()=>{const sym=$('company-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);if(typeof FinancialHealth==='undefined'||document.querySelector('#view-company .fh-legacy')?.open)loadCompany();else $('company-content').textContent='Open this section to load the selected company’s provider profile and ratios.';});$('forecast-select').addEventListener('change',()=>{const sym=$('forecast-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);forecastRunId++;delete $('forecast-content').dataset.demoHydrated;$('forecast-content').innerHTML=E.demoMode?forecastDemoEmptyCopy(sym):('<div class="empty-state"><h3>Select Calculate scenarios for '+escapeHtml(sym||'this company')+'</h3><p>Previous forecasts are cleared when changing stocks. The chart and research views use this same ticker.</p></div>')});$('forecast-calculate').addEventListener('click',runForecast);$('chart-show-forecast').addEventListener('change',e=>{E.forecastEnabled=e.target.checked;E.chartForecast=null;if(E.forecastEnabled&&['1H','1D'].includes(E.range)){toast('Forecasts use verified daily closes. Showing the 1Y chart.');setChartRange('1Y')}else loadChart(E.forecastEnabled);});$('news-refresh').addEventListener('click',()=>loadNews(true));$('save-note').addEventListener('click',saveNote);$('export-notes').addEventListener('click',exportNotes);$('save-key').addEventListener('click',saveToken);$('massive-save-key').addEventListener('click',saveMassiveToken);$('massive-clear-key').addEventListener('click',clearMassiveToken);$('massive-test').addEventListener('click',testMassive);$('clear-key').addEventListener('click',clearToken);$('diagnostic-refresh').addEventListener('click',runDiagnostics);$('local-audit-run').addEventListener('click',runLocalAudit);$('export-workspace').addEventListener('click',exportWorkspace);$('import-workspace').addEventListener('change',e=>importWorkspace(e.target.files?.[0]));window.addEventListener('marketdesk:preference-saved',queueWorkspaceBackup);$('symbol-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchStocks(e.target.value),360)});document.addEventListener('click',e=>{const tab=e.target.closest('[data-market-tab-link]');if(tab){changeView('markets');switchMarketsTab(tab.dataset.marketTabLink);return}const research=e.target.closest('[data-stock-research]');if(research){openStockResearch(research.dataset.stockResearch);return}const add=e.target.closest('[data-add]');if(add){addStock(add.dataset.add,add.dataset.name);$('search-results').classList.add('hidden');$('symbol-search').value='';return}const rm=e.target.closest('[data-remove]');if(rm){removeStock(rm.dataset.remove);return}const sel=e.target.closest('[data-select]');if(sel){openStock(sel.dataset.select);return}const edit=e.target.closest('[data-editnote]');if(edit){let i=Number(edit.dataset.editnote),n=E.notes[i];if(!n)return;E.editIndex=i;$('note-title').value=n.title;$('note-thesis').value=n.thesis;$('note-risk').value=n.risk;$('note-evidence').value=n.evidence;toast('Editing saved note. Save to update it.');return}const del=e.target.closest('[data-deletenote]');if(del){E.notes.splice(Number(del.dataset.deletenote),1);saveJSON('md-reborn-notes',E.notes);renderNotes();return}let act=e.target.closest('[data-action]');if(act){changeView(act.dataset.action==='all-news'?'news':'markets');return}if(!e.target.closest('.search-panel'))$('search-results').classList.add('hidden')});document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').classList.add('hidden');if($('main-chart-panel').classList.contains('is-expanded'))toggleExpandedChart(false);if(typeof tapeEscape==='function')tapeEscape()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role="button"]')&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'&&!e.target.closest('button,a,input,textarea,select')){e.preventDefault();e.target.click();}});document.querySelectorAll('#overview-ranges button').forEach(b=>b.addEventListener('click',()=>setChartRange(b.dataset.range)));let canvas=$('overview-chart'),hoverFrame=0;const queueHover=()=>{if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;drawChart()})};canvas.addEventListener('mousemove',e=>{E.chartHover=e.clientX-canvas.getBoundingClientRect().left;queueHover()});canvas.addEventListener('mouseleave',()=>{E.chartHover=null;queueHover()});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,80)});window.addEventListener('beforeunload',()=>{if(backupTimer){clearTimeout(backupTimer);sendWorkspaceBackup()}stopWS()})}
+function attachEvents(){$('chart-forecast-focus').addEventListener('click',()=>{E.forecastFocus=!E.forecastFocus;E.chartHover=null;drawChart()});$('chart-export-csv')?.addEventListener('click',exportChartCsv);$('chart-compare-symbol')?.addEventListener('change',async(event)=>{E.compareSymbol=String(event.target.value||'').toUpperCase();if(['1H','1D'].includes(E.range)&&E.compareSymbol){toast('Compare % needs a daily range (5D or longer).');E.compareSymbol='';event.target.value='';E.comparePoints=[];drawChart();return}await loadCompareSeries();renderOverview();drawChart()});$('chart-session38').addEventListener('click',toggleSessionReplay);$('chart-refresh-saved').addEventListener('click',()=>{resetSessionReplay();E.heatmapWindow=null;if(['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}E.candles.clear();loadChart(true,true)});setupHistoryImport();if(typeof PriceAlerts!=='undefined')PriceAlerts.setup();setupStockDirectory();setupMarketTabs();if(typeof setupResearchV18==='function')setupResearchV18();window.addEventListener('storage',e=>{if(e.key==='md-reborn-reports'&&typeof reportsOnView==='function')reportsOnView()});if(typeof setupResearchV17==='function')setupResearchV17();if(typeof setupV19==='function')setupV19();document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));$('open-settings').addEventListener('click',()=>changeView('settings'));$('menu-toggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('overview-explore').addEventListener('click',()=>changeView('markets'));$('chart-expand').addEventListener('click',toggleExpandedChart);if(typeof tapeSetup==='function')tapeSetup();$('refresh-overview').addEventListener('click',()=>manualRefreshQuotes('overview'));$('markets-refresh').addEventListener('click',()=>manualRefreshQuotes('markets'));const heatRefreshQuotes=$('heat-refresh-quotes');if(heatRefreshQuotes)heatRefreshQuotes.addEventListener('click',()=>manualRefreshQuotes('heatmap'));$('markets-search-focus').addEventListener('click',()=>{switchMarketsTab('explore');$('directory-search').focus()});$('company-reload').addEventListener('click',()=>{E.fundamentals.delete($('company-select').value);loadCompany()});$('company-select').addEventListener('change',()=>{const sym=$('company-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);if(typeof FinancialHealth==='undefined'||document.querySelector('#view-company .fh-legacy')?.open)loadCompany();else $('company-content').textContent='Open this section to load the selected company’s provider profile and ratios.';});$('forecast-select').addEventListener('change',()=>{const sym=$('forecast-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);forecastRunId++;delete $('forecast-content').dataset.demoHydrated;$('forecast-content').innerHTML=E.demoMode?forecastDemoEmptyCopy(sym):('<div class="empty-state"><h3>Select Calculate scenarios for '+escapeHtml(sym||'this company')+'</h3><p>Previous forecasts are cleared when changing stocks. The chart and research views use this same ticker.</p></div>')});$('forecast-calculate').addEventListener('click',runForecast);$('chart-show-forecast').addEventListener('change',e=>{E.forecastEnabled=e.target.checked;E.chartForecast=null;if(E.forecastEnabled&&['1H','1D'].includes(E.range)){toast('Forecasts use verified daily closes. Showing the 1Y chart.');setChartRange('1Y')}else loadChart(E.forecastEnabled);});$('news-refresh').addEventListener('click',()=>loadNews(true));$('save-note').addEventListener('click',saveNote);$('export-notes').addEventListener('click',exportNotes);$('save-key').addEventListener('click',saveToken);$('massive-save-key').addEventListener('click',saveMassiveToken);$('massive-clear-key').addEventListener('click',clearMassiveToken);$('massive-test').addEventListener('click',testMassive);$('clear-key').addEventListener('click',clearToken);$('diagnostic-refresh').addEventListener('click',runDiagnostics);$('local-audit-run').addEventListener('click',runLocalAudit);$('export-workspace').addEventListener('click',exportWorkspace);$('import-workspace').addEventListener('change',e=>importWorkspace(e.target.files?.[0]));window.addEventListener('marketdesk:preference-saved',queueWorkspaceBackup);$('symbol-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchStocks(e.target.value),360)});document.addEventListener('click',e=>{const tab=e.target.closest('[data-market-tab-link]');if(tab){changeView('markets');switchMarketsTab(tab.dataset.marketTabLink);return}const research=e.target.closest('[data-stock-research]');if(research){openStockResearch(research.dataset.stockResearch);return}const add=e.target.closest('[data-add]');if(add){addStock(add.dataset.add,add.dataset.name);$('search-results').classList.add('hidden');$('symbol-search').value='';return}const rm=e.target.closest('[data-remove]');if(rm){removeStock(rm.dataset.remove);return}const sel=e.target.closest('[data-select]');if(sel){openStock(sel.dataset.select);return}const edit=e.target.closest('[data-editnote]');if(edit){let i=Number(edit.dataset.editnote),n=E.notes[i];if(!n)return;E.editIndex=i;$('note-title').value=n.title;$('note-thesis').value=n.thesis;$('note-risk').value=n.risk;$('note-evidence').value=n.evidence;toast('Editing saved note. Save to update it.');return}const del=e.target.closest('[data-deletenote]');if(del){E.notes.splice(Number(del.dataset.deletenote),1);saveJSON('md-reborn-notes',E.notes);renderNotes();return}let act=e.target.closest('[data-action]');if(act){changeView(act.dataset.action==='all-news'?'news':'markets');return}if(!e.target.closest('.search-panel'))$('search-results').classList.add('hidden')});document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').classList.add('hidden');if($('main-chart-panel').classList.contains('is-expanded'))toggleExpandedChart(false);if(typeof tapeEscape==='function')tapeEscape()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role="button"]')&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'&&!e.target.closest('button,a,input,textarea,select')){e.preventDefault();e.target.click();}});document.querySelectorAll('#overview-ranges button').forEach(b=>b.addEventListener('click',()=>setChartRange(b.dataset.range)));let canvas=$('overview-chart'),hoverFrame=0;const queueHover=()=>{if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;drawChart()})};canvas.addEventListener('mousemove',e=>{E.chartHover=e.clientX-canvas.getBoundingClientRect().left;queueHover()});canvas.addEventListener('mouseleave',()=>{E.chartHover=null;queueHover()});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,80)});window.addEventListener('beforeunload',()=>{if(backupTimer){clearTimeout(backupTimer);sendWorkspaceBackup()}stopWS()})}
 async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(E.demoMode&&window.MarketDeskHost?.whenSnapshotReady)await window.MarketDeskHost.whenSnapshotReady();await loadStockDirectory();await restoreWorkspace();const stored=savedJSON('md-reborn-watch',DEFAULT_STOCKS);E.watch=normaliseWatchlist(stored);if(!E.watch.includes(E.selected))E.selected=E.watch[0]||'';Object.assign(E.names,savedJSON('md-reborn-names',{}));E.notes=Array.isArray(savedJSON('md-reborn-notes',[]))?savedJSON('md-reborn-notes',[]):[];const hour=new Date().getHours();$('greeting-time').textContent=hour<12?'morning':hour<17?'afternoon':'evening';setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' UTC';syncConnectionUI();refreshWatchFreshness();syncQuoteRefreshStatus()},1000);attachEvents();renderAll();renderNotes();drawChart();loadChart();E.initialised=true;window.dispatchEvent(new Event('marketdesk:ready'));if(E.demoMode||document.body.dataset.edition==='professional')changeView('overview');else if(typeof V3!=='undefined')changeView('home');nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;setupTokenStatus();setInterval(()=>{nextQuoteCycleAt=nowMs()+QUOTE_CYCLE_MS;autoQuoteCycle()},QUOTE_CYCLE_MS);setInterval(()=>{renderOverview();renderMarkets();updateTicker()},35000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 

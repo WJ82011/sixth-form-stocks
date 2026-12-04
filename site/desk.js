@@ -234,7 +234,11 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   // Avoid replacing a keyboard-focused watch card when nothing relevant changed.
   const key=JSON.stringify(all.map(r=>[r.symbol,r.name,r.price,r.previousClose,r.quoteTime,DeskMath.quote(r,now).old]));
   if(key!==watchKey){watchKey=key;const active=$('desk-watch').contains(document.activeElement)?document.activeElement?.dataset?.deskStock:null;
-   $('desk-watch').innerHTML=all.map(r=>{const q=DeskMath.quote(r,now);return `<button type="button" class="desk-watch-card" data-desk-stock="${esc(r.symbol)}"><span class="desk-watch-symbol">${esc(r.symbol)} <i aria-hidden="true">↗</i></span><strong>${esc(r.name)}</strong><b class="${q.usable?tone(q.change):''}">${q.usable?signed(q.change):'Needs data'}</b><small>${q.usable?esc(money(r,q.price))+' · vs previous close':esc(q.reason)}</small><small>${r.quoteTime?'Quote '+esc(time(r.quoteTime)): 'No quote saved'}${q.old?' · older quote':''}</small></button>`}).join('')||'<div class="desk-empty"><h3>Your watchlist is empty.</h3><p>Choose Manage watchlist to add your first company.</p></div>';
+   $('desk-watch').innerHTML=all.map(r=>{
+     const q=DeskMath.quote(r,now);
+     const spark=typeof sparklineSVG==='function'?sparklineSVG(typeof sparkCloses==='function'?sparkCloses(r.symbol,36):[]):'';
+     return `<button type="button" class="desk-watch-card" data-desk-stock="${esc(r.symbol)}"><span class="desk-watch-symbol">${esc(r.symbol)} <i aria-hidden="true">↗</i></span><strong>${esc(r.name)}</strong><div class="desk-watch-spark" aria-hidden="true">${spark}</div><b class="${q.usable?tone(q.change):''}">${q.usable?signed(q.change):'Needs data'}</b><small>${q.usable?esc(money(r,q.price))+' · vs previous close':esc(q.reason)}</small><small>${r.quoteTime?'Quote '+esc(time(r.quoteTime)): 'No quote saved'}${q.old?' · older quote':''}</small></button>`;
+   }).join('')||'<div class="desk-empty"><h3>Your watchlist is empty.</h3><p>Choose Manage watchlist to add your first company.</p></div>';
    if(active){const button=[...$('desk-watch').querySelectorAll('[data-desk-stock]')].find(x=>x.dataset.deskStock===active);button?.focus({preventScroll:true})}
   }
  }

@@ -429,10 +429,8 @@ html[data-demo-mode='true'] #view-heatmap .heat-loader {
 }
 
 
-/* Soft-hide Mac-shaped Detailed workspace on public Overview — keep briefing + company. */
-html[data-demo-mode='true'] [data-desk-mode='advanced'] {
-  display: none !important;
-}
+/* Detailed workspace stays available on demo (hero/watchlist sparklines for admissions).
+   Do not use a bare [data-desk-mode='advanced'] hide — body also carries that attribute. */
 
 /* Calm Overview hierarchy: one masthead story, less competing chrome. */
 html[data-demo-mode='true'] #view-overview .overview-masthead {

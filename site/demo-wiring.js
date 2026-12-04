@@ -279,7 +279,8 @@
     ]) {
       document.getElementById(id)?.classList.add('demo-mac-only');
     }
-    document.querySelectorAll('[data-desk-mode="advanced"]').forEach((el) => el.classList.add('demo-mac-only'));
+    // Keep Detailed workspace on demo so Overview hero/watchlist sparklines stay reachable for admissions screenshots.
+    // (Company & chart still mounts the main chart; briefing cards now also carry sparks.)
     // Session replay control is reachable under “Understand this chart”; keep Mac-only honesty.
     const session = document.getElementById('chart-session38');
     if (session) {
