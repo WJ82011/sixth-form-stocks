@@ -19,6 +19,7 @@
     '/pro-dashboard.js?v=6.9.32',
     '/movers.js?v=6.9.14',
     '/desk.js?v=6.9.30',
+    '/home-market-overview.js?v=1.0.0',
     '/v3.js?v=6.11.0',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
