@@ -1366,7 +1366,7 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
   html[data-demo-mode='true'] body.look43-on .page-scroll,
   html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll,
   html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
-    padding-top: 104px !important;
+    padding-top: 122px !important;
     padding-bottom: 96px !important;
   }
   html[data-demo-mode='true'] body.look43-on .look43-rail {

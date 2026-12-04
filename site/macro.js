@@ -76,7 +76,7 @@ function macroChart(){
  const yearsText=years.filter((n,i)=>i===0||i===years.length-1||i%2===0).map(n=>'<text x="'+x(n).toFixed(1)+'" y="'+(H-18)+'" text-anchor="middle" fill="#8c9fab" font-size="11">'+n+'</text>').join('');
  root.innerHTML='<div class="macro-legend"><span><i class="macro-dot uk"></i> United Kingdom</span><span><i class="macro-dot usa"></i> United States</span></div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Annual reported UK and US '+escapeHtml(MACRO_KEYS.find(m=>m[0]===code)?.[1]||'macro')+' values, not daily data">'+ticks+lines+dots+yearsText+'</svg>';
 }
-function accuracyOnView(){researchUpdatePickers();const s=$('accuracy-symbol'),existing=s.value;s.replaceChildren();for(const sym of E.watch){const opt=document.createElement('option');opt.value=sym;opt.textContent=sym+' · '+safeName(sym);s.appendChild(opt)}s.value=E.watch.includes(existing)?existing:E.selected}
+function accuracyOnView(){if(typeof researchUpdatePickers==='function')researchUpdatePickers();const s=$('accuracy-symbol'),existing=s.value;s.replaceChildren();for(const sym of E.watch){const opt=document.createElement('option');opt.value=sym;opt.textContent=sym+' · '+safeName(sym);s.appendChild(opt)}s.value=E.watch.includes(existing)?existing:E.selected}
 function accuracyCell(label,row){
  if(!row)return '<article class="surface accuracy-score"><div class="section-tag">'+label+'</div><h3>Not enough past prices</h3><p>At least five separate past test periods with valid prices are needed.</p></article>';
  const difference=row.baselineMAPE-row.modelMAPE;

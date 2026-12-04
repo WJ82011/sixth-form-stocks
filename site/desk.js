@@ -98,7 +98,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   if(E.heatmapWindow)$('desk-range-hint').textContent='Heatmap · '+E.heatmapWindow.label+' · '+E.heatmapWindow.start+' → '+E.heatmapWindow.end+'. Completed-session closing prices. Choose a chart range above to leave this comparison.';
   if(E.sessionReplay)$('desk-range-hint').textContent='Massive minute history · '+E.sessionReplay.day+' New York date. Choose a range to return to the recorded chart.';
   const quote=typeof quoteFor==='function'?quoteFor(E.selected):null;
-  $('desk-quote-date').textContent=quote?'Price above: latest recorded '+(quote.type==='live'?'stream trade':'quote')+' · '+time(quote.t)+'. This is separate from the past-price line.':'The large price above needs a valid quote. Historical prices, when available, remain separate below.';
+  $('desk-quote-date').textContent=quote?'Latest recorded '+(quote.type==='live'?'stream trade':'quote')+' · '+time(quote.t)+'. This quote is separate from the past-price line.':'A valid quote is needed before a latest-price line can be shown. Historical prices, when available, remain separate below.';
   $('desk-import-target').textContent='Importing for '+(E.selected||'no selected stock')+' · '+(typeof safeName==='function'?safeName(E.selected):'')+'. This replaces only this stock’s imported file.';
  }
  function pickerLabel(sym){return (sym||'')+' · '+(typeof safeName==='function'?safeName(sym):sym||'');}

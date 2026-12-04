@@ -23,20 +23,20 @@ const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server.py'), 'utf8');
 
 // Versions
-assert.match(release, /version = '6\.10\.0'/);
-assert.match(server, /VERSION = '6\.10\.0'/);
-assert.match(html, /Market Desk 6\.10\.0/);
-assert.match(html, /app\.js\?v=6\.10\.0/);
-assert.match(html, /modern\.css\?v=6\.10\.0/);
-assert.match(html, /look43\.css\?v=6\.10\.0/);
-assert.match(html, /demo-chrome\.css\?v=6\.10\.0/);
-assert.match(html, /cloud-host\.js\?v=6\.10\.0/);
-assert.match(html, /view-loader\.js\?v=6\.10\.0/);
-assert.match(loader, /look43\.js\?v=6\.10\.0/);
-assert.match(loader, /chart43\.js\?v=6\.10\.0/);
-assert.match(loader, /v3\.js\?v=6\.10\.0/);
-assert.match(loader, /compare\.js\?v=6\.10\.0/);
-assert.match(loader, /desk61\.js\?v=6\.10\.0/);
+assert.match(release, /version = '6\.11\.0'/);
+assert.match(server, /VERSION = '6\.11\.0'/);
+assert.match(html, /Market Desk 6\.11\.0/);
+assert.match(html, /app\.js\?v=6\.11\.0/);
+assert.match(html, /modern\.css\?v=6\.11\.0/);
+assert.match(html, /look43\.css\?v=6\.11\.0/);
+assert.match(html, /demo-chrome\.css\?v=6\.11\.0/);
+assert.match(html, /cloud-host\.js\?v=6\.11\.0/);
+assert.match(html, /view-loader\.js\?v=6\.11\.0/);
+assert.match(loader, /look43\.js\?v=6\.11\.0/);
+assert.match(loader, /chart43\.js\?v=6\.11\.0/);
+assert.match(loader, /v3\.js\?v=6\.11\.0/);
+assert.match(loader, /compare\.js\?v=6\.11\.0/);
+assert.match(loader, /desk61\.js\?v=6\.11\.0/);
 
 // A18 — global search typeahead + empty state
 assert.match(look43, /look43-suggest/);
@@ -61,7 +61,7 @@ assert.match(modern, /\.watch-sort/);
 // A20 — mobile chrome height / tap targets
 assert.match(lookCss, /#look43-query\{padding:11px 14px;min-height:44px/);
 assert.match(chrome, /body\.look43-on \.desk-ribbon \{\s*display: none !important;/);
-assert.match(chrome, /padding-top: 104px !important/);
+assert.match(chrome, /padding-top: 122px !important/);
 assert.match(chrome, /min-height: 48px/);
 assert.match(modern, /#overview-ranges button[\s\S]*min-height:40px/);
 
