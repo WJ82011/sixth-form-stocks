@@ -390,12 +390,20 @@ def crypto_bundle() -> dict:
     }
 
 
-def tape_events(sym: str, n: int = 120) -> list[dict]:
+def tape_events(sym: str, n: int = 360, window_ms: int = 24 * 3600000) -> list[dict]:
+    """Honest DEMO sample prints across a longer remappable window (not fake intra-minute density).
+
+    ~4-minute spacing over 24H keeps ~15 prints/hour — same cadence as the prior 6H/90 bundle,
+    but the 24H Live Tape range can show a full day of remapped samples instead of a 6H cluster.
+    """
     base = price(sym)
-    start = QUOTE_TS - 6 * 3600000
+    span = max(60_000, int(window_ms))
+    count = max(2, int(n))
+    start = QUOTE_TS - span
+    step = max(60_000, span // count)
     events = []
-    for i in range(n):
-        t = start + i * (6 * 3600000 // n)
+    for i in range(count):
+        t = start + i * step
         p = round(base * (1 + 0.002 * math.sin(i / 5) + (seed(sym, str(i)) % 20 - 10) / 5000), 4)
         events.append({'t': t, 'p': p, 'v': 5 + seed(sym, f'v{i}') % 80, 'receivedAt': t + 12, 'id': i + 1, 's': sym})
     return events
@@ -1556,8 +1564,8 @@ def main() -> None:
         'crypto': crypto_bundle(),
         'tape': {
             sym: {
-                'events': tape_events(sym, n=90),
-                'recordingDays': [{'date': session_end or 'bundled', 'count': 90}],
+                'events': tape_events(sym, n=360, window_ms=24 * 3600000),
+                'recordingDays': [{'date': session_end or 'bundled', 'count': 360}],
             }
             for sym in TAPE_SYMBOLS
         },

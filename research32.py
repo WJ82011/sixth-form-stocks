@@ -3,7 +3,7 @@ import copy,datetime as dt,json,math,re,urllib.parse
 from portfolio3 import symbol
 MAX_BYTES=750000
 STAGES=('Exploring','Building a view','Ready to review')
-RANGES=('1H','1D','1W','1M','3M','6M','1Y','2Y','5Y','10Y')
+RANGES=('1H','1D','5D','1W','1M','3M','6M','YTD','1Y','2Y','5Y','10Y')
 def text(v,limit,required=False):
  if not isinstance(v,str) or len(v)>limit:raise ValueError('Use text within the stated character limit.')
  v=v.strip()

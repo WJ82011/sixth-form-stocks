@@ -69,8 +69,16 @@ assert.match(String(snapshot.label || ''), /DEMO DATA|not live/i, 'snapshot stay
 assert.ok(!fs.readFileSync(path.join(root, 'tools/export-demo-snapshot.py'), 'utf8').includes("price(sym) * 0.99"), 'exporter must not force pc=c*0.99');
 assert.ok(fs.existsSync(path.join(root, 'tools/demo_fixtures/equity_bars.json')), 'equity fixture present');
 assert.ok(fs.existsSync(path.join(root, 'tools/demo_data_sources.py')), 'free-provider helper present');
-assert.ok(snapshot.tape.AAPL.events.length > 20, 'tape events');
+assert.ok(snapshot.tape.AAPL.events.length >= 300, 'tape events cover a longer DEMO replay window');
+{
+  const ev = snapshot.tape.AAPL.events;
+  const spanH = (ev[ev.length - 1].t - ev[0].t) / 3600000;
+  assert.ok(spanH >= 20 && spanH <= 26, 'bundled DEMO tape spans ~24H of sample history, not a 6H cluster');
+}
+assert.ok((snapshot.dailyBars?.AAPL?.t || []).length >= 400, 'watchlist dailyBars deepened toward Massive Basic ~2Y');
 assert.ok(shim.includes('STALE_MS'), 'demo tape remaps stale bundled trades for the default 1H window');
+assert.ok(shim.includes('DEMO_TAPE_REPLAY_MS'), 'demo tape remaps across a named 24H replay window');
+assert.ok(shim.includes('24 * 3600000'), 'demo tape remapping allows a full day of sample history');
 assert.ok(!shim.includes('86400000 * 7'), 'demo tape must not wait 7 days before remapping');
 assert.ok(shim.includes('const now = Date.now()'), 'demo tape remaps against wall-clock now each request');
 assert.ok(shim.includes('remapped DEMO replay'), 'demo tape notice denies live Finnhub socket');
@@ -251,7 +259,7 @@ assert.ok(heat.includes('liveDepthSymbols'), 'heatmap exposes bounded live depth
 assert.ok(heat.includes('not a WebSocket tick'), 'heatmap aria copy denies WS ticks');
 assert.ok(!heat.includes('221 curated'), 'heatmap uses actual curated count, not stale 221');
 const appJs = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
-assert.ok(appJs.includes("E.range='1M'"), 'public host defaults Overview chart to 1M daily closes');
+assert.ok(appJs.includes("E.range='1Y'"), 'public host defaults Overview chart to 1Y daily closes');
 assert.ok(appJs.includes('preferLive') || appJs.includes("E.demoMode"), 'loadNews prefers /api/news on public host');
 assert.ok(appJs.includes('forecast-news-context'), 'Forecast Lab renders News context panel');
 assert.ok(appJs.includes('forecastHeadlinePathLink') && appJs.includes('forecast-path-bridge'), 'honest LIVE/DEMO headline → path bridge');

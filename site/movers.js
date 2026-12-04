@@ -361,7 +361,8 @@ const MoversBoard = (() => {
     const STALE_MS = 60 * 1000;
     if (!Number.isFinite(lastT) || now - lastT <= STALE_MS) return list;
     const span = Math.max(1000, lastT - list[0].t);
-    const anchor = now - Math.min(span, 6 * 3600000);
+    // Match cloud-host DEMO replay: up to 24H of remapped sample history.
+    const anchor = now - Math.min(span, 24 * 3600000);
     const origin = list[0].t;
     return list.map((e, index) => {
       const t = anchor + (e.t - origin);

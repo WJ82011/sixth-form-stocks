@@ -24,7 +24,7 @@ function loadStockDirectory() {
   return stockDirectoryReady;
 }
 
-const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1D',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null,chartUpdating:false,chartStale:false, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
+const E = {quotes:new Map(), quoteFailures:new Map(), quoteChecks:new Map(), trades:new Map(), subscribed:new Set(), names:{...STOCK_NAMES}, watch:[], view:'overview',selected:'AAPL',range:'1Y',chartPoints:[],chartSource:'',chartDomain:null,savedSession:false,chartForecast:null,forecastEnabled:true,forecastNews:new Map(),forecastPinned:[],chartHover:null,chartUpdating:false,chartStale:false, ws:null,wsOpen:false, verifiedAt:0, wsRetry:0, wsRetryTimer:null, wsManualClose:false, key:'', configured:false, massiveConfigured:false, news:null, newsMeta:null, fundamentals:new Map(), candles:new Map(), notes:[], refreshStep:0, busy:false, fetching:false, lastQuoteError:'', lastHistoryStatus:'', lastCandleError:'', tooltip:'', probe:null, probing:false, wsError:'', lastGoodQuoteAt:0,lastQuoteRefreshAt:0,storageError:'',workspaceWarning:'',droppedTicks:0,demoMode:Boolean(typeof MarketDeskHost!=='undefined'&&MarketDeskHost.demoMode)};
 function chartWrapEl(){return document.querySelector('#main-chart-panel .chart-wrap')||document.querySelector('.chart-wrap')}
 function setChartUpdating(on,message){
   E.chartUpdating=Boolean(on);
@@ -602,9 +602,9 @@ async function autoQuoteCycle(){
 }
 
 async function setupTokenStatus(){try{if(E.demoMode){const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);$('diag-budget').textContent='0 / 48';
-    // Public host has no Mac intraday collector — land on bundled daily closes so Overview charts are real.
-    if(['1H','1D'].includes(E.range)){E.range='1M';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1M'));}
-    syncConnectionUI();await autoQuoteCycle();loadNews();loadChart();return}if(location.port&&location.port!=='8765')alertBanner('Market Desk is on a different local port ('+location.port+'). If earlier notes appear missing, close older Market Desk Terminal windows and relaunch on port 8765 before importing/migrating.');const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);if(E.massiveConfigured&&E.forecastEnabled&&['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}$('diag-budget').textContent=status.api_used_last_60s+' / '+status.api_budget;E.backgroundCollector=Boolean(status.backgroundCollector);syncConnectionUI();if(E.configured){connectWS();await autoQuoteCycle();loadNews();loadChart();}else if(E.massiveConfigured){loadChart();toast('Massive history is ready; Finnhub live quotes are not connected.');}else{alertBanner('Welcome to Market Desk Reborn. Use All tools → Settings to connect market prices. Local research, SEC accounts and practice tools can be used separately.')}}catch(e){alertBanner('Local server error: '+e.message)}}
+    // Public host has no Mac intraday collector — land on bundled / Massive daily closes so Overview shows history.
+    if(['1H','1D','5D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}
+    syncConnectionUI();await autoQuoteCycle();loadNews();loadChart();return}if(location.port&&location.port!=='8765')alertBanner('Market Desk is on a different local port ('+location.port+'). If earlier notes appear missing, close older Market Desk Terminal windows and relaunch on port 8765 before importing/migrating.');const status=await api('/api/status');E.configured=Boolean(status.configured);E.massiveConfigured=Boolean(status.massive_configured);if(E.massiveConfigured&&E.forecastEnabled&&['1H','1D','5D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}$('diag-budget').textContent=status.api_used_last_60s+' / '+status.api_budget;E.backgroundCollector=Boolean(status.backgroundCollector);syncConnectionUI();if(E.configured){connectWS();await autoQuoteCycle();loadNews();loadChart();}else if(E.massiveConfigured){loadChart();toast('Massive history is ready; Finnhub live quotes are not connected.');}else{alertBanner('Welcome to Market Desk Reborn. Use All tools → Settings to connect market prices. Local research, SEC accounts and practice tools can be used separately.')}}catch(e){alertBanner('Local server error: '+e.message)}}
 let tradeDisplayTimer=null, tradeChartTimer=null;
 function appendRecordedTrade(){
   if(!['1H','1D'].includes(E.range))return;
@@ -866,15 +866,30 @@ function newsCards(items,mini=false){const valid=(items||[]).filter(n=>n.headlin
 function renderNews(){if(E.news){$('news-content').innerHTML=newsCards(E.news);$('overview-news').innerHTML=newsCards(E.news,true)}}
 async function loadCompany(){const id=++companyReq;let sym=$('company-select').value||E.selected;if(!sym){$('company-content').textContent='Add a stock to your watchlist to see company details.';return}if(!E.configured){$('company-content').innerHTML='<div class="empty-state"><h3>Connect Finnhub first</h3></div>';return}if(E.fundamentals.has(sym)){if(id===companyReq)showCompany(sym,E.fundamentals.get(sym));return}$('company-content').innerHTML='<div class="empty-state"><h3>Loading genuine company information…</h3></div>';try{const data=await api('/api/company?symbol='+encodeURIComponent(sym));if(id!==companyReq||($('company-select').value||E.selected)!==sym)return;data.retrievedAt=Number(data.retrieved_at)||Date.now();data.clientReceivedAt=Date.now();E.fundamentals.set(sym,data);showCompany(sym,data)}catch(e){if(id===companyReq&&$('company-select').value===sym)$('company-content').innerHTML=`<div class="empty-state"><h3>Company data unavailable</h3><p>${escapeHtml(e.message)}</p></div>`}}
 function showCompany(sym,data){if($('company-select').value!==sym)return;const p=data.profile||{},metrics=data.metrics?.metric||{},name=p.name||safeName(sym),q=quoteFor(sym);if(p.name)E.names[sym]=p.name;let kv=[['Exchange',p.exchange],['Industry',p.finnhubIndustry],['Website',p.weburl],['IPO date',p.ipo],['Currency',p.currency],['Headquarters',p.country]];let metricValues=[['Market cap',p.marketCapitalization?('$'+fmtNum(p.marketCapitalization/1000,2)+'bn'):'Unavailable'],['P/E ratio',metrics.peBasicExclExtraTTM??metrics.peTTM],['52-week high',metrics['52WeekHigh']],['52-week low',metrics['52WeekLow']],['Dividend yield',metrics.dividendYieldIndicatedAnnual]];const logo=validHttpLink(p.logo);$('company-content').innerHTML=`<div class="surface company-hero">${logo?`<img class="company-logo" alt="" src="${escapeHtml(logo)}">`:'<span class="symbol-avatar" style="width:60px;height:60px;font-size:18px">'+escapeHtml(sym.slice(0,2))+'</span>'}<div><h2>${escapeHtml(name)}</h2><p>${escapeHtml(sym)}  ·  ${escapeHtml(p.exchange||'Exchange unreported')}  ·  ${escapeHtml(p.finnhubIndustry||'Sector not provided')}</p><p>Latest quote: ${q?fmtUnit(sym,q.p)+' · '+fmtDateTime(q.t):'Not received'}</p></div></div><div class="company-metrics">${metricValues.slice(0,4).map(([label,value])=>`<div class="metric-card"><span>${escapeHtml(label)}</span><strong>${value===undefined||value===null||value===''?'Unavailable':escapeHtml(value)}</strong></div>`).join('')}</div><div class="surface company-about"><h3>Company profile</h3><div class="kv">${kv.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${value?escapeHtml(value):'Not available'}</strong></div>`).join('')}</div><p>Company market value and financial ratios may have different dates from the price quote. Company details may be old or missing from your plan. ${data.metrics_error?'Metrics provider note: '+escapeHtml(data.metrics_error):''}</p><p>Primary source: Finnhub /stock/profile2 and /stock/metric. Missing figures are not guessed.</p></div>`}
-function timeWindow(range){const day=86400000;return ({'1H':1/24,'1D':1,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]||1)*day}
-function forecastHorizon(range){return ({'1W':5,'1M':10,'3M':20,'1Y':60,'2Y':60,'5Y':60,'10Y':60,'6M':30})[range]||0}
+function ytdWindowMs(now=nowMs()){
+  const d=new Date(now);
+  // Calendar YTD in UTC — Massive EOD stamps are UTC midnights for US sessions.
+  const start=Date.UTC(d.getUTCFullYear(),0,1);
+  return Math.max(86400000, now-start);
+}
+function timeWindow(range){
+  const day=86400000;
+  if(range==='YTD')return ytdWindowMs();
+  // 5D uses ~7 calendar days so weekends still leave ~5 EOD sessions on the plot.
+  return ({'1H':1/24,'1D':1,'5D':7,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]||1)*day;
+}
+function forecastHorizon(range){return ({'1W':5,'1M':10,'3M':20,'YTD':60,'1Y':60,'2Y':60,'5Y':60,'10Y':60,'6M':30,'5D':3})[range]||0}
 function setChartRange(range){
-  if(!['1H','1D','1W','1M','3M','6M','1Y','2Y','5Y','10Y'].includes(range))return;
+  if(!['1H','1D','5D','1W','1M','3M','6M','YTD','1Y','2Y','5Y','10Y'].includes(range))return;
   resetSessionReplay();
   E.heatmapWindow=null;E.forecastFocus=false;E.range=range;E.chartForecast=null;E.chartSource='Loading your chosen period';
   E.chartStale=E.chartPoints.length>0;
   window.Chart43?.backToLive();window.Move44?.clear();
-  document.querySelectorAll('#overview-ranges button').forEach(el=>el.classList.toggle('active',el.dataset.range===range));
+  document.querySelectorAll('#overview-ranges button').forEach(el=>{
+    const on=el.dataset.range===range;
+    el.classList.toggle('active',on);
+    if(on&&typeof el.scrollIntoView==='function')el.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  });
   setChartUpdating(true,'Loading '+range+' past prices…');
   // Keep the last path on screen until loadChart swaps in the new window.
   drawChart();loadChart();
@@ -949,7 +964,9 @@ async function historicalFor(sym,range=E.range,useImported=true,refreshDaily=fal
       }
       // Free Massive clips this request to its two-year entitlement. Longer
       // requests never silently claim to cover five or ten years.
-      const end=Math.floor(nowMs()/1000),from=end-(years===1?430:Math.ceil(years*365.25)+2)*86400;
+      // Short/medium daily ranges (5D…1Y/YTD) request the full Basic window so
+      // Finnhub 403 → Massive EOD still yields dense history for range switches.
+      const end=Math.floor(nowMs()/1000),from=end-(years===1?750:Math.ceil(years*365.25)+2)*86400;
       const query=`?symbol=${encodeURIComponent(sym)}&resolution=D&from=${from}&to=${end}${refreshDaily?'&refresh=1':''}`;
       // Chart opening is local-first, even with keys configured. Refresh is explicit.
       // Forecast research keeps its existing provider path and source separation.
@@ -1244,7 +1261,7 @@ function drawChart(){
   }
   ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
   ctx.fillText('Price scale',pad.left,pad.top-8);ctx.restore();
-  const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
+  const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['YTD','1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
   ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
   // Fewer vertical guides (ends + mid). Edge labels align inward so they are not clipped.
   if(!focus)for(const factor of [0,.5,1]){

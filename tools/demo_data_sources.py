@@ -121,12 +121,14 @@ def fetch_finnhub_quotes(symbols: list[str]) -> dict[str, dict]:
     return out
 
 
-def fetch_massive_daily(symbol: str, days: int = 260) -> dict | None:
+def fetch_massive_daily(symbol: str, days: int = 750) -> dict | None:
+    """Pull split-adjusted EOD bars. Default ~2y calendar window matches Massive Stocks Basic."""
     token = massive_key()
     if not token:
         return None
     end = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)
-    start = end - dt.timedelta(days=int(days * 1.7))
+    # Calendar pad so ~750 trading-day entitlement requests still clear weekends/holidays.
+    start = end - dt.timedelta(days=int(max(days, 1) * 1.55))
     endpoint = f'v2/aggs/ticker/{urllib.parse.quote(symbol, safe="")}/range/1/day/{start.isoformat()}/{end.isoformat()}'
     url = MASSIVE_BASE + endpoint + '?' + urllib.parse.urlencode({'adjusted': 'true', 'sort': 'asc', 'limit': 50000})
     try:

@@ -2,11 +2,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../site/app.js'),'utf8'),C=require('../site/chart-research.js'),now=Date.now(),DAY=86400000;
 const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',classList:{toggle(){},add(){},remove(){}}});return nodes.get(id)};
-const ctx=vm.createContext({document:{getElementById:el,readyState:'loading',addEventListener(){},querySelectorAll(){return []}},console,URL,ChartResearch:C});
+const doc={getElementById:el,readyState:'loading',addEventListener(){},querySelector(){return null},querySelectorAll(){return []}};
+const ctx=vm.createContext({document:doc,window:{Chart43:null},console,URL,ChartResearch:C});
 vm.runInContext(src,ctx);ctx.$=el;ctx.drawChart=()=>{};ctx.renderOverview=()=>{};
 const run=s=>vm.runInContext(s,ctx);
 globalThis.longHistoryTestResult=(async()=>{
  assert.equal(run("timeWindow('5Y')"),1826*DAY);assert.equal(run("timeWindow('10Y')"),3653*DAY);
+ assert.equal(run("timeWindow('5D')"),7*DAY);assert.ok(run("timeWindow('YTD')")>=DAY);
  const series=Array.from({length:2000},(_,i)=>({t:now-(2000-i)*DAY,p:100+i*.02}));
  assert.equal(C.normaliseDaily(series,now).length,2000,'longer data survives normalisation');
  assert.equal(C.chartSegments(series,'5Y').length,1,'daily sessions remain connected');

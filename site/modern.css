@@ -165,7 +165,7 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 .source-tag,.pro-ghost-chip{border-radius:8px!important;background:#172638!important;border:1px solid #354d6a!important;color:#bed0e8;font:600 8px/1.5 var(--font);padding:6px 9px;letter-spacing:.2px;white-space:normal}
 .big-price{font:670 34px/1.25 var(--font)!important;letter-spacing:-1px;color:#f2f7ff}
 .range-switch{display:flex;gap:3px;background:#0a1320;border:1px solid #253b57;border-radius:12px;padding:4px;max-width:max-content;flex-wrap:wrap;margin:17px 0}
-.range-switch button{border:0!important;border-radius:8px!important;background:transparent!important;color:#a5b9d5;font:650 10px var(--font);padding:8px 13px;min-width:43px;box-shadow:none!important}
+.range-switch button{border:0!important;border-radius:8px!important;background:transparent!important;color:#a5b9d5;font:650 10px var(--font);padding:7px 10px;min-width:38px;box-shadow:none!important}
 .range-switch button.active{background:#284e7c!important;color:#e4efff!important;box-shadow:0 2px 7px #0003!important}
 .range-switch button:hover{color:#fff;background:#152b46!important}
 .chart-wrap{height:390px;margin-top:14px;background:linear-gradient(180deg,#0c162355,#0a122055)!important;border-radius:16px!important;border:1px solid #20344f}

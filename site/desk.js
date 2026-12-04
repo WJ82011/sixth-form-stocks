@@ -13,7 +13,9 @@ const DeskMath=(()=>{
    older:available.filter(x=>x.old).length,rise:up.sort((a,b)=>b.change-a.change)[0]||null,fall:down.sort((a,b)=>a.change-b.change)[0]||null};
  }
  function rangeState(range,info={},massive=false,finnhub=false,now=Date.now()){
-  const days={'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range];
+  const days=range==='YTD'
+    ?Math.max(1,Math.ceil((now-Date.UTC(new Date(now).getUTCFullYear(),0,1))/DAY))
+    :({'5D':7,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]);
   if(range==='1H'||range==='1D')return {label:info.intraday?.count>1?'Local records':'Recordings needed',detail:'Only timestamped observations recorded while this Mac was running. Gaps stay visible.'};
   const source=info.imported||info.daily,imported=Boolean(info.imported),start=now-days*DAY;
   const intersects=source?.count>1&&finite(source.first)&&finite(source.last)&&source.first<=now&&source.last>=start;
