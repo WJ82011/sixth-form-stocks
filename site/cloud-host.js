@@ -686,12 +686,17 @@
       snapshot?.calendar?.events ||
       snapshot?.workspace?.calendar?.events ||
       snapshot?.workspace?.v3?.events;
-    if (Array.isArray(bundled) && bundled.length) return clone(bundled);
-    return [
+    const today = new Date(start).toISOString().slice(0, 10);
+    const inDays = (n) => {
+      const d = new Date(start);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const fallback = [
       {
         id: 'demo-cal-ttwo-earn',
         title: 'Take-Two earnings window (demo estimate)',
-        date: '2026-11-06',
+        date: inDays(18),
         status: 'estimated',
         symbol: 'TTWO',
         source: 'Portfolio demo calendar · labelled synthetic · not a live IR feed',
@@ -705,7 +710,7 @@
       {
         id: 'demo-cal-aapl-event',
         title: 'Apple product event window (demo sample)',
-        date: '2026-09-09',
+        date: inDays(-40),
         status: 'confirmed',
         symbol: 'AAPL',
         source: 'Portfolio demo calendar · labelled synthetic',
@@ -719,7 +724,7 @@
       {
         id: 'demo-cal-nvda-report',
         title: 'NVIDIA results window (demo estimate)',
-        date: '2026-11-25',
+        date: inDays(32),
         status: 'estimated',
         symbol: 'NVDA',
         source: 'Portfolio demo calendar · labelled synthetic',
@@ -731,6 +736,27 @@
         history: [],
       },
     ];
+    const events = Array.isArray(bundled) && bundled.length ? clone(bundled) : fallback;
+    // Keep Upcoming non-empty on the public demo even when the snapshot dates age out.
+    if (!events.some((event) => event?.date >= today && event?.status !== 'completed')) {
+      events.push({
+        id: 'demo-cal-upcoming-watch',
+        title: 'Watchlist results window (demo estimate)',
+        date: inDays(21),
+        status: 'estimated',
+        symbol: (snapshot?.watchlist || ['AAPL'])[0] || 'AAPL',
+        source: 'Portfolio demo calendar · labelled synthetic · not a live IR feed',
+        note: 'Rolled forward DEMO DATA date so Upcoming stays populated. Not a live IR feed.',
+        origin: 'portfolio demo',
+        zone: 'America/New_York',
+        window: 'Date only · demo estimate',
+        label: 'DEMO DATA',
+        demoMode: true,
+        fetchedAt: start,
+        history: [],
+      });
+    }
+    return events;
   }
 
   function heatmapPacket(period) {
@@ -1452,13 +1478,18 @@
       };
     }
     if (p === '/api/v3/events') {
+      const asOf = snapshotAsOfDay() || start;
       return {
         events: demoCalendarEvents().map((event) => ({
           ...event,
           // Calendar merges API rows that are not "user event" with browser ledger events.
           origin: event.origin === 'user event' ? 'portfolio demo' : event.origin || 'portfolio demo',
+          demoMode: true,
+          label: event.label || 'DEMO DATA',
+          fetchedAt: event.fetchedAt || start,
         })),
-        notice: 'DEMO DATA · labelled sample company dates from the portfolio demo bundle.',
+        asOf,
+        notice: 'DEMO DATA · labelled sample company dates from the portfolio demo bundle · not a live IR feed.',
         demoMode: true,
       };
     }

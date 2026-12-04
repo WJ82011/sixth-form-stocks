@@ -20,8 +20,8 @@ const snapshot = JSON.parse(fs.readFileSync(path.join(root, 'site/demo/snapshot.
 assert.match(html, /data-range="5D"/);
 assert.match(html, /data-range="YTD"/);
 assert.match(html, /data-range="1Y" class="active"/);
-assert.match(html, /app\.js\?v=6\.9\.20/);
-assert.match(html, /cloud-host\.js\?v=6\.9\.16/);
+assert.match(html, /app\.js\?v=6\.9\.21/);
+assert.match(html, /cloud-host\.js\?v=6\.9\.17/);
 
 assert.match(appSrc, /range:'1Y'/);
 assert.match(appSrc, /function ytdWindowMs/);

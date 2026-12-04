@@ -144,6 +144,8 @@ body[data-edition="professional"] .tape-metric{
 .pd-muted{color:var(--pd-muted);font:500 10px/1.35 var(--font,system-ui)}
 
 .pd-scroll{max-height:220px;overflow:auto;scrollbar-gutter:stable;min-height:0}
+/* Denser Pro watch sheet: show more spark rows before scrolling. */
+.pd-card:has(#pd-board-body) .pd-scroll{max-height:min(520px,58vh)}
 .pd-table{width:100%;border-collapse:collapse;font:550 11px/1.25 var(--font,system-ui)}
 .pd-table th{text-align:left;font:700 9px/1.15 var(--font,system-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--pd-muted);padding:0 6px 5px;border-bottom:1px solid var(--pd-line)}
 .pd-table td{padding:5px 6px;border-bottom:1px solid #1a273a;vertical-align:middle}
@@ -154,19 +156,36 @@ body[data-edition="professional"] .tape-metric{
 
 #pd-chart-mount{min-height:320px}
 #pd-chart-mount #main-chart-panel{background:transparent;border:0;box-shadow:none;padding:0}
-/* Keep TA overlay chrome visible in Professional (MLS-111). Hide other Standard clutter. */
-#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar){display:none!important}
+/* Keep TA + measure/compare/export chrome visible in Professional. Hide other Standard clutter. */
+#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar):not(.chart-research-toolbar):not(.chart-observed-summary){display:none!important}
 #pd-chart-mount .panel-head{margin:0 0 4px;padding:0;border:0}
 #pd-chart-mount .panel-head h3{font:700 12px/1.15 var(--font,system-ui)}
 #pd-chart-mount #overview-chart-price{font:700 18px/1.1 var(--font,system-ui);margin:0 0 5px}
 #pd-chart-mount .range-switch{margin:0 0 5px;max-width:100%;gap:4px}
 #pd-chart-mount .range-switch button{padding:5px 8px;font-size:10px}
-#pd-chart-mount .chart-wrap{height:320px;min-height:320px;border-radius:14px!important;margin:0;border-color:#243a55!important;background:linear-gradient(180deg,#0d172455,#0a1220aa)!important}
+#pd-chart-mount .chart-research-toolbar{display:flex!important;flex-wrap:wrap;gap:6px 8px;margin:4px 0 8px;align-items:center}
+#pd-chart-mount .chart-research-toolbar .forecast-overlay-switch,
+#pd-chart-mount .chart-research-toolbar #chart-forecast-focus,
+#pd-chart-mount .chart-research-toolbar #chart-data-coverage{display:none!important}
+#pd-chart-mount .overview-annotate-tools{display:inline-flex!important}
+#pd-chart-mount .overview-annotate-tools .annotate60-overview{padding:3px 5px;border-radius:8px}
+#pd-chart-mount .overview-annotate-tools button{padding:4px 7px;font-size:9px}
+#pd-chart-mount .overview-annotate-tools .annotate60-status{max-width:140px;font-size:9px}
+#pd-chart-mount .chart-compare-label{font-size:9px}
+#pd-chart-mount .chart-compare-label select{max-width:110px;padding:4px 6px;font-size:9px}
+#pd-chart-mount #chart-export-csv{padding:4px 7px;font-size:9px}
+#pd-chart-mount .chart-wrap{height:320px;min-height:320px;border-radius:14px!important;margin:0;border-color:#243a55!important;background:linear-gradient(180deg,#0d172455,#0a1220aa)!important;position:relative}
 #pd-chart-mount .chart-tooltip{border-radius:10px!important}
 #pd-chart-mount #ta-desk-bar{margin:6px 0 4px;padding:7px 8px;border-radius:10px}
 #pd-chart-mount #ta-desk-bar .ta-desk-toggle{padding:5px 7px!important;font-size:9px!important}
 #pd-chart-mount #ta-desk-bar .ta-desk-honesty,
 #pd-chart-mount #ta-desk-bar .ta-desk-legend{font-size:9px;line-height:1.45}
+#pd-chart-mount .chart-observed-summary{font-size:10px;margin:6px 0 0;color:#8fa3bd}
+.pd-board-spark{display:block;margin-top:4px}
+.pd-board-spark .sparkline{width:64px;height:20px}
+#pd-board-body td.sym{vertical-align:middle}
+.pd-board-note{font-size:10px;color:#8fa3bd;margin:0 0 8px;line-height:1.45}
+.pd-index-cell .sparkline{width:56px;height:18px;margin:4px 0}
 
 .pd-intel-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pd-intel-price strong{font:750 22px/1 var(--font,system-ui)}
