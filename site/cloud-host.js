@@ -1211,24 +1211,66 @@
       };
     }
     if (p === '/api/company') {
-      const sym = qs.get('symbol') || 'AAPL';
+      const sym = String(qs.get('symbol') || 'AAPL').toUpperCase();
       const q = quote(sym);
-      const name = snapshot?.workspace?.names?.[sym] || sym;
+      const screen = (screenerPacket().rows || []).find((row) => String(row.symbol).toUpperCase() === sym);
+      const bars = snapshot?.dailyBars?.[sym];
+      const asOf = snapshotAsOfDay();
+      let high52 = null;
+      let low52 = null;
+      if (bars?.t?.length && bars?.h?.length && bars?.l?.length) {
+        const lastT = bars.t[bars.t.length - 1];
+        const cut = lastT - 365 * 86400;
+        for (let i = 0; i < bars.t.length; i += 1) {
+          if (bars.t[i] < cut) continue;
+          const hi = Number(bars.h[i]);
+          const lo = Number(bars.l[i]);
+          if (Number.isFinite(hi)) high52 = high52 == null ? hi : Math.max(high52, hi);
+          if (Number.isFinite(lo)) low52 = low52 == null ? lo : Math.min(low52, lo);
+        }
+      }
+      // Prefer screener/snapshot fundamentals over invented placeholders. Missing stays missing.
+      const mcap = Number(screen?.marketCapMillions);
+      const pe = Number(screen?.pe);
+      const growth = Number(screen?.growth);
+      const margin = Number(screen?.margin);
+      const name =
+        screen?.name ||
+        snapshot?.workspace?.names?.[sym] ||
+        sym;
       return {
         symbol: sym,
         profile: {
           name,
           ticker: sym,
-          exchange: 'NASDAQ',
-          currency: 'USD',
+          exchange: screen?.exchange || 'NASDAQ',
+          currency: screen?.listingCurrency || screen?.marketCapCurrency || 'USD',
           country: 'US',
-          marketCapitalization: 1200000,
-          weburl: 'https://example.com',
-          finnhubIndustry: 'Technology',
-          ipo: '2010-01-01',
+          marketCapitalization: Number.isFinite(mcap) && mcap > 0 ? mcap : null,
+          weburl: '',
+          finnhubIndustry: screen?.category || '',
+          ipo: '',
         },
-        metrics: { metric: { peTTM: 22.1, '52WeekHigh': q.c * 1.18, '52WeekLow': q.c * 0.72 } },
+        metrics: {
+          metric: {
+            peTTM: Number.isFinite(pe) ? pe : null,
+            peBasicExclExtraTTM: Number.isFinite(pe) ? pe : null,
+            '52WeekHigh': high52,
+            '52WeekLow': low52,
+            revenueGrowthTTMYoy: Number.isFinite(growth) ? growth : null,
+            netProfitMarginTTM: Number.isFinite(margin) ? margin : null,
+          },
+        },
         demoMode: true,
+        mode: 'snapshot',
+        label: asOf ? `SNAPSHOT · DEMO DATA · AS OF ${asOf}` : 'SNAPSHOT · DEMO DATA',
+        asOf: asOf || null,
+        retrieved_at: start,
+        notice:
+          'Bundled DEMO DATA key stats from the portfolio screener + dailyBars 52-week range · not a live Finnhub refresh.',
+        metrics_error: screen
+          ? ''
+          : 'No screener row for this symbol in the demo bundle; figures may be incomplete.',
       };
     }
     if (p === '/api/news' || p === '/api/saved-news') {
