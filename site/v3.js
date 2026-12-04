@@ -23,10 +23,41 @@ const V3=(()=>{
  const button=(title,view,cls='ghost-btn')=>'<button type="button" class="'+cls+'" data-v3-view="'+view+'">'+esc(title)+'</button>';
  const field=(label,name,type='text',extra='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" '+extra+'></label>';
  const heading=(eyebrow,title,description,actions='')=>'<div class="v3-heading"><div><p class="desk-eyebrow">'+eyebrow+'</p><h1>'+title+'</h1><p>'+description+'</p></div><div class="v3-actions">'+actions+'</div></div>';
- let state=null,model=null,ready=null,stateSeq=0,homeSeq=0,busy=false,homeData=null,accountData=null,statementSeq=0,listingSeq=0,screenData=[],comparison=null,listingIndex=null,listingIndexPromise=null;
+ let state=null,model=null,ready=null,stateSeq=0,homeSeq=0,busy=false,homeData=null,accountData=null,statementSeq=0,listingSeq=0,screenData=[],comparison=null,listingIndex=null,listingIndexPromise=null,homeQuoteList=[],homeQuotePromise=null;
  const labels={watchlist:'Your companies',portfolio:'Practice portfolio',events:'What is coming up',economy:'Economic context',research:'Your research'};
  async function request(path,body){const r=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json','X-MD-Request':'1'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||d.error)throw Error(d.error||'This request could not be completed.');return d}
  function message(id,text){const el=$(id);if(el)el.textContent=text}
+ async function loadHomeQuotes(){
+  if(homeQuoteList.length)return homeQuoteList;
+  if(!homeQuotePromise){
+   homeQuotePromise=fetch('/market-quotes.json',{cache:'force-cache'})
+    .then(r=>r.ok?r.json():[])
+    .then(data=>Array.isArray(data)?data:[])
+    .catch(()=>[])
+    .then(items=>{homeQuoteList=items;return homeQuoteList;});
+  }
+  return homeQuotePromise;
+ }
+ function homeOverviewCard(watchRows){
+  const helper=window.HomeMarketOverview;
+  const summary=helper?.buildMarketOverview?helper.buildMarketOverview(watchRows||[],Date.now()):{window:{label:'Awaiting usable watchlist quotes'},count:0,up:0,down:0,flat:0,meanChangePct:null,latestQuoteTime:null,tone:'flat'};
+  const avg=finite(summary.meanChangePct)?(summary.meanChangePct>0?'+':'')+summary.meanChangePct.toFixed(2)+'%':'No average yet';
+  const asOf=summary.latestQuoteTime?new Date(summary.latestQuoteTime).toLocaleString('en-GB',{timeZoneName:'short'}):'No saved quote time yet';
+  const mode=E.demoMode||window.MarketDeskHost?.demoMode
+   ?(window.MarketDeskHost?.quoteSource==='live'?'LIVE · CACHED quotes via host proxy':'SNAPSHOT · DEMO DATA bundle')
+   :'Saved Finnhub quote snapshots';
+  const cls=summary.tone==='up'?'is-up':summary.tone==='down'?'is-down':'is-flat';
+  return {
+   summary,
+   html:'<section class="v3-card v3-home-overview '+cls+'" aria-label="Market overview banner"><p class="desk-eyebrow">MARKET OVERVIEW / WATCHLIST SNAPSHOT</p><div class="v3-home-overview-head"><h2>'+esc(summary.window.label)+'</h2><span class="v3-home-overview-chip">'+esc(summary.count+' stocks with usable comparison')+'</span></div><div class="v3-home-overview-grid"><div><span>Up</span><strong>'+summary.up+'</strong></div><div><span>Down</span><strong>'+summary.down+'</strong></div><div><span>Flat</span><strong>'+summary.flat+'</strong></div><div><span>Average move</span><strong>'+esc(avg)+'</strong></div></div><p class="v3-home-overview-foot">As of '+esc(asOf)+' · Source: '+esc(mode)+'. Labels are explicit: this card shows <strong>'+esc(summary.window.label)+'</strong>, never implied live tape.</p></section>'
+  };
+ }
+ function homeQuoteCard(summary){
+  const helper=window.HomeMarketOverview;
+  const quote=helper?.pickQuote?helper.pickQuote(homeQuoteList,summary?.window?.label+'-'+(summary?.latestQuoteTime||Date.now())):{text:'Read source times before drawing conclusions.',author:'Market Desk',source:'Built-in fallback',fallback:true};
+  const fallbackNote=quote.fallback?'Allowed quote list unavailable in this mode, so the built-in fallback was used.':'Curated in-repo quote list only. No scraping or generated attribution.';
+  return '<section class="v3-card v3-home-quote" aria-label="Professional market quote"><p class="desk-eyebrow">MARKET NOTE / CURATED QUOTE</p><blockquote>“'+esc(quote.text)+'”</blockquote><p class="v3-home-quote-meta">— '+esc(quote.author)+' · '+esc(quote.source)+'</p><p class="v3-note">'+esc(fallbackNote)+'</p></section>';
+ }
  function download(name,text,type='application/json'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
  function accept(d){
   try{localStorage.setItem(KEY,JSON.stringify(d.state))}catch{throw Error('Browser storage could not save this change. No V3 change was accepted. Export a research backup and check browser storage before trying again.')}
@@ -84,14 +115,14 @@ const V3=(()=>{
  function renderLayout(){if(!state)return;const area=$('v3-layout-controls');area.innerHTML=state.home.order.map((m,i)=>'<div><label><input type="checkbox" data-v3-module="'+m+'" '+(!state.home.hidden.includes(m)?'checked':'')+'> '+esc(labels[m])+'</label><button type="button" data-v3-move="'+m+'" data-step="-1" '+(i===0?'disabled':'')+' aria-label="Move '+esc(labels[m])+' up">↑</button><button type="button" data-v3-move="'+m+'" data-step="1" '+(i===state.home.order.length-1?'disabled':'')+' aria-label="Move '+esc(labels[m])+' down">↓</button></div>').join('')}
  async function home(){
   if(document.activeElement?.closest('#v3-home-modules')&&document.activeElement.matches('input,textarea,select'))return;const homeId=++homeSeq,watchKey=E.watch.join(',');
-  try{const d=await request('/api/v3/overview');homeData=d;const watch=await request('/api/desk?symbols='+encodeURIComponent(E.watch.join(',')));if(!state||homeId!==homeSeq||watchKey!==E.watch.join(','))return;const p=model?.portfolio||d.portfolio,todayDate=today(),future=[...d.events.filter(e=>e.origin!=='user event'),...state.events].filter(e=>e.date>=todayDate&&!['cancelled','completed'].includes(e.status)).slice(0,5);
+  try{const d=await request('/api/v3/overview');homeData=d;const watch=await request('/api/desk?symbols='+encodeURIComponent(E.watch.join(',')));await loadHomeQuotes();if(!state||homeId!==homeSeq||watchKey!==E.watch.join(','))return;const p=model?.portfolio||d.portfolio,todayDate=today(),future=[...d.events.filter(e=>e.origin!=='user event'),...state.events].filter(e=>e.date>=todayDate&&!['cancelled','completed'].includes(e.status)).slice(0,5),marketOverview=homeOverviewCard(watch.rows||[]),marketQuote=homeQuoteCard(marketOverview.summary);
    const content={
     watchlist:'<div class="v3-section-head"><h2>Your companies.</h2>'+button('Watchlist','markets')+'</div><div class="v3-watch-grid">'+watch.rows.slice(0,6).map(r=>'<button type="button" class="v3-stock" data-v3-stock="'+esc(r.symbol)+'"><span>'+esc(r.symbol)+'</span><strong>'+esc(r.name)+'</strong><b>'+esc(finite(r.price)?(r.listingCurrency?money(r.price,r.listingCurrency):r.price.toLocaleString('en-GB')+' · currency not verified'):'Unavailable')+'</b><small>'+esc(r.quoteTime?'Recorded '+new Date(r.quoteTime).toLocaleString('en-GB'):'No saved price')+'</small></button>').join('')+'</div><p>Saved observations, not a claim that prices are live. Open a company to inspect its chart and source coverage.</p>',
     portfolio:'<p class="desk-eyebrow">PRACTICE / USD BASE</p><h2>'+ (state.ledger.length?(p.complete?money(p.totalValueUSD):'Some holdings need prices'):'Make your first practice record.')+'</h2><p>'+ (state.ledger.length?'Cash '+money(p.cashUSD)+' · realised '+money(p.realisedUSD)+' · '+p.holdings.length+' holdings.':'A private hypothetical ledger with sourced marks, fees, income and currency records.')+'</p>'+button('Open practice portfolio','portfolio'),
     events:'<div class="v3-section-head"><h2>What is coming up.</h2>'+button('Calendar','calendar')+'</div>'+(future.length?future.map(e=>'<div class="v3-event-mini"><strong>'+esc(e.date)+'</strong><span>'+esc(e.title)+'</span><small>'+esc(e.status)+' · '+esc(e.origin)+'</small></div>').join(''):'<p>No future event dates are saved. Add a sourced company event or check provider earnings access.</p>'),
     economy:'<div class="v3-section-head"><h2>Economic context.</h2>'+button('Explore economy','macro')+'</div>'+(d.macro.length?d.macro.map(m=>'<div class="v3-event-mini"><strong>'+esc(m.title)+'</strong><span>'+esc(m.latest.value)+' '+esc(m.unit)+'</span><small>Observation '+esc(m.latest.date)+'</small></div>').join(''):'<p>Update official monthly and quarterly series to add dated economic context.</p>'),
     research:'<p class="desk-eyebrow">YOUR RESEARCH / YOUR JUDGEMENT</p><h2>Keep a clear question.</h2><p>'+esc(state.researchFocus||'What would change your view about the company you are researching?')+'</p><form id="v3-focus-form" class="v3-form"><label>Current research question<textarea name="text" maxlength="2000" rows="3">'+esc(state.researchFocus)+'</textarea></label><button class="ghost-btn" data-v3-submit>Save question</button></form><div class="v3-actions">'+button('Research projects','research')+button('Reports','reports')+button('Intelligence','intelligence')+'</div>'};
-   $('v3-home-modules').innerHTML=state.home.order.filter(x=>!state.home.hidden.includes(x)).map(x=>'<article class="v3-card v3-home-'+x+'">'+content[x]+'</article>').join('');message('v3-global-status',(typeof E!=='undefined'&&E.demoMode?'Portfolio demo workspace · bundled watchlist and macro · ':'Private research workspace · ')+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · source dates stay visible.');
+   $('v3-home-modules').innerHTML=marketOverview.html+marketQuote+state.home.order.filter(x=>!state.home.hidden.includes(x)).map(x=>'<article class="v3-card v3-home-'+x+'">'+content[x]+'</article>').join('');message('v3-global-status',(typeof E!=='undefined'&&E.demoMode?'Portfolio demo workspace · bundled watchlist and macro · ':'Private research workspace · ')+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · source dates stay visible.');
   }catch(e){message('v3-global-status',e.message)}
  }
  function renderPortfolio(){
