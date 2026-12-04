@@ -30,11 +30,11 @@ assert.match(html, /id="alerts-create-note"/);
 assert.match(html, /id="alerts-history-intro"/);
 assert.match(html, /id="alerts-help-body"/);
 assert.match(html, /ARMED VS EVALUATED/);
-assert.match(html, /app\.js\?v=6\.9\.21/);
-assert.match(html, /cloud-host\.js\?v=6\.9\.18/);
-assert.match(html, /modern\.css\?v=6\.9\.26/);
-assert.match(html, /demo-chrome\.css\?v=6\.9\.18/);
-assert.match(html, /view-loader\.js\?v=6\.9\.29/);
+assert.match(html, /app\.js\?v=6\.9\.30/);
+assert.match(html, /cloud-host\.js\?v=6\.9\.30/);
+assert.match(html, /modern\.css\?v=6\.9\.30/);
+assert.match(html, /demo-chrome\.css\?v=6\.9\.30/);
+assert.match(html, /view-loader\.js\?v=6\.9\.30/);
 
 assert.match(appSrc, /function sparkCloses/);
 assert.match(appSrc, /function sparklineSVG/);
@@ -65,7 +65,7 @@ assert.doesNotMatch(chrome, /html\[data-demo-mode='true'\] \[data-desk-mode='adv
 
 assert.match(cloudSrc, /marketCapMillions/);
 assert.match(cloudSrc, /dailyBars 52-week/);
-assert.match(cloudSrc, /SNAPSHOT · DEMO DATA/);
+assert.match(cloudSrc, /KEY STATS · DEMO BUNDLE|SNAPSHOT · DEMO DATA/);
 assert.match(cloudSrc, /labelled sample company dates/);
 assert.match(cloudSrc, /Chart annotations stay in this browser/);
 assert.doesNotMatch(cloudSrc, /marketCapitalization: 1200000/);

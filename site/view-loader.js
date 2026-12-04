@@ -10,7 +10,7 @@
     '/chart-research.js',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.9.19',
+    '/look43.js?v=6.9.30',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
@@ -18,7 +18,7 @@
     '/terminal.js?v=6.9.6',
     '/pro-dashboard.js?v=6.9.16',
     '/movers.js?v=6.9.14',
-    '/desk.js?v=4.0.7',
+    '/desk.js?v=6.9.30',
     '/v3.js?v=4.6.5',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
@@ -34,11 +34,11 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=6.9.16',
+    '/desk.css?v=6.9.30',
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.5',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.18',
+    '/pro-dashboard.css?v=6.9.30',
     '/ta-desk.css?v=6.9.17',
   ];
 

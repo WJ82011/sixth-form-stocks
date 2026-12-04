@@ -157,20 +157,23 @@
       }
       if (selector === '#overview-chart-source') {
         // Honour the series loadChart already named. Live quotes upgrade the mark, not a fake path.
+        // Prefix CHART · so tutors do not read the badge as labelling the large quote price.
         const series =
           (typeof E !== 'undefined' && E.chartSource) || el.textContent || '';
-        const liveDaily = /LIVE (FINNHUB|MASSIVE).*DAILY CLOSES/i.test(series);
+        const asOf=(String(series).match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
+        const asOfBit=asOf?(' · AS OF '+asOf):'';
+        const liveDaily = /CHART · LIVE CACHED EOD|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES|LIVE · CACHED DAILY CLOSES/i.test(series);
         const daily = liveDaily || /DAILY CLOSES|BUNDLED DEMO DAILY/i.test(series);
         const bundled =
           daily ||
           /BUNDLED DEMO OBSERVATIONS|demo_tape|demo_daily|demo_fixture/i.test(series) ||
           (typeof E !== 'undefined' && ['1H', '1D'].includes(E.range));
         let next;
-        if (liveDaily) next = 'LIVE · CACHED DAILY CLOSES';
-        else if (daily) next = live ? 'LIVE QUOTE · BUNDLED DEMO DAILY CLOSES' : 'BUNDLED DEMO DAILY CLOSES';
+        if (liveDaily) next = 'CHART · LIVE CACHED EOD CLOSES'+asOfBit;
+        else if (daily) next = (live ? 'CHART · LIVE QUOTE · DEMO DAILY CLOSES' : 'CHART · BUNDLED DEMO DAILY CLOSES')+asOfBit;
         else if (bundled)
-          next = live ? 'LIVE QUOTE · BUNDLED DEMO OBSERVATIONS' : 'BUNDLED DEMO OBSERVATIONS';
-        else next = live ? 'LIVE FINNHUB QUOTES (CACHED)' : 'BUNDLED DEMO OBSERVATIONS';
+          next = (live ? 'CHART · LIVE QUOTE · DEMO OBSERVATIONS' : 'CHART · BUNDLED DEMO OBSERVATIONS')+asOfBit;
+        else next = live ? 'CHART · LIVE QUOTES (CACHED)'+asOfBit : 'CHART · BUNDLED DEMO OBSERVATIONS'+asOfBit;
         if (el.textContent !== next) el.textContent = next;
         continue;
       }

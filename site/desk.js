@@ -91,7 +91,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   if(!ready)return;const info=historyInfo(E.selected),now=Date.now();
   document.querySelectorAll('#overview-ranges button').forEach(button=>{
    let caption=button.querySelector('.desk-range-caption');if(!caption){caption=document.createElement('span');caption.className='desk-range-caption';button.appendChild(caption)}
-   const state=DeskMath.rangeState(button.dataset.range,info,E.massiveConfigured,E.configured,now);caption.textContent=state.label;button.title=state.detail;button.setAttribute('aria-describedby','desk-range-hint');
+   const state=DeskMath.rangeState(button.dataset.range,info,E.massiveConfigured,E.configured,now);caption.textContent=state.label;caption.setAttribute('aria-hidden','true');button.title=state.detail;button.setAttribute('aria-label',(button.dataset.range||'')+' · '+state.label);button.setAttribute('aria-describedby','desk-range-hint');
   });
   const current=DeskMath.rangeState(E.range,info,E.massiveConfigured,E.configured,now);
   $('desk-range-hint').textContent=E.savedSession?E.range+' · Last saved session ending '+time(E.chartDomain.to)+'. Older recorded prices, not the current hour or day.':E.range+' · '+current.label+'. '+current.detail;

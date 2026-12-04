@@ -60,6 +60,10 @@ function keyStatsHonesty(){
   if(E.demoMode||window.MarketDeskHost?.demoMode){
     const asOf=window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'';
     const day=(String(asOf).match(/(\d{4}-\d{2}-\d{2})/)||[])[1];
+    // Public host can show LIVE·CACHED quotes while fundamentals stay bundled.
+    // Keep the as-of chip about key stats — never imply the live quote is DEMO.
+    const live=window.MarketDeskHost?.quoteSource==='live';
+    if(live)return day?('KEY STATS · DEMO BUNDLE · AS OF '+day):'KEY STATS · DEMO BUNDLE';
     return day?('SNAPSHOT · DEMO DATA · AS OF '+day):'SNAPSHOT · DEMO DATA';
   }
   const badge=typeof quoteModeBadge==='function'?quoteModeBadge(E.selected):null;
@@ -78,10 +82,11 @@ function renderKeyStats(sym,data){
     ['52-week low',m['52WeekLow']!=null?fmtUnit(sym,m['52WeekLow']):'Unavailable'],
     ['Rev. growth',m.revenueGrowthTTMYoy==null||m.revenueGrowthTTMYoy===''?'Unavailable':(Number(m.revenueGrowthTTMYoy)>=0?'+':'')+Number(m.revenueGrowthTTMYoy).toFixed(1)+'%'],
     ['Net margin',m.netProfitMarginTTM==null||m.netProfitMarginTTM===''?'Unavailable':Number(m.netProfitMarginTTM).toFixed(1)+'%'],
-    ['Industry',p.finnhubIndustry||'Unavailable'],
-    ['Honesty',keyStatsHonesty()]
+    ['Industry',p.finnhubIndustry||'Unavailable']
   ];
-  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof">${escapeHtml(data.label||keyStatsHonesty())}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join('')}</div><p class="overview-key-stats-note">Finnhub profile + metric (DEMO uses screener + dailyBars 52-week). Figures can lag the quote. Missing values are not filled in.${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
+  // Honesty lives once in the as-of chip — avoid a truncated duplicate "Honesty" cell.
+  const honesty=(E.demoMode||window.MarketDeskHost?.demoMode)?keyStatsHonesty():(data.label||keyStatsHonesty());
+  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof" title="${escapeHtml(honesty)}">${escapeHtml(honesty)}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(String(value))}">${escapeHtml(String(value))}</strong></div>`).join('')}</div><p class="overview-key-stats-note">Finnhub profile + metric (DEMO uses screener + dailyBars 52-week). Figures can lag the quote. Missing values are not filled in.${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
 }
 async function loadKeyStats(sym){
   const want=String(sym||E.selected||'').toUpperCase();
@@ -585,7 +590,18 @@ function removeStock(sym){
   renderAll();resubscribe();toast(sym+' removed');
 }
 function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,40);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price-row"><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div>${sparklineSVG(closes)}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?elapsed(q.t):'NO DATA'}</span></div></div>`}
-function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();const isPro=document.body?.dataset?.edition==='professional';const featuredCount=isPro?8:4;let featured=E.watch.slice(0,featuredCount);$('overview-hero').innerHTML=featured.map(heroHTML).join('');const watchLimit=isPro?Math.min(Math.max(E.watch.length,16),24):12;const watchShown=E.watch.slice(0,watchLimit);$('overview-watchlist').innerHTML=watchShown.map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,32);return `<div class="watch-row${isPro?' watch-row-dense':''}${sym===E.selected?' is-selected':''}" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-spark" aria-hidden="true">${sparklineSVG(closes)}</span><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const watchFoot=$('overview-watchlist')?.closest('.watch-panel')?.querySelector('.watch-foot');if(watchFoot){watchFoot.innerHTML=`Showing ${watchShown.length} of ${E.watch.length} · Source: Finnhub. Each stock shows when its price was recorded. <span>No made-up prices.</span>${isPro?' <span class="watch-foot-pro">Professional denser sheet · sparks from snapshot daily closes.</span>':''}`;}const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';{const loading=Boolean(E.chartUpdating||E.chartStale)||/^Loading\b/i.test(String(E.chartSource||''));const lastPt=E.chartPoints?.at?.(-1);const asOf=(!loading&&lastPt?.t)?(' · AS OF '+new Date(lastPt.t).toISOString().slice(0,10)):'';const compareNote=E.compareSymbol&&E.comparePoints.length>1?(' · COMPARE % '+E.compareSymbol):'';$('overview-chart-source').textContent=loading?(E.chartSource||'Loading recorded prices'):(E.chartPoints.length>1?(E.chartSource+(E.chartSource.includes('AS OF')?'':asOf)+compareNote):(selected?selected.source:'AWAITING DATA'));}$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';
+function chartSourceDisplay(raw,asOfBit=''){
+  const series=String(raw||'');
+  if(/^Loading\b/i.test(series)||!series)return series||'Loading recorded prices';
+  const asOf=(series.match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1];
+  const bit=asOf?(' · AS OF '+asOf):(asOfBit||'');
+  if(/CHART · LIVE CACHED EOD|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES|LIVE · CACHED DAILY CLOSES/i.test(series))return 'CHART · LIVE CACHED EOD CLOSES'+bit;
+  if(/BUNDLED DEMO DAILY|CHART · BUNDLED DEMO DAILY/i.test(series))return 'CHART · BUNDLED DEMO DAILY CLOSES'+bit;
+  if(/BUNDLED DEMO OBSERVATIONS|demo_tape|demo_daily|demo_fixture/i.test(series))return 'CHART · BUNDLED DEMO OBSERVATIONS'+bit;
+  if(/^CHART ·/i.test(series))return series.includes('AS OF')||!bit?series:series+bit;
+  return series.includes('AS OF')||!bit?series:series+bit;
+}
+function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory();const isPro=document.body?.dataset?.edition==='professional';const featuredCount=isPro?8:4;let featured=E.watch.slice(0,featuredCount);$('overview-hero').innerHTML=featured.map(heroHTML).join('');const watchLimit=isPro?Math.min(Math.max(E.watch.length,16),24):12;const watchShown=E.watch.slice(0,watchLimit);$('overview-watchlist').innerHTML=watchShown.map(sym=>{let q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,32);return `<div class="watch-row${isPro?' watch-row-dense':''}${sym===E.selected?' is-selected':''}" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="watch-company"><span class="symbol-avatar">${escapeHtml(sym.slice(0,2))}</span><div style="min-width:0"><div class="watch-name">${escapeHtml(safeName(sym))}</div><div class="watch-ticker">${escapeHtml(sym)} · <span class="quote-mode-badge ${badge.cls}">${escapeHtml(badge.text)}</span></div></div></div><span class="watch-spark" aria-hidden="true">${sparklineSVG(closes)}</span><span class="watch-value">${q?fmtUnit(sym,q.p):'—'}</span><span class="watch-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'—'}</span></div>`}).join('');const watchFoot=$('overview-watchlist')?.closest('.watch-panel')?.querySelector('.watch-foot');if(watchFoot){watchFoot.innerHTML=`Showing ${watchShown.length} of ${E.watch.length} · Source: Finnhub. Each stock shows when its price was recorded. <span>No made-up prices.</span>${isPro?' <span class="watch-foot-pro">Professional denser sheet · sparks from snapshot daily closes.</span>':''}`;}const selected=quoteFor(E.selected);$('overview-chart-name').innerHTML=E.selected?`${escapeHtml(safeName(E.selected))} <span>${escapeHtml(E.selected)}</span>`:'Choose a stock to see its chart';$('overview-chart-price').textContent=selected?fmtUnit(E.selected,selected.p):'—';{const loading=Boolean(E.chartUpdating||E.chartStale)||/^Loading\b/i.test(String(E.chartSource||''));const lastPt=E.chartPoints?.at?.(-1);const asOf=(!loading&&lastPt?.t)?(' · AS OF '+new Date(lastPt.t).toISOString().slice(0,10)):'';const compareNote=E.compareSymbol&&E.comparePoints.length>1?(' · COMPARE % '+E.compareSymbol):'';$('overview-chart-source').textContent=loading?(E.chartSource||'Loading recorded prices'):(E.chartPoints.length>1?(chartSourceDisplay(E.chartSource,asOf)+compareNote):(selected?selected.source:'AWAITING DATA'));}$('integrity-history').textContent=E.lastHistoryStatus||'Not checked yet';
   const compareKey=(E.watch||[]).join('|')+'#'+(E.selected||'');
   if(compareKey!==fillComparePicker._key){fillComparePicker._key=compareKey;fillComparePicker()}
   if(E.selected){
@@ -1277,11 +1293,12 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     actual=historical.points.filter(valid).map(x=>({...x,source:candleSource}));
     if(E.demoMode){
       if(historical.live||historical.mode==='live'||(historical.demoMode===false&&(historical.provider==='finnhub'||historical.provider==='massive'))){
+        // Tutor-facing: label the *chart series*, not the large quote mark beside it.
         source=historical.provider==='massive'
-          ?'LIVE MASSIVE EOD DAILY CLOSES (CACHED)'
-          :'LIVE FINNHUB DAILY CLOSES (CACHED)';
+          ?'CHART · LIVE CACHED EOD CLOSES'
+          :'CHART · LIVE CACHED EOD CLOSES';
       }else{
-        source='BUNDLED DEMO DAILY CLOSES';
+        source='CHART · BUNDLED DEMO DAILY CLOSES';
       }
     }else{
       source=historical.provider==='imported'?'IMPORTED DAILY PRICES · UNVERIFIED':historical.provider==='massive'?'MASSIVE EOD DAILY CLOSES (SPLIT-ADJUSTED)':'FINNHUB HISTORICAL DAILY CLOSES';
