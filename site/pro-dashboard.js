@@ -277,17 +277,23 @@
     if (note) {
       const demo = document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode;
       const live = window.MarketDeskHost?.quoteSource === 'live';
-      note.textContent = demo
-        ? live
-          ? 'Demo Tape · bundled snapshot prints only · Live Market Board uses LIVE · CACHED quotes'
-          : 'Demo Tape replay from the portfolio snapshot · not a live WebSocket'
+      note.innerHTML = demo
+        ? `<span class="pd-demo-replay-badge">DEMO REPLAY</span> ${
+            live
+              ? 'Bundled snapshot prints only — prices differ from LIVE · CACHED quotes on the Market Board. Not a live tape.'
+              : 'Portfolio snapshot replay · not a live WebSocket · prices are recorded DEMO prints'
+          }`
         : 'Positive-size Finnhub trade events recorded on this desk';
+    }
+    const head = body.closest('.pd-card')?.querySelector('.pd-card-head h3');
+    if (head && (document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode)) {
+      head.textContent = 'Live Tape · DEMO REPLAY';
     }
     body.innerHTML = shown.length
       ? shown
           .map(
             (row) =>
-              `<tr data-select="${safe(row.sym)}"><td>${safe(stamp(row.t))}</td><td class="sym">${safe(row.sym)}</td><td>${safe(money(row.sym, row.p))}</td><td class="${deltaClass(row.ch)}">${safe(signed(row.ch))}</td><td>${safe(Number(row.v).toLocaleString('en-GB'))}</td></tr>`
+              `<tr data-select="${safe(row.sym)}"><td>${safe(stamp(row.t))}<small class="pd-tape-demo-tag">DEMO</small></td><td class="sym">${safe(row.sym)}</td><td>${safe(money(row.sym, row.p))}</td><td class="${deltaClass(row.ch)}">${safe(signed(row.ch))}</td><td>${safe(Number(row.v).toLocaleString('en-GB'))}</td></tr>`
           )
           .join('')
       : '<tr><td colspan="5"><div class="pd-empty">No recorded trades yet. Open Live Tape for the full workspace.</div></td></tr>';
@@ -331,7 +337,13 @@
     const note = byId('pd-perf-note');
     if (!body || typeof E === 'undefined') return;
     const period = window.MarketDeskHost?.snapshot?.heatmap?.period || '1D';
-    if (note) note.textContent = `Watchlist day move vs previous close · heatmap ${period} when present`;
+    const asOf = (String(window.MarketDeskHost?.snapshot?.heatmap?.asOf || window.MarketDeskHost?.snapshotGenerated || '').match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    if (note) {
+      note.textContent = `Day % = quote vs previous close · Heat % = snapshot heatmap ${period}${asOf ? ' · as of ' + asOf : ''} (not the same window as Day %)`;
+    }
+    const table = body.closest('table');
+    const heatHead = table?.querySelector('thead th:last-child');
+    if (heatHead) heatHead.textContent = `Heat ${period}`;
     body.innerHTML = (E.watch || [])
       .slice(0, 8)
       .map((sym) => {
@@ -418,7 +430,13 @@
     const box = byId('pd-notes');
     if (!box || typeof E === 'undefined') return;
     const notes = Array.isArray(E.notes) ? E.notes.slice(0, 3) : [];
-    const news = Array.isArray(E.news) ? E.news.slice(0, 3) : [];
+    const liveNews = Array.isArray(E.news) ? E.news.slice(0, 3) : [];
+    const snapNews = Array.isArray(window.MarketDeskHost?.snapshot?.news)
+      ? window.MarketDeskHost.snapshot.news.slice(0, 3)
+      : [];
+    // Prefer live/cached Finnhub headlines when present; fall back to labelled DEMO samples.
+    const news = liveNews.length ? liveNews : snapNews;
+    const newsDemo = !liveNews.length && snapNews.length;
     if (notes.length) {
       box.innerHTML = notes
         .map((note) => `<article class="pd-note"><strong>${safe(note.title || 'Untitled note')}</strong><small>${safe(note.date || 'Saved locally')}</small></article>`)
@@ -426,16 +444,20 @@
       return;
     }
     if (news.length) {
-      box.innerHTML = news
-        .map((item) => {
-          const href = typeof validHttpLink === 'function' ? validHttpLink(item.url) : item.url;
-          const title = safe(item.headline || 'Headline');
-          const meta = safe((item.source || 'News') + (item.datetime ? ' · ' + stamp(item.datetime * 1000) : ''));
-          return href
-            ? `<a class="pd-note" href="${safe(href)}" target="_blank" rel="noopener noreferrer"><strong>${title}</strong><small>${meta}</small></a>`
-            : `<article class="pd-note"><strong>${title}</strong><small>${meta}</small></article>`;
-        })
-        .join('');
+      box.innerHTML =
+        (newsDemo ? '<p class="pd-muted pd-notes-honesty">DEMO sample headlines · open Market News for LIVE · CACHED when available</p>' : '') +
+        news
+          .map((item) => {
+            const href = typeof validHttpLink === 'function' ? validHttpLink(item.url) : item.url;
+            const title = safe(item.headline || 'Headline');
+            const publisher = item.source || item.publisher || 'News';
+            const via = newsDemo ? 'DEMO sample' : 'via Finnhub · publisher ' + publisher;
+            const meta = safe(via + (item.datetime ? ' · ' + stamp(item.datetime * 1000) : ''));
+            return href
+              ? `<a class="pd-note" href="${safe(href)}" target="_blank" rel="noopener noreferrer"><strong>${title}</strong><small>${meta}</small></a>`
+              : `<article class="pd-note"><strong>${title}</strong><small>${meta}</small></article>`;
+          })
+          .join('');
       return;
     }
     box.innerHTML = '<div class="pd-empty">No local research notes yet. Headlines appear after Market News loads.</div>';

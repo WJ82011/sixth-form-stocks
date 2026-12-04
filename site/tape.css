@@ -20,6 +20,10 @@
   max-width:1680px;
   margin:auto;
   font-variant-numeric:tabular-nums;
+}
+/* A9: ID display:flex used to beat .view{display:none} after lazy tape.css load — only flex when active. */
+#view-tape:not(.active){display:none!important}
+#view-tape.active{
   display:flex;
   flex-direction:column;
   gap:18px;

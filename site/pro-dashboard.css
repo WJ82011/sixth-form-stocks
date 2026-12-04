@@ -230,6 +230,9 @@ body[data-edition="professional"] .tape-metric{
 .pd-method button small{display:block;margin-top:4px;color:var(--pd-muted);font-weight:500}
 
 .pd-empty{color:var(--pd-muted);font:500 12px/1.4 var(--font,system-ui);padding:8px 0}
+.pd-demo-replay-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;border:1px solid #6a5a2e;background:#2a2618;color:#e8d08a;font:800 9px/1.4 var(--font,system-ui);letter-spacing:.06em;margin-right:6px;vertical-align:middle}
+.pd-tape-demo-tag{display:block;margin-top:2px;font-size:8px;letter-spacing:.05em;color:#c9b57a;font-weight:700}
+.pd-notes-honesty{margin:0 0 8px}
 
 /* Standard mode calm shell under look43 / overview */
 body[data-edition="signal"] #view-overview .desk-intro h1{letter-spacing:-.03em}
@@ -249,6 +252,13 @@ body[data-edition="professional"] #look43-mode button{
 
 @media (max-width:1100px){
   .pd-layout{grid-template-columns:1fr}
+  /* A12 / #62: beat the 188px Pro rail so mobile is single-column. */
+  body.look43-on[data-edition="professional"] #pro-dashboard .pd-layout{
+    grid-template-columns:1fr;
+  }
+  body.look43-on[data-edition="professional"] .page-scroll{
+    padding:96px 14px 28px 14px !important;
+  }
   .pd-topnav{display:flex}
   .pd-tools{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:4px}
   .pd-tools .pd-tools-label{grid-column:1 / -1}
@@ -266,6 +276,9 @@ body[data-edition="professional"] #look43-mode button{
   .pd-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pd-topnav{gap:4px;padding:5px 7px}
   .pd-topnav button{padding:6px 9px;font-size:10px}
+  body.look43-on[data-edition="professional"] .page-scroll{
+    padding:88px 12px 24px 12px !important;
+  }
 }
 @media (prefers-reduced-motion:reduce){
   .pd-index-cell,.pd-tools button,.pd-topnav button{transition:none}

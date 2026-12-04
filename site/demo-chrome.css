@@ -90,6 +90,14 @@ html[data-demo-mode='true'] .side-footer {
   letter-spacing: 0.06em;
 }
 
+/* A15 / #62: keep one honesty badge + as-of — soft-hide ribbon-right duplication on public host. */
+html[data-demo-mode='true'] .desk-ribbon-right {
+  display: none;
+}
+html[data-demo-mode='true'] .md-site-footer {
+  border-top-color: color-mix(in srgb, var(--line, #243247) 80%, transparent);
+}
+
 html[data-demo-mode='true'] #view-learning .page-title > div > p {
   max-width: 42rem;
 }
@@ -495,13 +503,16 @@ html[data-demo-mode='true'][data-quote-source='snapshot'] .desk-ribbon,
 html[data-demo-mode='true']:not([data-quote-source='live']) .desk-ribbon {
   border-color: rgba(213, 250, 106, 0.28);
 }
-html[data-demo-mode='true'] .desk-ribbon-left,
-html[data-demo-mode='true'] .desk-ribbon-right {
+html[data-demo-mode='true'] .desk-ribbon-left {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   color: #c5d4e4;
+}
+/* A15: ribbon-right stays hidden (do not re-flex after the soft-hide above). */
+html[data-demo-mode='true'] .desk-ribbon-right {
+  display: none;
 }
 html[data-demo-mode='true'][data-quote-source='live'] #desk-edition-label,
 html[data-demo-mode='true'][data-quote-source='live'] #desk-session-label {
@@ -1070,11 +1081,9 @@ html[data-demo-mode='true'] body.look43-on .news-mode-badge {
 /* MLS-110 — Admissions professionalism: denser Pro, calmer Standard hierarchy,
    Intelligence framing, less chrome noise. Honesty labels stay intact. */
 
-/* Quieter ribbon right strip — left edition + session remain the primary honesty signal. */
+/* A15 + #82: keep look43 ribbon-right hidden so left honesty is the single signal. */
 html[data-demo-mode='true'] body.look43-on .desk-ribbon-right {
-  opacity: 0.78;
-  font-size: 10px;
-  letter-spacing: 0.02em;
+  display: none;
 }
 html[data-demo-mode='true'] body.look43-on #look43-feed {
   font: 650 11px / 1.25 var(--font);

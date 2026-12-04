@@ -16,14 +16,14 @@
     '/signal.js',
     '/pro.js?v=6.9.18',
     '/terminal.js?v=6.9.6',
-    '/pro-dashboard.js?v=6.9.16',
+    '/pro-dashboard.js?v=6.9.31',
     '/movers.js?v=6.9.14',
     '/desk.js?v=6.9.30',
-    '/v3.js?v=4.6.5',
+    '/v3.js?v=4.6.6',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
-    '/annotate60.js?v=6.0.1',
+    '/annotate60.js?v=6.0.2',
     '/chart43.js?v=6.9.11',
     '/ta-desk.js?v=6.9.17',
     '/move44.js?v=4.5.0r',
@@ -38,7 +38,7 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=4.6.5',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.9.30',
+    '/pro-dashboard.css?v=6.9.31',
     '/ta-desk.css?v=6.9.17',
   ];
 
@@ -56,8 +56,8 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=5.5.0'],
-      styles: ['/tape.css?v=5.4.0'],
+      scripts: ['/tape.js?v=5.5.1'],
+      styles: ['/tape.css?v=5.4.1'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     intelligence: {
