@@ -1,4 +1,4 @@
-/* Paid-desk gap close: sparklines, key stats, compare %, chart CSV export. */
+/* Paid-desk gap close: A1–A7 (sparks, key stats, compare %, export, denser Pro watch, measure, news/calendar). */
 'use strict';
 
 const fs = require('node:fs');
@@ -10,14 +10,20 @@ const appSrc = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 const cloudSrc = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'site/modern.css'), 'utf8');
+const annotateSrc = fs.readFileSync(path.join(root, 'site/annotate60.js'), 'utf8');
+const v3Src = fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8');
+const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 const snapshot = JSON.parse(fs.readFileSync(path.join(root, 'site/demo/snapshot.json'), 'utf8'));
 
 assert.match(html, /id="overview-key-stats"/);
 assert.match(html, /id="chart-compare-symbol"/);
 assert.match(html, /id="chart-export-csv"/);
-assert.match(html, /app\.js\?v=6\.9\.20/);
-assert.match(html, /cloud-host\.js\?v=6\.9\.16/);
-assert.match(html, /modern\.css\?v=6\.9\.25/);
+assert.match(html, /id="overview-annotate-tools"/);
+assert.match(html, /id="news-filters"/);
+assert.match(html, /id="news-asof"/);
+assert.match(html, /app\.js\?v=6\.9\.21/);
+assert.match(html, /cloud-host\.js\?v=6\.9\.17/);
+assert.match(html, /modern\.css\?v=6\.9\.26/);
 
 assert.match(appSrc, /function sparkCloses/);
 assert.match(appSrc, /function sparklineSVG/);
@@ -26,8 +32,15 @@ assert.match(appSrc, /function exportChartCsv/);
 assert.match(appSrc, /function loadCompareSeries/);
 assert.match(appSrc, /Compare % mode/);
 assert.match(appSrc, /watchLimit/);
+assert.match(appSrc, /watch-row-dense/);
+assert.match(appSrc, /Math\.min\(Math\.max\(E\.watch\.length,16\),24\)/);
 assert.match(appSrc, /hero-price-row/);
 assert.match(appSrc, /overlapping daily window/);
+assert.match(appSrc, /Annotate60\.paint/);
+assert.match(appSrc, /function newsDayKey/);
+assert.match(appSrc, /function filterNewsItems/);
+assert.match(appSrc, /news-day-group/);
+assert.match(appSrc, /newsFilter/);
 
 const deskSrc = fs.readFileSync(path.join(root, 'site/desk.js'), 'utf8');
 const deskCss = fs.readFileSync(path.join(root, 'site/desk.css'), 'utf8');
@@ -44,17 +57,45 @@ assert.doesNotMatch(chrome, /html\[data-demo-mode='true'\] \[data-desk-mode='adv
 assert.match(cloudSrc, /marketCapMillions/);
 assert.match(cloudSrc, /dailyBars 52-week/);
 assert.match(cloudSrc, /SNAPSHOT · DEMO DATA/);
+assert.match(cloudSrc, /labelled sample company dates/);
+assert.match(cloudSrc, /Chart annotations stay in this browser/);
 assert.doesNotMatch(cloudSrc, /marketCapitalization: 1200000/);
 assert.doesNotMatch(cloudSrc, /peTTM: 22\.1/);
 
 assert.match(css, /\.sparkline/);
 assert.match(css, /\.overview-key-stats/);
 assert.match(css, /\.chart-compare-label/);
+assert.match(css, /\.watch-row-dense/);
+assert.match(css, /\.overview-annotate-tools/);
+assert.match(css, /\.news-day-group/);
+
+assert.match(annotateSrc, /overview-annotate-tools/);
+assert.match(annotateSrc, /md-annotate60-v1/);
+assert.match(annotateSrc, /demoLocal/);
+assert.match(annotateSrc, /data-annotate="measure"/);
+assert.match(annotateSrc, /data-annotate="level"/);
+assert.match(loader, /annotate60\.js\?v=6\.0\.1/);
+assert.match(loader, /v3\.js\?v=4\.6\.5/);
+
+assert.match(v3Src, /calendarHonesty/);
+assert.match(v3Src, /v3-event-watch/);
+assert.match(v3Src, /v3-event-day/);
+assert.match(v3Src, /data-select/);
+
+const proDash = fs.readFileSync(path.join(root, 'site/pro-dashboard.js'), 'utf8');
+const proCss = fs.readFileSync(path.join(root, 'site/pro-dashboard.css'), 'utf8');
+assert.match(proDash, /pd-board-spark/);
+assert.match(proDash, /Math\.min\(Math\.max\(watch\.length, 16\), 24\)/);
+assert.match(proDash, /Annotate60\?\.mount/);
+assert.match(proCss, /chart-research-toolbar/);
+assert.match(proCss, /pd-board-spark/);
+assert.match(cloudSrc, /Rolled forward DEMO DATA date/);
 
 const aapl = snapshot.screener.rows.find((r) => r.symbol === 'AAPL');
 assert.ok(aapl);
 assert.ok(Number.isFinite(aapl.pe));
 assert.ok(Number.isFinite(aapl.marketCapMillions));
 assert.ok((snapshot.dailyBars.AAPL.c || []).length >= 40);
+assert.equal((snapshot.watchlist || []).length, 16);
 
 console.log('test_paid_desk_gap: ok');

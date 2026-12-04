@@ -236,13 +236,17 @@
   function renderIndex() {
     const target = byId('pd-index');
     if (!target || typeof E === 'undefined') return;
-    const symbols = (E.watch || []).slice(0, 6);
+    const symbols = (E.watch || []).slice(0, 8);
     target.innerHTML = symbols.length
       ? symbols
           .map((sym) => {
             const row = quote(sym);
             const ch = change(sym);
-            return `<button type="button" class="pd-index-cell" data-select="${safe(sym)}" aria-label="${safe(sym)}"><span class="pd-k">${safe(sym)}</span><span class="pd-p">${safe(money(sym, row?.p))}</span><span class="pd-c ${cls(ch)}">${safe(signed(ch))}</span></button>`;
+            const spark =
+              typeof sparklineSVG === 'function'
+                ? sparklineSVG(typeof sparkCloses === 'function' ? sparkCloses(sym, 28) : [])
+                : '';
+            return `<button type="button" class="pd-index-cell" data-select="${safe(sym)}" aria-label="${safe(sym)}"><span class="pd-k">${safe(sym)}</span>${spark}<span class="pd-p">${safe(money(sym, row?.p))}</span><span class="pd-c ${cls(ch)}">${safe(signed(ch))}</span></button>`;
           })
           .join('')
       : '<div class="pd-empty">Add stocks in Stock Browser to populate the index strip.</div>';
@@ -292,14 +296,31 @@
   function renderBoard() {
     const body = byId('pd-board-body');
     if (!body || typeof E === 'undefined') return;
-    const symbols = (E.watch || []).slice(0, 10);
+    const watch = E.watch || [];
+    const symbols = watch.slice(0, Math.min(Math.max(watch.length, 16), 24));
+    const head = body.closest('.pd-card')?.querySelector('.pd-card-head h3');
+    if (head) head.textContent = `Live Market Board · ${symbols.length}/${watch.length}`;
+    let note = body.closest('.pd-card')?.querySelector('.pd-board-note');
+    if (!note && body.closest('.pd-card')) {
+      note = document.createElement('p');
+      note.className = 'pd-board-note';
+      body.closest('.pd-scroll')?.before(note);
+    }
+    if (note) {
+      note.textContent =
+        'Professional denser watch · sparklines from snapshot/Massive daily closes · no invented ticks.';
+    }
     body.innerHTML = symbols.length
       ? symbols
           .map((sym) => {
             const row = quote(sym);
             const ch = change(sym);
             const abs = row?.p && Number.isFinite(ch) ? (row.p * ch) / 100 : null;
-            return `<tr data-select="${safe(sym)}" aria-current="${sym === E.selected}"><td class="sym">${safe(sym)}</td><td>${safe(money(sym, row?.p))}</td><td class="${deltaClass(ch)}">${abs === null ? '—' : safe((abs >= 0 ? '+' : '') + abs.toFixed(2))}</td><td class="${deltaClass(ch)}">${safe(signed(ch))}</td></tr>`;
+            const spark =
+              typeof sparklineSVG === 'function'
+                ? sparklineSVG(typeof sparkCloses === 'function' ? sparkCloses(sym, 32) : [])
+                : '';
+            return `<tr data-select="${safe(sym)}" aria-current="${sym === E.selected}"><td class="sym">${safe(sym)}<span class="pd-board-spark" aria-hidden="true">${spark}</span></td><td>${safe(money(sym, row?.p))}</td><td class="${deltaClass(ch)}">${abs === null ? '—' : safe((abs >= 0 ? '+' : '') + abs.toFixed(2))}</td><td class="${deltaClass(ch)}">${safe(signed(ch))}</td></tr>`;
           })
           .join('')
       : '<tr><td colspan="4"><div class="pd-empty">Watchlist is empty.</div></td></tr>';
@@ -444,6 +465,7 @@
           });
         }
       }
+      window.Annotate60?.mount?.();
     }
   }
 
