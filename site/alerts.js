@@ -69,12 +69,15 @@ function monitoring(){
   $('alerts-monitor-detail').textContent='Armed means the rule is saved for admissions DEMO — this host does not evaluate it against live or cached quotes. Evidence cards are bundled DEMO history from recorded closes, not “triggered live”. On your Mac with server.py, armed alerts evaluate against recorded quotes while the server runs.';
   document.querySelectorAll('[data-alert-monitor]').forEach(node=>{
    const a=data.alerts.find(x=>x.id===node.dataset.alertMonitor);if(!a)return;
-   const note=a.evaluation_note?a.evaluation_note+' ':'';
-   node.textContent=note+(a.status==='paused'
-    ?'Paused on the public DEMO · resume keeps it a saved stub, still not evaluated here.'
-    :a.status==='triggered'
-     ?'Sample DEMO state only · not a live push from this host.'
-     :'Armed stub · Market Desk is not checking this rule against quotes on the public host.');
+   const note=(a.evaluation_note||'').trim();
+   if(a.status==='paused'){
+    node.textContent=note||'Paused on the public DEMO · resume keeps it a saved stub, still not evaluated here.';
+   }else if(a.status==='triggered'){
+    node.textContent=(note?note+' ':'')+'Sample DEMO state only · not a live push from this host.';
+   }else{
+    // Prefer the API/snapshot evaluation_note; avoid repeating “Armed stub” twice.
+    node.textContent=note||'Armed stub · Market Desk is not checking this rule against quotes on the public host.';
+   }
   });
   return;
  }
