@@ -46,6 +46,11 @@
     if(e.key==='Enter'){e.preventDefault();const item=matching()[focusIndex];if(item)visit(item.view);}
     if(e.key==='Tab'){e.preventDefault();input.focus();}
   });
+  const foot=document.querySelector('.command-panel-footer');
+  if(foot&&!foot.dataset.shortcutsHint){
+    foot.dataset.shortcutsHint='1';
+    foot.innerHTML='↑ ↓ Navigate &nbsp; · &nbsp; ↵ Open workspace &nbsp; · &nbsp; ESC Close &nbsp; · &nbsp; ? Chart shortcuts';
+  }
   function updateSession(){
     if(!session)return;
     // Public portfolio: leave LIVE / SNAPSHOT chrome to cloud-host + demo-wiring.

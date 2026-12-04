@@ -20,18 +20,18 @@ const quotesApi = fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8');
 const release = fs.readFileSync(path.join(root, 'site/release.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 
-// Versions
-assert.match(release, /version = '6\.9\.0'/);
-assert.match(html, /Market Desk 6\.9\.0/);
-assert.match(html, /app\.js\?v=6\.9\.31/);
-assert.match(html, /modern\.css\?v=6\.9\.31/);
-assert.match(html, /cloud-host\.js\?v=6\.9\.31/);
-assert.match(html, /pro-dashboard\.css\?v=6\.9\.31/);
-assert.match(html, /demo-chrome\.css\?v=6\.9\.31/);
-assert.match(html, /view-loader\.js\?v=6\.9\.31/);
+// Versions (Wave C bumped product to 6.10.0; Wave B behaviours still required)
+assert.match(release, /version = '6\.10\.0'/);
+assert.match(html, /Market Desk 6\.10\.0/);
+assert.match(html, /app\.js\?v=6\.10\.0/);
+assert.match(html, /modern\.css\?v=6\.10\.0/);
+assert.match(html, /cloud-host\.js\?v=6\.10\.0/);
+assert.match(html, /pro-dashboard\.css\?v=6\.10\.0/);
+assert.match(html, /demo-chrome\.css\?v=6\.10\.0/);
+assert.match(html, /view-loader\.js\?v=6\.10\.0/);
 assert.match(loader, /tape\.css\?v=5\.4\.1/);
 assert.match(loader, /annotate60\.js\?v=6\.0\.2/);
-assert.match(loader, /v3\.js\?v=4\.6\.6/);
+assert.match(loader, /v3\.js\?v=6\.10\.0/);
 assert.match(loader, /pro-dashboard\.js\?v=6\.9\.32/);
 
 // A9 — Live Tape unmount

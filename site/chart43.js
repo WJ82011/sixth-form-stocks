@@ -129,10 +129,21 @@ const Chart43=window.Chart43=(()=>{
     state.review=true;
     draw();
   }
+  function stampDay(ms){
+    if(!Number.isFinite(ms))return '';
+    try{return new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch{return ''}
+  }
   function sync(){
     const note=document.getElementById('chart43-status');
     const back=document.getElementById('chart43-live');
-    if(note)note.textContent=window.Replay43?.active?'Replay is showing only prices reached so far.':state.live?'Following the latest saved price.':'Inspecting older prices. The view stays here as new prices arrive.';
+    if(note){
+      if(window.Replay43?.active)note.textContent='Replay is showing only prices reached so far.';
+      else if(state.live)note.textContent='Following the latest saved close · ← → pan · + − zoom · ? shortcuts';
+      else{
+        const from=stampDay(state.from),to=stampDay(state.to);
+        note.textContent=(from&&to?('Viewing '+from+' → '+to+' · '):'Inspecting a saved window · ')+'Home returns to the latest close · ? shortcuts';
+      }
+    }
     if(back)back.hidden=state.live&&!window.Replay43?.active;
   }
   function applyDrag(canvas){
@@ -201,11 +212,12 @@ const Chart43=window.Chart43=(()=>{
     if(!bar){
       bar=document.createElement('div');
       bar.id='chart43-tools';bar.className='chart43-tools';
-      bar.innerHTML='<button type="button" id="chart43-reset">Reset view</button><button type="button" id="chart43-live" hidden>Back to live</button><button type="button" id="chart43-pin">Pin point</button><span id="chart43-status" role="status">Following the latest saved price.</span>';
+      bar.innerHTML='<button type="button" id="chart43-reset">Reset view</button><button type="button" id="chart43-live" hidden>Back to latest</button><button type="button" id="chart43-pin">Pin point</button><button type="button" id="chart43-shortcuts" class="ghost-btn chart43-help" title="Keyboard shortcuts">Shortcuts</button><span id="chart43-status" role="status">Following the latest saved close · ← → pan · + − zoom · ? shortcuts</span>';
       ranges.after(bar);
       bar.querySelector('#chart43-reset').onclick=()=>{if(source().length)reset();else if(typeof toast==='function')toast('No chart prices to reset yet.')};
       bar.querySelector('#chart43-live').onclick=backToLive;
       bar.querySelector('#chart43-pin').onclick=()=>{if(source().length)pinAt();else if(typeof toast==='function')toast('No chart prices to pin yet.')};
+      bar.querySelector('#chart43-shortcuts')?.addEventListener('click',()=>document.getElementById('md-shortcuts-dialog')?.showModal?.());
     }else if(bar.previousElementSibling!==ranges&&ranges.parentNode){
       ranges.after(bar);
     }

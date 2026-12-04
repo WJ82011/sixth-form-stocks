@@ -263,21 +263,66 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-top')){
       const top=document.createElement('header');
       top.id='look43-top';top.className='look43-top';
-      top.innerHTML=`<a href="#" id="look43-brand" aria-label="Market Desk home"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search companies, tickers or topics…" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed" role="status">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard" aria-pressed="false">Standard</button><button type="button" data-v43-edition="professional" aria-pressed="false">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
+      top.innerHTML=`<a href="#" id="look43-brand" aria-label="Market Desk home"><strong>Market Desk</strong></a><form id="look43-search" role="search" autocomplete="off"><div class="look43-search-wrap"><input id="look43-query" placeholder="Search companies or tickers…" aria-label="Search symbol" autocomplete="off" aria-autocomplete="list" aria-controls="look43-suggest" aria-expanded="false"><div id="look43-suggest" class="look43-suggest hidden" role="listbox" aria-label="Matching companies"></div></div></form><div class="look43-top-actions"><span id="look43-feed" role="status">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard" aria-pressed="false">Standard</button><button type="button" data-v43-edition="professional" aria-pressed="false">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button><button type="button" id="look43-shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</button></div>`;
       // Keep chrome early in tab order (after skip-link / rail), not at end of body.
       const after=document.getElementById('look43-rail')||document.querySelector('.skip-link');
       if(after?.nextSibling)document.body.insertBefore(top,after.nextSibling);
       else if(after)after.after(top);
       else document.body.prepend(top);
-      top.querySelector('#look43-search').addEventListener('submit',event=>{
-        event.preventDefault();
-        const query=event.target.querySelector('input').value.trim();
-        const symbol=resolveSymbol(query);
-        const note=document.getElementById('look43-feed');
-        if(!symbol){if(note)note.textContent='No directory company matches that search.';const box=document.getElementById('directory-search');if(box)box.value=query;changeView('markets');return}
+      const queryInput=top.querySelector('#look43-query');
+      const suggest=top.querySelector('#look43-suggest');
+      let suggestIndex=-1;
+      const hideSuggest=()=>{if(!suggest)return;suggest.classList.add('hidden');suggest.innerHTML='';suggestIndex=-1;queryInput?.setAttribute('aria-expanded','false');};
+      const openSymbol=(symbol)=>{
+        if(!symbol)return;
+        hideSuggest();
+        if(queryInput)queryInput.value=symbol;
         setSelected(symbol);
         changeView((document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode)?'overview':'home');
         paint();
+      };
+      const paintSuggest=(query)=>{
+        if(!suggest||!queryInput)return;
+        const q=String(query||'').trim();
+        if(q.length<1){hideSuggest();return}
+        const rows=searchDirectory(q).slice(0,8);
+        queryInput.setAttribute('aria-expanded','true');
+        suggest.classList.remove('hidden');
+        if(!rows.length){
+          suggest.innerHTML=`<div class="look43-suggest-empty" role="option" aria-disabled="true"><strong>No directory match for “${escapeHtml(q)}”</strong><p>Try a ticker (AAPL) or company name. The curated shortlist has 316 US listings — not the whole market.</p></div>`;
+          suggestIndex=-1;
+          return;
+        }
+        suggest.innerHTML=rows.map((row,i)=>`<button type="button" class="look43-suggest-item${i===0?' is-active':''}" role="option" data-symbol="${escapeHtml(row.symbol)}" id="look43-opt-${i}"><strong>${escapeHtml(row.symbol)}</strong><span>${escapeHtml(row.name||row.listingName||'')}</span><small>${escapeHtml(row.category||'Listed')} · ${escapeHtml(row.exchange||'US')}</small></button>`).join('');
+        suggestIndex=0;
+        suggest.querySelectorAll('[data-symbol]').forEach(btn=>btn.addEventListener('mousedown',event=>{event.preventDefault();openSymbol(btn.dataset.symbol);}));
+      };
+      queryInput?.addEventListener('input',()=>{paintSuggest(queryInput.value);});
+      queryInput?.addEventListener('keydown',event=>{
+        if(!suggest||suggest.classList.contains('hidden'))return;
+        const items=[...suggest.querySelectorAll('[data-symbol]')];
+        if(event.key==='ArrowDown'&&items.length){event.preventDefault();suggestIndex=(suggestIndex+1)%items.length;items.forEach((el,i)=>el.classList.toggle('is-active',i===suggestIndex));return}
+        if(event.key==='ArrowUp'&&items.length){event.preventDefault();suggestIndex=(suggestIndex-1+items.length)%items.length;items.forEach((el,i)=>el.classList.toggle('is-active',i===suggestIndex));return}
+        if(event.key==='Escape'){event.preventDefault();hideSuggest();}
+      });
+      queryInput?.addEventListener('blur',()=>setTimeout(hideSuggest,140));
+      top.querySelector('#look43-search').addEventListener('submit',event=>{
+        event.preventDefault();
+        const query=queryInput?.value.trim()||'';
+        const items=suggest&&!suggest.classList.contains('hidden')?[...suggest.querySelectorAll('[data-symbol]')]:[];
+        const picked=items[Math.max(0,suggestIndex)]?.dataset?.symbol||resolveSymbol(query)||(items[0]?.dataset?.symbol||'');
+        const note=document.getElementById('look43-feed');
+        if(!picked){
+          paintSuggest(query||'zzz');
+          if(note)note.textContent='No directory company matches that search.';
+          // Keep the empty-state card visible — do not dump an unfiltered Stock Browser.
+          return;
+        }
+        openSymbol(picked);
+      });
+      top.querySelector('#look43-shortcuts')?.addEventListener('click',event=>{
+        event.preventDefault();
+        document.getElementById('md-shortcuts-dialog')?.showModal?.();
       });
       top.querySelector('#look43-brand')?.addEventListener('click',event=>{
         event.preventDefault();
@@ -460,15 +505,24 @@ const Look43=window.Look43=(()=>{
       box.innerHTML=`<header><h2>${title}</h2><span>${escapeHtml(symbol)}</span><em class="look43-tape-badge">${escapeHtml(badge.text)}</em></header><table><thead><tr><th>Time</th><th>Last</th><th>%</th><th>Size</th><th>Feed</th></tr></thead><tbody>${events.map((event,i)=>{const price=Number(event.p);const prior=events[i+1]?Number(events[i+1].p):null;const delta=prior&&prior>0?((price/prior)-1)*100:null;return `<tr class="${i===0?'look43-tape-new':''}${demo?' look43-tape-demo':''}"><td>${escapeHtml(new Date(event.t).toLocaleTimeString('en-GB',{hour12:false}))}</td><td>${escapeHtml(money(symbol,price))}</td><td class="${delta==null?'':(delta>=0?'up':'down')}">${delta==null?'—':escapeHtml(pct(delta))}</td><td>${escapeHtml(String(event.v??'—'))}</td><td>${escapeHtml(feed)}</td></tr>`}).join('')||`<tr><td colspan="5">${demo?'No DEMO replay rows for this symbol yet.':'No saved trades for this company yet.'}</td></tr>`}</tbody></table><p>${demo?'DEMO REPLAY rows are remapped sample prints — not live ticks. Quote badge above stays LIVE · CACHED / SNAPSHOT honestly.':'Saved trades already on this Mac. Replay hides anything after the replay clock.'}</p>`;
     }catch(error){if(symbol===E.selected)box.innerHTML=`<header><h2>${demo?'Demo Tape':'Live Tape'}</h2><em class="look43-tape-badge">${escapeHtml(badge.text)}</em></header><p>${escapeHtml(error.message)}</p>`}
   }
+  function searchDirectory(query){
+    const text=String(query||'').trim();
+    if(!text||typeof STOCK_DIRECTORY==='undefined')return [];
+    if(typeof directoryMatches==='function')return directoryMatches(text,'All');
+    const upper=text.toUpperCase();
+    return STOCK_DIRECTORY.filter(row=>[row.symbol,row.name,row.listingName,row.category].some(v=>String(v||'').toUpperCase().includes(upper))).slice(0,18);
+  }
   function resolveSymbol(query){
     const text=String(query||'').trim();
     if(!text||typeof STOCK_DIRECTORY==='undefined')return '';
     const upper=text.toUpperCase();
     if(DIRECTORY_BY_SYMBOL[upper]||(E.watch||[]).includes(upper))return upper;
-    const exact=STOCK_DIRECTORY.find(row=>row.name.toUpperCase()===upper);
+    const prefix=STOCK_DIRECTORY.filter(row=>row.symbol.startsWith(upper));
+    if(prefix.length===1)return prefix[0].symbol;
+    const exact=STOCK_DIRECTORY.find(row=>row.name.toUpperCase()===upper||String(row.listingName||'').toUpperCase()===upper);
     if(exact)return exact.symbol;
-    const matches=STOCK_DIRECTORY.filter(row=>row.name.toUpperCase().includes(upper)||row.listingName.toUpperCase().includes(upper));
-    return matches.length===1?matches[0].symbol:'';
+    const matches=searchDirectory(text);
+    return matches.length===1?matches[0].symbol:(prefix[0]?.symbol||'');
   }
   let paintKey='',eventsKey='',heatKey='',tapeKey='';
   function refresh(){

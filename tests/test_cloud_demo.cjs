@@ -409,7 +409,7 @@ assert.ok(
 );
 assert.ok(fs.existsSync(path.join(root, 'site/stock-directory.json')));
 const release = fs.readFileSync(path.join(root, 'site/release.js'), 'utf8');
-assert.ok(release.includes("version = '6.9.0'"), 'release.js version');
+assert.ok(release.includes("version = '6.10.0'"), 'release.js version');
 assert.ok(!indexHtml.includes('Market Desk<span>4.3</span>'));
 const showcase = fs.readFileSync(path.join(root, 'site/showcase61.js'), 'utf8');
 assert.ok(showcase.includes('md-guided-demo-seen'));
