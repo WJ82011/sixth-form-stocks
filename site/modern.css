@@ -190,6 +190,9 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 .news-item,.news-card,.note-card,.saved-note,.report-library-item{border-radius:14px!important;border-color:#2b405c!important;background:#121f30!important}
 .news-item a,.news-card a{color:#e1ebfc}
 .metrics-grid,.company-metrics{gap:12px}
+.company-hero-quote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.company-hero-quote strong{font-size:28px;line-height:1.15;letter-spacing:-.6px}
+.company-hero-change{font-size:13px;font-weight:760}
 .metric,.company-metric,.model-metric,.policy-item,.audit-line,.diag-result,.edition-card,.pref-switch-row,.pro-stat{border-radius:15px!important;background:#122035!important;border-color:#304866!important}
 .pro-preferences{border-radius:22px!important;background:#111e30!important;border-color:#354e70!important}
 .edition-card[aria-pressed="true"]{background:#1b3556!important;border-color:var(--accent)!important;box-shadow:none}

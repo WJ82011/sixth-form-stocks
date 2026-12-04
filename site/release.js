@@ -1,7 +1,7 @@
 /* Single release label for user-visible chrome (keep in sync with server.py VERSION). */
 (function () {
   'use strict';
-  const version = '6.10.0';
+  const version = '6.11.0';
   window.MarketDeskRelease = { version, name: 'Market Desk' };
 
   function stampVersion() {
