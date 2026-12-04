@@ -1658,6 +1658,13 @@
       });
     }
     if (p === '/api/v3/compare52') {
+      // Use the full shared dailyBars window — do not hard-stop at a stale mid-2026 demo date.
+      const asOfDay = snapshotAsOfDay() || new Date(start).toISOString().slice(0, 10);
+      const demoStart = (() => {
+        const closes = barCloses('AAPL');
+        const days = Object.keys(closes).sort();
+        return days[Math.max(0, days.length - 126)] || '2025-11-17';
+      })();
       if (qs.get('part') === 'list') {
         return {
           saved: [
@@ -1665,8 +1672,8 @@
               id: 'demo-compare-aapl-ttwo-nvda',
               title: 'AAPL · TTWO · NVDA',
               symbols: 'AAPL,TTWO,NVDA',
-              start: '2025-11-17',
-              end: '2026-05-15',
+              start: demoStart,
+              end: asOfDay,
               createdAt: start,
             },
           ],
@@ -1674,7 +1681,7 @@
         };
       }
       if (qs.get('id')) {
-        const built = buildCompare52('AAPL,TTWO,NVDA', '2025-11-17', '2026-05-15');
+        const built = buildCompare52('AAPL,TTWO,NVDA', demoStart, asOfDay);
         const saved = {
           ...built,
           savedAt: start,

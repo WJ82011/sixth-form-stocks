@@ -93,7 +93,8 @@ async function main() {
 
   const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
   assert.match(viewLoader, /el\.async = false/);
-  assert.match(viewLoader, /intelligence\.js\?v=6\.9\.2/);
+  assert.match(viewLoader, /intelligence\.js\?v=6\.9\.14/);
+  assert.match(viewLoader, /ask48\.js\?v=6\.9\.2/);
 
   console.log('ask48/intelligence serverless API OK');
 }

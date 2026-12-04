@@ -1357,3 +1357,50 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
     padding-top:118px !important;
   }
 }
+
+/* Wave C — A20 mobile chrome height · soft-hide honesty ribbon under look43 feed on narrow viewports */
+@media (max-width: 760px) {
+  html[data-demo-mode='true'] body.look43-on .desk-ribbon {
+    display: none !important;
+  }
+  html[data-demo-mode='true'] body.look43-on .page-scroll,
+  html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll,
+  html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
+    padding-top: 104px !important;
+    padding-bottom: 96px !important;
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail {
+    min-height: 56px;
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail button {
+    min-height: 48px;
+    min-width: 48px;
+  }
+  html[data-demo-mode='true'] body.look43-on #look43-query {
+    min-height: 44px;
+  }
+  html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges button {
+    min-height: 42px;
+    font-size: 11px;
+  }
+  html[data-demo-mode='true'] body.look43-on .overview-annotate-tools button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+html[data-demo-mode='true'] #desk61-board.desk61-mac-only,
+html[data-demo-mode='true'] #desk61-board[hidden] {
+  display: none !important;
+}
+html[data-demo-mode='true'] #view-comparison.active {
+  display: flex;
+  flex-direction: column;
+}
+html[data-demo-mode='true'] #view-comparison .compare-intro { order: 1; }
+html[data-demo-mode='true'] #view-comparison #v3-compare-journey { order: 2; }
+html[data-demo-mode='true'] #view-comparison .fh-comparison { order: 3; }
+html[data-demo-mode='true'] #view-comparison .compare-output,
+html[data-demo-mode='true'] #view-comparison #compare-output { order: 4; }
+html[data-demo-mode='true'] #view-comparison #compare52 { order: 8; }
+html[data-demo-mode='true'] #view-comparison #desk61-board { order: 9; }

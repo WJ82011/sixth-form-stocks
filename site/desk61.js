@@ -97,10 +97,15 @@
   }
   function mount(){
     if(document.getElementById('desk61-board')||!document.getElementById('view-comparison'))return;
+    // Public admissions host: one compare path (shared picks + dailyBars journey). Soft-hide Mac linked-board.
+    const demoHost=document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode;
     const board=document.createElement('section');
-    board.className='surface desk61';board.id='desk61-board';
-    board.innerHTML='<h2>Linked charts</h2><p>Up to four companies. A shared range uses the same New York sessions and leaves gaps empty.</p><div class="desk61-row"><label>One<input id="desk61-a" value="TTWO"></label><label>Two<input id="desk61-b" value="AAPL"></label><label>Three<input id="desk61-c"></label><label>Four<input id="desk61-d"></label><label>From<input id="desk61-start" type="date"></label><label>To<input id="desk61-end" type="date"></label><label>View<select id="desk61-mode"><option value="price">Price</option><option value="percent">Percentage</option></select></label><label>Shared<input id="desk61-shared" type="checkbox"></label><button type="button" class="primary-btn" id="desk61-draw">Show saved closes</button><button type="button" class="ghost-btn" id="desk61-save">Save board</button><button type="button" class="ghost-btn" id="desk61-open">Reopen saved</button></div><p id="desk61-board-status" class="desk61-note" role="status"></p><div id="desk61-charts" class="desk61-charts"></div>';
-    document.getElementById('view-comparison').insertBefore(board, document.getElementById('view-comparison').firstChild);
+    board.className='surface desk61'+(demoHost?' desk61-mac-only':'');board.id='desk61-board';
+    if(demoHost)board.hidden=true;
+    board.innerHTML='<h2>Linked charts</h2><p>Up to four companies. A shared range uses the same New York sessions and leaves gaps empty.'+(demoHost?' <strong>Mac workstation tool</strong> — the public desk uses the shared Compare journey chart above instead.':'')+'</p><div class="desk61-row"><label>One<input id="desk61-a" value="TTWO"></label><label>Two<input id="desk61-b" value="AAPL"></label><label>Three<input id="desk61-c"></label><label>Four<input id="desk61-d"></label><label>From<input id="desk61-start" type="date"></label><label>To<input id="desk61-end" type="date"></label><label>View<select id="desk61-mode"><option value="price">Price</option><option value="percent">Percentage</option></select></label><label>Shared<input id="desk61-shared" type="checkbox"></label><button type="button" class="primary-btn" id="desk61-draw">Show saved closes</button><button type="button" class="ghost-btn" id="desk61-save">Save board</button><button type="button" class="ghost-btn" id="desk61-open">Reopen saved</button></div><p id="desk61-board-status" class="desk61-note" role="status"></p><div id="desk61-charts" class="desk61-charts"></div>';
+    const view=document.getElementById('view-comparison');
+    // Keep Mac linked board after the unified journey — not stacked above the shared picks.
+    view.appendChild(board);
     document.getElementById('desk61-draw').onclick=async()=>showBoard(await post({action:'board',...boardBody()}));
     document.getElementById('desk61-save').onclick=async()=>{
       const data=await post({action:'board-save',...boardBody()});

@@ -41,13 +41,20 @@ function researchUpdatePickers(){
   const value=[...el.options].some(o=>o.value===existing)?existing:[...el.options].some(o=>o.value===def)?def:(el.options[0]?.value||'');el.value=value;
  }
 }
-function compareOnView(){researchUpdatePickers()}
+function compareOnView(){
+ researchUpdatePickers();
+ // One compare path: refresh the shared % journey chart from the same picks.
+ if(typeof V3!=='undefined'&&typeof V3.chartCompare==='function')V3.chartCompare();
+ else document.getElementById('v3-chart-compare')?.click?.();
+}
 function compareSetState(message,isError=false){const el=$('compare-state');if(!el)return;el.textContent=message;el.classList.toggle('compare-error',isError)}
 async function runComparison(){
  if(compareBusy)return;
  const symbols=[$('compare-a').value,$('compare-b').value,$('compare-c').value].filter(Boolean);
  if(symbols.length<2||new Set(symbols).size!==symbols.length){compareSetState('Choose at least two different companies.',true);return}
- if(!E.configured){compareSetState('Save your Finnhub API key in Settings first. Company figures come from Finnhub.',true);return}
+ // Public demo can serve bundled / LIVE company packs without a Mac Finnhub key field.
+ if(!E.configured&&!E.demoMode){compareSetState('Save your Finnhub API key in Settings first. Company figures come from Finnhub.',true);return}
+ if(typeof V3!=='undefined'&&typeof V3.chartCompare==='function')V3.chartCompare();
  compareBusy=true;$('compare-run').disabled=true;compareResults=[];
  const failures=[];
  try{

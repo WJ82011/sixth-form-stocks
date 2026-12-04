@@ -85,12 +85,17 @@ function demoAutoload(){
  const picks=[['compare-a','AAPL'],['compare-b','TTWO'],['compare-c','NVDA']];
  for(const [id,sym] of picks){const el=$(id);if(el){if(![...el.options].some(op=>op.value===sym)){const op=document.createElement('option');op.value=sym;op.textContent=sym;el.append(op);}el.value=sym;}}
  const start=$('compare52-start'),end=$('compare52-end');
- // TTWO/AMD demo bars start mid-Nov 2025; keep the window inside the shared bundle.
+ // Prefer the full shared dailyBars window (same closes as Overview) — avoid a stale mid-2026 cut-off.
+ const asOf=(window.MarketDeskHost?.snapshotGenerated||'').match(/(\d{4}-\d{2}-\d{2})/)?.[1]
+   ||(typeof snapshotAsOfDay==='function'?snapshotAsOfDay():'')
+   ||'';
  if(start&&!start.value)start.value='2025-11-17';
- if(end&&!end.value)end.value='2026-05-15';
+ if(end&&!end.value)end.value=asOf||new Date().toISOString().slice(0,10);
  const tag=panelIntroTag();
- if(tag)tag.textContent='DEMO DATA / SHARED BUNDLED CLOSES';
- run().catch(error=>{$('compare52-status').textContent=error.message;});
+ if(tag)tag.textContent='DEMO DATA / SHARED DAILY BARS';
+ // Public host already has the unified journey chart — keep this as an optional depth tool, not an auto-stack.
+ const status=$('compare52-status');
+ if(status)status.textContent='Optional saved-session compare · uses the same dailyBars as Overview. Press Compare when you want this panel.';
 }
 function panelIntroTag(){
  const panel=$('compare52');
