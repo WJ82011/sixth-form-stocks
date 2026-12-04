@@ -905,10 +905,13 @@
     // Bundled trades keep absolute export stamps. Remap whenever the last tick
     // is older than a minute so the default 1H follow window is never empty on
     // same-day / few-hour-old snapshots (previously only remapped after 7 days).
+    // Cap at 24H so the Live Tape 24H range can show the full DEMO sample window
+    // (longer honest remapped history — not invented intra-minute density).
     const STALE_MS = 60 * 1000;
+    const DEMO_TAPE_REPLAY_MS = 24 * 3600000;
     if (events.length && now - events[events.length - 1].t > STALE_MS) {
       const span = Math.max(1000, events[events.length - 1].t - events[0].t);
-      const anchor = now - Math.min(span, 6 * 3600000);
+      const anchor = now - Math.min(span, DEMO_TAPE_REPLAY_MS);
       const origin = events[0].t;
       events = events.map((e, index) => {
         const offset = e.t - origin;

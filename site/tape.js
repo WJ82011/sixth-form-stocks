@@ -1,10 +1,10 @@
-/* Live Tape 5.4.0 · Desk polish · last-price line · true candle bodies · candle-aligned volume · scrub/follow chrome · denser legend · DEMO honesty · no invented ticks. */
+/* Live Tape 5.5.0 · Longer DEMO replay window (24H samples) · desk polish retained · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
- *  Bundled DEMO tape samples are exactly 4 minutes apart; the old 1h cap
- *  (duration/20 ≈ 3 min) split every print into lone dots. Keep Mac-sleep
- *  / multi-hour holes split — never invent prices across them. */
+ *  Bundled DEMO tape samples are ~4 minutes apart across a remapped 24H window;
+ *  the old 1h cap (duration/20 ≈ 3 min) split every print into lone dots. Keep
+ *  Mac-sleep / multi-hour holes split — never invent prices across them. */
 function tapeGapThreshold(duration){
   const windowMs=Number(duration)||TAPE_RANGES['1h'];
   return Math.max(5*60000, Math.min(30*60000, Math.floor(windowMs/8)));

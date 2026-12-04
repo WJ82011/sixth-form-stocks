@@ -18,7 +18,7 @@
   }
   function chartGapThreshold(range){
     // Session gaps are genuine missing recordings, not zero-valued prices.
-    return ({'1H':5*60000,'1D':5*60000,'1W':3.5*DAY,'1M':5*DAY,'3M':10*DAY,'1Y':10*DAY,'6M':10*DAY,'2Y':10*DAY,'5Y':10*DAY,'10Y':10*DAY})[range]||90*60000;
+    return ({'1H':5*60000,'1D':5*60000,'5D':2.5*DAY,'1W':3.5*DAY,'1M':5*DAY,'3M':10*DAY,'6M':10*DAY,'YTD':10*DAY,'1Y':10*DAY,'2Y':10*DAY,'5Y':10*DAY,'10Y':10*DAY})[range]||90*60000;
   }
   function chartSegments(points,range){
     const ordered=(Array.isArray(points)?points:[]).filter(x=>Number.isFinite(x?.t)&&Number.isFinite(x?.p)&&x.p>0).slice().sort((a,b)=>a.t-b.t);
