@@ -32,7 +32,7 @@ assert.match(html, /view-loader\.js\?v=6\.9\.31/);
 assert.match(loader, /tape\.css\?v=5\.4\.1/);
 assert.match(loader, /annotate60\.js\?v=6\.0\.2/);
 assert.match(loader, /v3\.js\?v=4\.6\.6/);
-assert.match(loader, /pro-dashboard\.js\?v=6\.9\.31/);
+assert.match(loader, /pro-dashboard\.js\?v=6\.9\.32/);
 
 // A9 — Live Tape unmount
 assert.match(tapeCss, /#view-tape:not\(\.active\)\{display:none!important\}/);
@@ -45,11 +45,12 @@ assert.match(appSrc, /chart-price-change/);
 assert.match(appSrc, /chart-price-block/);
 assert.match(modern, /\.chart-price-block/);
 
-// A11 — Pro honesty
+// A11 — Pro honesty (DEMO row tags must be gated — never stamp live Finnhub prints)
 assert.match(proJs, /DEMO REPLAY/);
 assert.match(proJs, /pd-demo-replay-badge/);
 assert.match(proJs, /Heat % = snapshot heatmap/);
 assert.match(proJs, /via Finnhub · publisher/);
+assert.match(proJs, /const demoTag = demoTape \? '<small class="pd-tape-demo-tag">DEMO<\/small>' : ''/);
 assert.match(proCss, /\.pd-demo-replay-badge/);
 
 // A12 — mobile Pro single column (#62)
