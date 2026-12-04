@@ -28,6 +28,9 @@ assert.match(tapeSrc,/rawSpan|margin/);
 assert.match(tapeSrc,/no invented ticks/i);
 assert.match(tapeSrc,/Mark each observed print|observed print/i);
 assert.match(tapeSrc,/Classic doji cross|flat OHLC must not render as a lone horizontal dash/);
+assert.match(tapeSrc,/Thin real body when open and close differ|bodyFlat/);
+assert.match(tapeSrc,/Last-price guide|FOLLOW PAUSED/);
+assert.match(tapeSrc,/Candle mode: volume bars sit under each OHLC bucket/);
 assert.match(tapeSrc,/segment\.length<40/);
 assert.match(tapeSrc,/hoverTouch/);
 assert.match(tapeSrc,/fitted to prints/i);
@@ -36,8 +39,10 @@ assert.match(tapeCss,/#3dd68c/);
 assert.match(tapeCss,/\.tape-legend-line\.is-down/);
 assert.match(tapeCss,/\.tape-legend-line\.is-candle/);
 assert.match(tapeCss,/@media print/);
-assert.match(loader,/tape\.js\?v=5\.3\.0/);
-assert.match(loader,/tape\.css\?v=5\.3\.0/);
+assert.match(tapeCss,/#tape-follow\[aria-pressed="false"\]/);
+assert.match(loader,/tape\.js\?v=5\.4\.0/);
+assert.match(loader,/tape\.css\?v=5\.4\.0/);
+assert.match(tapeSrc,/Live Tape 5\.4\.0/);
 assert.match(indexHtml,/id="tape-integrity-copy"/);
 assert.match(indexHtml,/tape-legend-price-label/);
 assert.match(cloud,/DEMO REPLAY · bundled sample/);
@@ -47,7 +52,8 @@ const elements=new Map();
 const canvasContext=()=>({
   setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},
   stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},
-  arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}
+  arc(){},setLineDash(){},measureText(t){return {width:String(t||'').length*6.2}},
+  createLinearGradient(){return {addColorStop(){}}},roundRect(){}
 });
 const cls=()=>{let set=new Set();return {add(k){set.add(k)},remove(k){set.delete(k)},toggle(k,force){if(force===true)set.add(k);else if(force===false)set.delete(k);else set.has(k)?set.delete(k):set.add(k);return set.has(k)},contains(k){return set.has(k)}}};
 function dom(id){

@@ -1,7 +1,7 @@
-/* Live Tape page-match 5.3 · Shared Market Desk chrome (Overview / Charts peers).
+/* Live Tape page-match 5.4 · Shared Market Desk chrome (Overview / Charts peers).
    Masthead · page-title · surface · panel-head · ghost/primary buttons · dashboard-grid.
    Honesty: LIVE·CACHED quote hero vs DEMO REPLAY trades · soft curves · green/red · Standard/Pro.
-   Chart polish: fitted sparse windows · nice axes · candle bodies · full crosshair · print/light. */
+   Chart polish: last-price · candle bodies · aligned volume · denser controls · print/light. */
 
 #view-tape{
   --tape-radius:var(--radius,22px);
@@ -406,7 +406,7 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 #view-tape .panel-head.tape-chart-heading,
 #view-tape .panel-head.tape-section-head,
 #view-tape .tape-chart-heading,#view-tape .tape-section-head{
-  display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;margin-bottom:12px
+  display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;margin-bottom:8px
 }
 #view-tape .panel-head h3,
 #view-tape .tape-section-head h3{color:#eef3fb;font-size:16px;letter-spacing:-.3px;font-weight:650;margin:6px 0 0}
@@ -429,22 +429,26 @@ body[data-edition="signal"] #view-tape #tape-board-title{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap
 }
 #view-tape .tape-chart-subline{
-  display:flex;gap:10px;justify-content:space-between;align-items:center;color:#708a9a;font-size:10px;
-  border-bottom:1px solid #2a3741;margin:12px 0 10px;padding-bottom:10px
+  display:flex;gap:8px;justify-content:space-between;align-items:center;color:#708a9a;font-size:10px;
+  border-bottom:1px solid #2a3741;margin:8px 0 8px;padding-bottom:8px
 }
-#view-tape .tape-chart-controls{justify-content:space-between;margin-bottom:12px}
+#view-tape .tape-chart-controls{justify-content:space-between;margin-bottom:8px;gap:10px}
 #view-tape .range-switch.tape-range,
 #view-tape .tape-range{
-  display:flex;gap:4px;align-items:center;padding:4px;border:1px solid #304967;
+  display:flex;gap:3px;align-items:center;padding:3px;border:1px solid #304967;
   border-radius:12px;background:#0b1524;max-width:100%
 }
 #view-tape .tape-range button{
-  border:0;color:#9bb4d4;background:none;padding:7px 11px;border-radius:8px;font-size:10px;font-weight:720;min-width:42px
+  border:0;color:#9bb4d4;background:none;padding:6px 10px;border-radius:8px;font-size:10px;font-weight:720;min-width:40px;
+  transition:background .15s ease,color .15s ease
 }
-#view-tape .tape-range button:hover{color:#e5f4e9;background:#263d36}
-#view-tape .tape-range button.active{color:#e0edff;background:#2b507d}
+#view-tape .tape-range button:hover{color:#e5f4e9;background:#1a2f48}
+#view-tape .tape-range button.active{color:#e8f4ff;background:#2b507d;box-shadow:inset 0 0 0 1px #4a7ab0}
 #view-tape .tape-chart-zoom .tape-btn{padding:6px 10px;min-width:31px}
-.tape-review-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0 12px}
+#view-tape #tape-follow[aria-pressed="false"]{
+  color:#f0d58a;border-color:#6a5a2e;background:#2a2414
+}
+.tape-review-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0 8px}
 .tape-review-controls label,.tape-trade-filter{display:flex;align-items:center;gap:8px;color:var(--muted,#8599a4);font-size:12px}
 .tape-review-controls select,.tape-trade-filter input{
   min-width:0;padding:7px 9px;border:1px solid var(--line,#35557a);border-radius:8px;color:var(--text,#eef3fb);background:var(--surf2,#0c1624)
@@ -453,10 +457,8 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 .tape-review-controls .hidden{display:none}
 #tape-review-status{flex-basis:100%;margin:0;color:var(--muted,#8599a4);font-size:12px}
 #view-tape .tape-canvas-wrap{
-  height:372px;width:100%;position:relative;border-radius:16px;overflow:hidden;
-  background:
-    radial-gradient(120% 80% at 12% 0%,#152433 0%,transparent 55%),
-    linear-gradient(180deg,#0e1824 0%,#0b141e 100%);
+  height:372px;width:100%;position:relative;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#0e1824 0%,#0b141e 100%);
   border:1px solid #2c4464
 }
 #view-tape .tape-canvas-wrap canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
@@ -466,20 +468,21 @@ body[data-edition="signal"] #view-tape #tape-board-title{
   font-size:12px;line-height:1.7;pointer-events:none
 }
 #view-tape .tape-canvas-tooltip{
-  position:absolute;pointer-events:none;z-index:2;background:#132028f2;color:#e6f8ed;padding:8px 11px;
-  border:1px solid #6a9c81;border-radius:8px;font-size:10px;line-height:1.45;
-  box-shadow:0 12px 35px #0009;white-space:nowrap;max-width:min(92%,360px);overflow:hidden;text-overflow:ellipsis
+  position:absolute;pointer-events:none;z-index:2;background:#132028f2;color:#e6f8ed;padding:7px 10px;
+  border:1px solid #6a9c81;border-radius:8px;font-size:10px;line-height:1.4;
+  box-shadow:0 10px 28px #0008;white-space:nowrap;max-width:min(92%,360px);overflow:hidden;text-overflow:ellipsis
 }
 #view-tape .tape-chart-legend{
-  display:flex;justify-content:space-between;gap:13px;align-items:center;flex-wrap:wrap;
-  color:#8ca3af;font-size:10px;margin:8px 0 10px
+  display:flex;justify-content:space-between;gap:10px 14px;align-items:center;flex-wrap:wrap;
+  color:#8ca3af;font-size:10px;margin:6px 0 6px;line-height:1.35
 }
-#view-tape .tape-chart-legend>span{display:flex;align-items:center;gap:7px}
-#view-tape .tape-legend-line{display:inline-block;height:2px;width:22px;background:#3dd68c;border-radius:2px}
+#view-tape .tape-chart-legend>span{display:flex;align-items:center;gap:6px}
+#view-tape #tape-point-count{flex:1 1 180px;text-align:right;color:#7f95ae;font-size:9.5px;letter-spacing:.01em}
+#view-tape .tape-legend-line{display:inline-block;height:2px;width:20px;background:#3dd68c;border-radius:2px}
 #view-tape .tape-legend-line.is-down{background:#ff5d73}
 #view-tape .tape-legend-line.is-up{background:#3dd68c}
-#view-tape .tape-legend-line.is-candle{height:10px;width:8px;border-radius:2px}
-#view-tape .tape-legend-bar{display:inline-block;width:10px;height:10px;background:linear-gradient(90deg,rgba(61,214,140,.55),rgba(255,93,115,.5));border-radius:1px}
+#view-tape .tape-legend-line.is-candle{height:10px;width:7px;border-radius:2px}
+#view-tape .tape-legend-bar{display:inline-block;width:9px;height:9px;background:linear-gradient(90deg,rgba(61,214,140,.55),rgba(255,93,115,.5));border-radius:1px}
 html[data-theme=light] #view-tape .tape-canvas-wrap{
   background:linear-gradient(180deg,#f7fafc 0%,#eef3f8 100%);border-color:#c5d0de
 }
@@ -497,7 +500,7 @@ html[data-theme=light] #view-tape .tape-chart-no-data{
   #view-tape .tape-chart-panel.surface,#view-tape .tape-chart-panel{box-shadow:none!important;border-color:#9aabbc!important}
 }
 #view-tape .tape-integrity{
-  display:flex;gap:15px;align-items:flex-start;padding:11px 0 0;border-top:1px solid #273941
+  display:flex;gap:12px;align-items:flex-start;padding:8px 0 0;border-top:1px solid #273941
 }
 #view-tape .tape-integrity>span{
   flex:0 0 auto;color:#e0b671;border:1px solid #4f4631;font-size:8px;font-weight:800;
@@ -764,7 +767,11 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-metric>span{font-size:7.5px}
   #view-tape .surface.tape-panel,#view-tape .tape-panel{padding:14px 12px;border-radius:16px!important}
   #view-tape .tape-quote-panel{padding:0!important}
-  #view-tape .tape-canvas-wrap{height:280px}
+  #view-tape .tape-canvas-wrap{height:300px}
+  #view-tape .tape-range{width:100%;justify-content:space-between}
+  #view-tape .tape-range button{flex:1 1 0;min-width:0;padding:8px 6px;font-size:11px}
+  #view-tape .tape-chart-legend{gap:8px;font-size:9.5px}
+  #view-tape #tape-point-count{flex-basis:100%;text-align:left}
   #view-tape .tape-chip{min-width:118px}
   #view-tape .tape-chip-mode{font-size:7px;max-width:7.2em;overflow:hidden;text-overflow:ellipsis}
   #view-tape .tape-mq-item .mq-asof{display:none}
