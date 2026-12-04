@@ -289,7 +289,9 @@ const Annotate60=(()=>{
         const y=Y(item.price);
         const label=item.label+' '+Number(item.price).toFixed(2);
         ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(logicalW,y);ctx.stroke();
-        ctx.fillText(label,10,Math.max(12,y-4));
+        // Keep Level text inside the plot (pad ~54) so it is not clipped at the left edge.
+        const labelX=Math.max(54,Math.min(logicalW-120,54));
+        ctx.fillText(label,labelX,Math.max(12,y-4));
       }else if(item.kind==='note'){
         ctx.beginPath();ctx.arc(X(item.t),Y(item.price),4,0,Math.PI*2);ctx.fill();
         ctx.fillText(item.text,X(item.t)+8,Y(item.price)-6);

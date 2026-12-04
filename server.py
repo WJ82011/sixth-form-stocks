@@ -65,7 +65,7 @@ CACHE_FETCHED_AT = {}  # true Finnhub fetch timestamp for source provenance, key
 REQUEST_LOG = collections.deque()
 GLOBAL_BACKOFF = 0.0
 NETWORK_BACKOFF_UNTIL = 0.0
-VERSION = '6.8.0'
+VERSION = '6.9.0'
 import collector40
 import coverage41
 COLLECTOR = None

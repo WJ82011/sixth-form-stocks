@@ -125,6 +125,22 @@ async function main() {
     assert.ok(!JSON.stringify(result.body).includes('test-key-should-never-appear-in-body-xyz'));
   }
 
+  // A17: mixed batch keeps allowlisted symbols as HTTP 200 with per-item rejects.
+  {
+    const result = await handleQuotesRequest({
+      mode: 'quotes',
+      query: { symbols: 'AAPL,ZZZZTOP' },
+      env: {},
+      cwd: root,
+      cache: new Map(),
+      now: 1_700_000_000_000,
+    });
+    assert.equal(result.statusCode, 200);
+    assert.ok(result.body.items.some((it) => it.symbol === 'AAPL' && it.status === 'ok'));
+    assert.ok(result.body.items.some((it) => it.symbol === 'ZZZZTOP' && it.kind === 'not_allowlisted'));
+    assert.deepEqual(result.body.skipped_not_allowlisted, ['ZZZZTOP']);
+  }
+
   // Live Finnhub success path (mocked fetch) — never echo the key.
   {
     const secret = 'fh-secret-unit-test-do-not-leak-001';

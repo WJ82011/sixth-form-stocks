@@ -1571,11 +1571,59 @@
       return { items: snapshot?.macro?.series || [], demoMode: true };
     }
     if (p === '/api/v3/sources') {
+      const asOf = snapshotStamp() || snapshotAsOfDay() || snapshot?.generated || snapshot?.heatmap?.asOf || null;
+      const quoteLive = window.MarketDeskHost?.quoteSource === 'live';
       return {
         accounts: { count: 0, latestFetch: null },
-        listings: { count: snapshot?.heatmap?.rows?.length || 0, checkedAt: snapshot?.heatmap?.asOf },
-        macro: [],
-        limits: ['Public demo uses a bundled snapshot.', 'Live Finnhub, SEC refresh and AI run on your Mac with server.py.'],
+        listings: {
+          count: snapshot?.heatmap?.rows?.length || snapshot?.directory?.length || 0,
+          checkedAt: snapshot?.heatmap?.asOf || asOf,
+        },
+        macro: (snapshot?.macro?.series || []).slice(0, 6).map((m) => ({
+          id: m.id,
+          url: m.url || ('https://fred.stlouisfed.org/series/' + (m.id || '')),
+          date: m.latest?.date || m.date || null,
+          fetchedAt: m.fetchedAt || null,
+        })),
+        matrix: [
+          {
+            provider: 'Finnhub',
+            uses: 'Quotes · news · profile · metric',
+            honesty: quoteLive ? 'LIVE · CACHED REST quotes on this host' : 'SNAPSHOT · DEMO DATA on this host',
+            asOf: asOf || '—',
+          },
+          {
+            provider: 'Massive',
+            uses: 'EOD daily bars / Overview chart history',
+            honesty: 'LIVE · CACHED EOD when key present · else bundled SNAPSHOT closes',
+            asOf: asOf || '—',
+          },
+          {
+            provider: 'Coinbase',
+            uses: 'Crypto spot + candles',
+            honesty: 'LIVE when reachable · labelled on Crypto page',
+            asOf: 'session',
+          },
+          {
+            provider: 'FRED / World Bank',
+            uses: 'Official macro series',
+            honesty: 'Bundled sample or Mac-loaded · missing stays blank',
+            asOf: snapshot?.macro?.series?.[0]?.latest?.date || 'Not loaded',
+          },
+          {
+            provider: 'Bundled snapshot',
+            uses: 'Public portfolio fallback · DEMO REPLAY tape',
+            honesty: 'SNAPSHOT · DEMO DATA',
+            asOf: asOf || '—',
+          },
+        ],
+        snapshotAsOf: asOf,
+        limits: [
+          'Public demo uses a bundled snapshot with honest LIVE · CACHED / SNAPSHOT / DEMO REPLAY badges.',
+          'Live Finnhub WebSocket trades, SEC refresh and local AI run on your Mac with server.py.',
+          'Publisher names on headlines are via Finnhub — Market Desk does not scrape Yahoo or Google.',
+          'Not investment advice. Missing figures stay missing.',
+        ],
         demoMode: true,
       };
     }

@@ -90,6 +90,14 @@ html[data-demo-mode='true'] .side-footer {
   letter-spacing: 0.06em;
 }
 
+/* A15 / #62: keep one honesty badge + as-of — soft-hide ribbon-right duplication on public host. */
+html[data-demo-mode='true'] .desk-ribbon-right {
+  display: none;
+}
+html[data-demo-mode='true'] .md-site-footer {
+  border-top-color: color-mix(in srgb, var(--line, #243247) 80%, transparent);
+}
+
 html[data-demo-mode='true'] #view-learning .page-title > div > p {
   max-width: 42rem;
 }
