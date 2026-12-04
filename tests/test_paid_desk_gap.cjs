@@ -30,11 +30,11 @@ assert.match(html, /id="alerts-create-note"/);
 assert.match(html, /id="alerts-history-intro"/);
 assert.match(html, /id="alerts-help-body"/);
 assert.match(html, /ARMED VS EVALUATED/);
-assert.match(html, /app\.js\?v=6\.9\.30/);
-assert.match(html, /cloud-host\.js\?v=6\.9\.30/);
-assert.match(html, /modern\.css\?v=6\.9\.30/);
-assert.match(html, /demo-chrome\.css\?v=6\.9\.30/);
-assert.match(html, /view-loader\.js\?v=6\.9\.30/);
+assert.match(html, /app\.js\?v=6\.9\.31/);
+assert.match(html, /cloud-host\.js\?v=6\.9\.31/);
+assert.match(html, /modern\.css\?v=6\.9\.31/);
+assert.match(html, /demo-chrome\.css\?v=6\.9\.31/);
+assert.match(html, /view-loader\.js\?v=6\.9\.31/);
 
 assert.match(appSrc, /function sparkCloses/);
 assert.match(appSrc, /function sparklineSVG/);
@@ -83,8 +83,8 @@ assert.match(annotateSrc, /md-annotate60-v1/);
 assert.match(annotateSrc, /demoLocal/);
 assert.match(annotateSrc, /data-annotate="measure"/);
 assert.match(annotateSrc, /data-annotate="level"/);
-assert.match(loader, /annotate60\.js\?v=6\.0\.1/);
-assert.match(loader, /v3\.js\?v=4\.6\.5/);
+assert.match(loader, /annotate60\.js\?v=6\.0\.2/);
+assert.match(loader, /v3\.js\?v=4\.6\.6/);
 
 assert.match(v3Src, /calendarHonesty/);
 assert.match(v3Src, /v3-event-watch/);
