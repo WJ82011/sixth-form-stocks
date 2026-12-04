@@ -1,4 +1,4 @@
-/* Live Tape chart form + verify: DEMO cadence, honest caption, green/red path, sleep gaps stay split. */
+/* Live Tape chart form + verify + polish: DEMO cadence, fit sparse 24H, nice axes, candles, crosshair. */
 'use strict';
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const dirname=path.resolve(__dirname,'../site');
@@ -13,6 +13,8 @@ assert.match(tapeSrc,/function tapeGapThreshold/);
 assert.match(tapeSrc,/tapeGapThreshold\(duration\)/);
 assert.match(tapeSrc,/function tapeChartCaption/);
 assert.match(tapeSrc,/function tapeAxisTime/);
+assert.match(tapeSrc,/function tapeNiceScale/);
+assert.match(tapeSrc,/function tapePlotDomain/);
 assert.match(tapeSrc,/tapeSyncIntegrityCopy/);
 assert.doesNotMatch(tapeSrc,/Math\.max\(10000,Math\.min\(300000,duration\/20\)\)/);
 assert.match(tapeSrc,/typeof Chart43!=='undefined'/);
@@ -25,12 +27,19 @@ assert.match(tapeSrc,/volH|volumeTop/);
 assert.match(tapeSrc,/rawSpan|margin/);
 assert.match(tapeSrc,/no invented ticks/i);
 assert.match(tapeSrc,/Mark each observed print|observed print/i);
+assert.match(tapeSrc,/Classic doji cross|flat OHLC must not render as a lone horizontal dash/);
+assert.match(tapeSrc,/segment\.length<40/);
+assert.match(tapeSrc,/hoverTouch/);
+assert.match(tapeSrc,/fitted to prints/i);
 assert.match(tapeSrc,/rgba\(255,93,115/);
 assert.match(tapeCss,/#3dd68c/);
 assert.match(tapeCss,/\.tape-legend-line\.is-down/);
-assert.match(loader,/tape\.js\?v=5\.2\.0/);
-assert.match(loader,/tape\.css\?v=5\.2\.0/);
+assert.match(tapeCss,/\.tape-legend-line\.is-candle/);
+assert.match(tapeCss,/@media print/);
+assert.match(loader,/tape\.js\?v=5\.3\.0/);
+assert.match(loader,/tape\.css\?v=5\.3\.0/);
 assert.match(indexHtml,/id="tape-integrity-copy"/);
+assert.match(indexHtml,/tape-legend-price-label/);
 assert.match(cloud,/DEMO REPLAY · bundled sample/);
 assert.doesNotMatch(cloud,/coverage:\s*\{\s*label:\s*'Demo partial tape',\s*gaps:\s*0\s*\}/);
 
@@ -104,5 +113,28 @@ const axis1m=vm.runInContext('tapeAxisTime('+now+',60000)',context);
 assert.match(axis1m,/\d{2}:\d{2}:\d{2}/,'1M axis keeps seconds');
 const axis1h=vm.runInContext('tapeAxisTime('+now+',3600000)',context);
 assert.match(axis1h,/^\d{2}:\d{2}$/,'1H axis stays HH:MM');
+const axis1d=vm.runInContext('tapeAxisTime('+now+',86400000)',context);
+assert.match(axis1d,/[A-Za-z]/,'24H axis includes a day/month token');
 
-console.log('Live Tape chart form: gap, DEMO cadence, sleep split, honest caption, axis time assertions passed');
+const nice=vm.runInContext('tapeNiceScale(350.98,354.06,4)',context);
+assert.ok(nice.step>0,'nice scale has a positive step');
+assert.ok(nice.ticks.length>=2,'nice scale emits ticks');
+assert.ok(nice.ticks.every(v=>Math.abs(v/nice.step-Math.round(v/nice.step))<1e-9),'nice ticks land on step');
+
+// Sparse 6h DEMO cluster inside a 24H window must fit instead of crushing right.
+const sparse=[];
+for(let i=14;i>=0;i--)sparse.push({t:now-i*240000,p:352+i*.01,v:10+i});
+const fitted=vm.runInContext(`tapePlotDomain(${JSON.stringify(sparse)},{start:${now-86400000},end:${now},width:86400000})`,context);
+assert.equal(fitted.fitted,true,'sparse 24H DEMO cluster fits to prints');
+assert.ok(fitted.width<86400000*.55,'fitted domain is tighter than full 24H');
+const full=vm.runInContext(`tapePlotDomain(${JSON.stringify(demoEvents)},{start:${now-3600000},end:${now},width:3600000})`,context);
+assert.equal(full.fitted,false,'1H DEMO cadence that fills the window stays unfitted');
+
+vm.runInContext(`T.range='1d';T.follow=true;T.events=${JSON.stringify(sparse)};tapeDraw(tapeVisible());`,context);
+assert.match(dom('tape-point-count').textContent,/fitted to prints/i,'caption discloses fit');
+
+const candle=vm.runInContext(`tapeCandles([{t:${now},p:100,v:5},{t:${now+1000},p:100,v:5}],60000)[0]`,context);
+assert.equal(candle.open,candle.close);
+assert.equal(candle.count,2);
+
+console.log('Live Tape chart form: gap, DEMO cadence, sleep split, honest caption, axis, nice scale, fit domain assertions passed');
