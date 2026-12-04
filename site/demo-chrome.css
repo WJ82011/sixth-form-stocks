@@ -1257,3 +1257,94 @@ html[data-demo-mode='true'] body.look43-on .forecast-legend {
   }
 }
 
+/* MLS-131 — Admissions portfolio polish: honesty readability, skip/focus, mobile Standard.
+   Soft leftovers from #62. No paid data. Keep green/red + soft curves. */
+html[data-demo-mode='true'] .skip-link{
+  left:50%;
+  top:10px;
+  transform:translate(-50%,-160%);
+  border-color:#a5c8ff;
+  box-shadow:0 8px 28px #0008;
+}
+html[data-demo-mode='true'] .skip-link:focus,
+html[data-demo-mode='true'] .skip-link:focus-visible{
+  transform:translate(-50%,0);
+}
+html[data-demo-mode='true'] body.look43-on .skip-link:focus,
+html[data-demo-mode='true'] body.look43-on .skip-link:focus-visible{
+  top:76px;
+}
+html[data-demo-mode='true'] .quote-mode-badge,
+html[data-demo-mode='true'] .news-mode-badge{
+  font-size:10px;
+  letter-spacing:.04em;
+  padding:4px 7px;
+}
+html[data-demo-mode='true'] #overview-chart-source,
+html[data-demo-mode='true'] .source-tag#overview-chart-source{
+  font-size:10px !important;
+  line-height:1.4 !important;
+  max-width:min(100%,24rem) !important;
+  white-space:normal !important;
+}
+html[data-demo-mode='true'] .overview-key-stats-asof{
+  font-size:11px;
+  color:#c9daeF;
+  white-space:normal;
+}
+html[data-demo-mode='true'] .empty-state{
+  border:1px dashed rgba(126,182,255,.45);
+  background:linear-gradient(160deg,#121c2a,#0e1622);
+  border-radius:16px;
+}
+html[data-demo-mode='true'] .empty-state h3{color:#edf3fc}
+html[data-demo-mode='true'] .empty-state p{color:#a8bad0;font-size:12px}
+html[data-demo-mode='true'] body.look43-on #look43-mode button:focus-visible,
+html[data-demo-mode='true'] body.look43-on #look43-brand:focus-visible,
+html[data-demo-mode='true'] body.look43-on #look43-customise:focus-visible,
+html[data-demo-mode='true'] body.look43-on #look43-theme:focus-visible,
+html[data-demo-mode='true'] body.look43-on .look43-rail button:focus-visible{
+  outline:2px solid var(--demo-accent,#d5fa6a) !important;
+  outline-offset:3px !important;
+}
+html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges{
+  position:relative;
+}
+html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::after{
+  content:'';
+  pointer-events:none;
+  position:absolute;
+  top:0;right:0;bottom:0;
+  width:28px;
+  background:linear-gradient(90deg,transparent,#0e1622);
+  border-radius:0 14px 14px 0;
+  opacity:.9;
+}
+@media (max-width:900px){
+  html[data-demo-mode='true'] body.look43-on .demo-first-run-cta{
+    padding:12px 12px 10px;
+    margin-bottom:12px;
+  }
+  html[data-demo-mode='true'] body.look43-on .demo-first-run-copy p{
+    font-size:12px;
+    line-height:1.45;
+  }
+  html[data-demo-mode='true'] body.look43-on #look43-mode{
+    flex:1 1 auto;
+  }
+  html[data-demo-mode='true'] body.look43-on #look43-mode button{
+    flex:1;
+    min-height:42px;
+    font-size:12px;
+  }
+  html[data-demo-mode='true'] body.look43-on .desk-modes button{
+    min-height:40px;
+  }
+  html[data-demo-mode='true'] body.look43-on .desk-ribbon-right{
+    display:none;
+  }
+  html[data-demo-mode='true'] body.look43-on .page-scroll,
+  html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll{
+    padding-top:118px !important;
+  }
+}

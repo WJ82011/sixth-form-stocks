@@ -1308,7 +1308,8 @@
         },
         demoMode: true,
         mode: 'snapshot',
-        label: asOf ? `SNAPSHOT · DEMO DATA · AS OF ${asOf}` : 'SNAPSHOT · DEMO DATA',
+        // Key stats stay a DEMO bundle even when the quote mark is LIVE·CACHED.
+        label: asOf ? `KEY STATS · DEMO BUNDLE · AS OF ${asOf}` : 'KEY STATS · DEMO BUNDLE',
         asOf: asOf || null,
         retrieved_at: start,
         notice:

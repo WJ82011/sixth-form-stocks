@@ -245,8 +245,11 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-rail')){
       const rail=document.createElement('nav');
       rail.id='look43-rail';rail.className='look43-rail';rail.setAttribute('aria-label','Main destinations');
-      rail.innerHTML=`<button type="button" data-view="home" aria-label="My Desk">${icon('home')}</button><button type="button" data-view="markets" aria-label="Explore">${icon('markets')}</button><button type="button" data-view="company" aria-label="Investigate">${icon('company')}</button><button type="button" data-view="research" aria-label="My Research">${icon('tools')}</button><button type="button" data-view="settings" aria-label="Settings">${icon('settings')}</button><button type="button" data-look-tools aria-label="All tools" aria-haspopup="dialog">${icon('heat')}</button>`;
-      document.body.append(rail);
+      rail.innerHTML=`<button type="button" data-view="home" aria-label="My Desk" title="My Desk">${icon('home')}</button><button type="button" data-view="markets" aria-label="Explore" title="Explore">${icon('markets')}</button><button type="button" data-view="company" aria-label="Investigate" title="Investigate">${icon('company')}</button><button type="button" data-view="research" aria-label="My Research" title="My Research">${icon('tools')}</button><button type="button" data-view="settings" aria-label="Settings" title="Settings">${icon('settings')}</button><button type="button" data-look-tools aria-label="All tools" title="All tools" aria-haspopup="dialog">${icon('heat')}</button>`;
+      // Insert after skip-link so keyboard reaches desk chrome before page content.
+      const skip=document.querySelector('.skip-link');
+      if(skip?.nextSibling)document.body.insertBefore(rail,skip.nextSibling);
+      else document.body.prepend(rail);
       // Public demo: My Desk opens Overview (Home is soft-hidden / Mac-shaped).
       rail.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
         let view=button.dataset.view;
@@ -260,8 +263,12 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-top')){
       const top=document.createElement('header');
       top.id='look43-top';top.className='look43-top';
-      top.innerHTML=`<a href="#" id="look43-brand"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search companies, tickers or topics…" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard">Standard</button><button type="button" data-v43-edition="professional">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
-      document.body.append(top);
+      top.innerHTML=`<a href="#" id="look43-brand" aria-label="Market Desk home"><strong>Market Desk</strong></a><form id="look43-search" role="search"><input id="look43-query" placeholder="Search companies, tickers or topics…" aria-label="Search symbol" autocomplete="off"></form><div class="look43-top-actions"><span id="look43-feed" role="status">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard" aria-pressed="false">Standard</button><button type="button" data-v43-edition="professional" aria-pressed="false">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button></div>`;
+      // Keep chrome early in tab order (after skip-link / rail), not at end of body.
+      const after=document.getElementById('look43-rail')||document.querySelector('.skip-link');
+      if(after?.nextSibling)document.body.insertBefore(top,after.nextSibling);
+      else if(after)after.after(top);
+      else document.body.prepend(top);
       top.querySelector('#look43-search').addEventListener('submit',event=>{
         event.preventDefault();
         const query=event.target.querySelector('input').value.trim();

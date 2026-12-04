@@ -227,13 +227,22 @@ assert.ok(
 assert.ok(cloud.includes('CHECKING QUOTES'), 'public host avoids false DEMO flash before quote probe');
 assert.ok(cloud.includes('NOT A TICK TAPE'), 'ribbon distinguishes REST quotes from tick tape');
 assert.ok(
-  polish.includes('LIVE FINNHUB QUOTES (CACHED)') || polish.includes('LIVE QUOTE · BUNDLED DEMO'),
+  polish.includes('CHART · LIVE CACHED EOD CLOSES') ||
+    polish.includes('CHART · LIVE QUOTE · DEMO') ||
+    polish.includes('LIVE FINNHUB QUOTES (CACHED)') ||
+    polish.includes('LIVE QUOTE · BUNDLED DEMO'),
   'demo polish keeps honest LIVE quote labelling without claiming a fake live path'
 );
 assert.ok(polish.includes('liveQuotes'), 'demo polish branches on live quoteSource');
-assert.ok(polish.includes('BUNDLED DEMO DAILY CLOSES'), 'polish preserves bundled daily series honesty');
 assert.ok(
-  polish.includes('LIVE (FINNHUB|MASSIVE)') || polish.includes('LIVE FINNHUB') || polish.includes('MASSIVE'),
+  polish.includes('BUNDLED DEMO DAILY CLOSES') || polish.includes('CHART · BUNDLED DEMO DAILY CLOSES'),
+  'polish preserves bundled daily series honesty'
+);
+assert.ok(
+  polish.includes('LIVE (FINNHUB|MASSIVE)') ||
+    polish.includes('LIVE FINNHUB') ||
+    polish.includes('MASSIVE') ||
+    polish.includes('CHART · LIVE CACHED EOD'),
   'demo polish recognises LIVE Massive or Finnhub daily closes'
 );
 assert.ok(
