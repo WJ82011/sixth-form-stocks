@@ -16,7 +16,7 @@
     '/signal.js',
     '/pro.js?v=6.9.18',
     '/terminal.js?v=6.9.6',
-    '/pro-dashboard.js?v=6.9.17',
+    '/pro-dashboard.js?v=6.9.18',
     '/movers.js?v=6.9.14',
     '/desk.js?v=4.0.7',
     '/v3.js?v=4.6.6',

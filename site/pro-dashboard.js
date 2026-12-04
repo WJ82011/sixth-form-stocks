@@ -285,16 +285,20 @@
           }`
         : 'Positive-size Finnhub trade events recorded on this desk';
     }
+    const demoTape =
+      document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode;
     const head = body.closest('.pd-card')?.querySelector('.pd-card-head h3');
-    if (head && (document.documentElement.dataset.demoMode === 'true' || window.MarketDeskHost?.demoMode)) {
-      head.textContent = 'Live Tape · DEMO REPLAY';
+    if (head) {
+      // Reset title when leaving DEMO so live Finnhub prints are not left under DEMO REPLAY.
+      head.textContent = demoTape ? 'Live Tape · DEMO REPLAY' : 'Live Tape';
     }
     body.innerHTML = shown.length
       ? shown
-          .map(
-            (row) =>
-              `<tr data-select="${safe(row.sym)}"><td>${safe(stamp(row.t))}<small class="pd-tape-demo-tag">DEMO</small></td><td class="sym">${safe(row.sym)}</td><td>${safe(money(row.sym, row.p))}</td><td class="${deltaClass(row.ch)}">${safe(signed(row.ch))}</td><td>${safe(Number(row.v).toLocaleString('en-GB'))}</td></tr>`
-          )
+          .map((row) => {
+            // Only stamp DEMO on remapped sample prints — never on live Finnhub trade rows.
+            const demoTag = demoTape ? '<small class="pd-tape-demo-tag">DEMO</small>' : '';
+            return `<tr data-select="${safe(row.sym)}"><td>${safe(stamp(row.t))}${demoTag}</td><td class="sym">${safe(row.sym)}</td><td>${safe(money(row.sym, row.p))}</td><td class="${deltaClass(row.ch)}">${safe(signed(row.ch))}</td><td>${safe(Number(row.v).toLocaleString('en-GB'))}</td></tr>`;
+          })
           .join('')
       : '<tr><td colspan="5"><div class="pd-empty">No recorded trades yet. Open Live Tape for the full workspace.</div></td></tr>';
   }
