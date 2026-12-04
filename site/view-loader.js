@@ -69,8 +69,8 @@
       },
     },
     alerts: {
-      scripts: ['/alerts.js?v=4.8.0'],
-      styles: ['/alerts.css'],
+      scripts: ['/alerts.js?v=4.9.0'],
+      styles: ['/alerts.css?v=4.9.0'],
       after: () => { if (typeof PriceAlerts !== 'undefined') PriceAlerts.setup(); },
     },
     learning: {

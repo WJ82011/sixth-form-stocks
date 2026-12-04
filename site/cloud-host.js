@@ -867,9 +867,28 @@
         (a.kind === 'cross'
           ? `Crosses ${a.direction === 'above' ? 'above' : 'below'} ${a.target} ${a.unit || 'USD'}`
           : `${a.direction === 'above' ? 'At or above' : 'At or below'} ${a.target} ${a.unit || 'USD'}`),
-      evaluation_note: a.evaluation_note || 'Bundled demo alert · not evaluated on the static host.',
+      // Public host: armed stubs only — never imply continuous live evaluation.
+      evaluation_note:
+        a.evaluation_note ||
+        'Armed stub · not evaluated against quotes on the public host.',
+      evaluated: false,
     }));
-    return { ...base, alerts, events: base.events || [], serverTime: start };
+    const events = (base.events || []).map((e) => ({
+      ...e,
+      // Evidence cards stay; label them as recorded/DEMO — not live push.
+      evidence_kind: e.evidence_kind || 'demo_recorded',
+      source: e.source || 'saved_daily_close',
+    }));
+    return {
+      ...base,
+      alerts,
+      events,
+      serverTime: start,
+      evaluatedLive: false,
+      notice:
+        base.notice ||
+        'Public DEMO · alerts are armed stubs · evidence cards are bundled DEMO history, not live triggers.',
+    };
   }
 
   function historyPoints(sym, sinceMs) {
@@ -1723,11 +1742,13 @@
         return {
           ...normalizeAlerts(snapshot?.alerts),
           ok: true,
-          notice: 'Alert edits stay in your browser on the demo.',
+          notice:
+            'Public DEMO · alert stays an armed stub in this browser · not evaluated live · no invented trigger.',
           demoMode: true,
+          evaluatedLive: false,
         };
       }
-      return { ...normalizeAlerts(snapshot?.alerts), demoMode: true };
+      return { ...normalizeAlerts(snapshot?.alerts), demoMode: true, evaluatedLive: false };
     }
     if (p === '/api/v3/learning') {
       const sym = qs.get('symbol') || 'AAPL';
