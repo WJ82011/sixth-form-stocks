@@ -1,4 +1,4 @@
-/* Live Tape 5.2.0 · desk chart verify+polish · soft green/red path · honest DEMO caption · volume tint · observed print marks · DEMO 4m cadence · no invented ticks. */
+/* Live Tape 5.3.0 · TradingView-adjacent desk chart · fit sparse windows · nice axes · candle bodies · full crosshair · touch hover · volume scale · DEMO honesty · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
@@ -9,17 +9,75 @@ function tapeGapThreshold(duration){
   const windowMs=Number(duration)||TAPE_RANGES['1h'];
   return Math.max(5*60000, Math.min(30*60000, Math.floor(windowMs/8)));
 }
-/** Axis clock for the selected window — short ranges need seconds so 1M labels do not collapse. */
-function tapeAxisTime(t,duration){
+/** Nice-number helpers so price ticks read as desk values, not min/max fractions. */
+function tapeNiceNum(range,round){
+  const span=Math.abs(Number(range))||1;
+  const exp=Math.floor(Math.log10(span));
+  const f=span/Math.pow(10,exp);
+  let nice;
+  if(round){
+    if(f<1.5)nice=1;else if(f<3)nice=2;else if(f<7)nice=5;else nice=10;
+  }else{
+    if(f<=1)nice=1;else if(f<=2)nice=2;else if(f<=5)nice=5;else nice=10;
+  }
+  return nice*Math.pow(10,exp);
+}
+function tapeNiceScale(rawMin,rawMax,tickCount=4){
+  let lo=Number(rawMin),hi=Number(rawMax);
+  if(!Number.isFinite(lo)||!Number.isFinite(hi))return {min:0,max:1,ticks:[0,.25,.5,.75,1],step:.25};
+  if(hi<=lo){const pad=Math.max(Math.abs(hi)*.0012,.05);lo-=pad;hi+=pad}
+  const range=tapeNiceNum(hi-lo,false);
+  const step=tapeNiceNum(range/Math.max(2,tickCount),true);
+  const min=Math.floor(lo/step)*step;
+  const max=Math.ceil(hi/step)*step;
+  const ticks=[];
+  for(let v=min;v<=max+step*.5;v=+(v+step).toPrecision(12))ticks.push(v);
+  if(ticks.length<2)ticks.push(max);
+  return {min,max,ticks,step};
+}
+/** Axis clock for the selected window — short ranges keep seconds; 24H crossing midnight shows the day. */
+function tapeAxisTime(t,duration,opts){
+  const ms=Number(duration)||0;
   const stamp=tapeTime(t);
-  return (Number(duration)||0)<=5*60000?stamp:stamp.slice(0,5);
+  if(ms<=5*60000)return stamp;
+  if(ms>=TAPE_RANGES['1d']||opts?.crossMidnight){
+    const d=new Date(t);
+    const day=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+    return day+' '+stamp.slice(0,5);
+  }
+  return stamp.slice(0,5);
+}
+/** Sparse windows (common on DEMO 24H) crush prints into the right gutter.
+ *  Fit the plot domain to observed stamps with modest padding — never invent prices. */
+function tapePlotDomain(points,window){
+  const baseStart=window.start,baseEnd=window.end,baseWidth=window.width;
+  if(!Array.isArray(points)||points.length<2){
+    return {start:baseStart,end:baseEnd,width:baseWidth,fitted:false};
+  }
+  const first=points[0].t,last=points[points.length-1].t;
+  const span=Math.max(0,last-first);
+  if(!(span>0)||span>=baseWidth*.55){
+    return {start:baseStart,end:baseEnd,width:baseWidth,fitted:false};
+  }
+  const pad=Math.max(span*.08,Math.min(baseWidth*.04,10*60000),15000);
+  let start=first-pad,end=last+pad;
+  if(end-start<baseWidth*.18){
+    const mid=(first+last)/2,half=baseWidth*.09;
+    start=mid-half;end=mid+half;
+  }
+  // Prefer keeping the latest print near the right edge when following live.
+  if(T.follow&&!T.review){
+    end=Math.max(end,last+pad);
+    start=end-(end-start);
+  }
+  return {start,end,width:Math.max(1,end-start),fitted:true};
 }
 /**
  * Chart footer caption. Never pipe DEMO / host `{label,gaps}` packets through
  * ChartResearch.describeCoverage — that Charts helper expects freshness/asOf/source
  * and otherwise prints "Source not labelled · timestamp unavailable".
  */
-function tapeChartCaption(events){
+function tapeChartCaption(events,opts){
   const n=Array.isArray(events)?events.length:0;
   const shown=Math.min(n,75);
   const demo=tapeDemoReplayActive();
@@ -27,6 +85,7 @@ function tapeChartCaption(events){
   parts.push((demo?'DEMO sample · ':'')+n+' captured trade'+(n===1?'':'s'));
   if(n>75)parts.push('table shows latest '+shown);
   if(T.events.length>=4000)parts.push('sample may be capped');
+  if(opts?.fitted)parts.push('chart fitted to prints in '+String(T.range||'').toUpperCase()+' window');
   if(demo){
     parts.push('remapped clock');
     parts.push('not live Finnhub prints');
@@ -62,9 +121,9 @@ function tapePriceFormat(min,max){
 const TAPE_MARQUEE_MS = 42000;
 const T = {
   symbol:'AAPL', range:'1h', follow:true, pause:false, anchor:0,
-  events:[], chartStyle:'trades', review:null, reviewId:0, frozen:null, minSize:0, hoverX:null, hoverY:null, loadId:0, setup:false,
+  events:[], chartStyle:'trades', review:null, reviewId:0, frozen:null, minSize:0, hoverX:null, hoverY:null, hoverTouch:false, loadId:0, setup:false,
   refreshTimer:0, redrawTimer:0, hoverFrame:0, lastMarqueeSymbols:'', marqueeProgress:0, viewport:null,
-  chartLayout:null, recentReceived:0, lastError:'', lastSeenTrade:null, lastTradeSignature:'',
+  chartLayout:null, recentReceived:0, lastError:'', lastSeenTrade:null, lastTradeSignature:'', plotFitted:false,
   dragStart:null, pendingDuringLoad:[], loading:false, loadingSymbol:'', lastSwitcherRender:0, lastShortcutKey:'', lastRadarRender:0, lastRadarFilter:'',
   searchTimer:0, searchRequest:0, searchActive:-1, searchResults:[], searchCache:new Map(), searchLoading:false, searchError:'',
   marqueeLast:new Map(), radarLast:new Map(), flashTimers:new Map()
@@ -603,17 +662,25 @@ function tapeRenderMetrics(events){
   $('tape-last-time').textContent=last
     ?(demo?'Latest DEMO sample in view: '+tapeFullTime(last.t)+' · remapped clock':'Latest in view: '+tapeFullTime(last.t))
     :'No confirmed trade in selected period';
-  $('tape-point-count').textContent=tapeChartCaption(events);
+  $('tape-point-count').textContent=tapeChartCaption(events,{fitted:T.plotFitted});
   tapeSyncIntegrityCopy();
   const legendLine=typeof document.querySelector==='function'
     ?document.querySelector('#view-tape .tape-legend-line')
     :null;
+  const legendPrice=typeof document.querySelector==='function'
+    ?document.querySelector('#view-tape .tape-legend-price-label')
+    :null;
+  const candleMode=T.chartStyle==='1m'||T.chartStyle==='5m';
+  if(legendPrice)legendPrice.textContent=candleMode?(T.chartStyle==='1m'?'1-minute candles':'5-minute candles'):'Observed trade price';
   if(legendLine){
     const rising=n>=2?events[events.length-1].p>=events[0].p:true;
-    legendLine.style.background=rising?'#3dd68c':'#ff5d73';
+    legendLine.style.background=candleMode
+      ?'linear-gradient(180deg,#3dd68c 0 48%,#ff5d73 52% 100%)'
+      :(rising?'#3dd68c':'#ff5d73');
     if(legendLine.classList){
-      legendLine.classList.toggle('is-down',!rising);
-      legendLine.classList.toggle('is-up',rising);
+      legendLine.classList.toggle('is-down',!candleMode&&!rising);
+      legendLine.classList.toggle('is-up',!candleMode&&rising);
+      legendLine.classList.toggle('is-candle',candleMode);
     }
   }
 }
@@ -941,10 +1008,14 @@ function tapeDraw(events=null){
   if(!T.setup||E.view!=='tape')return;
   const canvas=$('tape-canvas'),box=canvas.getBoundingClientRect();
   if(box.width<40||box.height<80)return;
-  const {start,end,width:duration}=tapeWindow();
+  const tapeWin=tapeWindow();
   const all=events||tapeVisible();
   const points=tapeSort(all).slice(-4000);
+  const domain=tapePlotDomain(points,tapeWin);
+  const start=domain.start,end=domain.end,duration=domain.width;
+  T.plotFitted=Boolean(domain.fitted);
   const candleWidth=T.chartStyle==='1m'?60000:T.chartStyle==='5m'?300000:0;
+  const isLight=document.documentElement?.dataset?.theme==='light';
   const note=$('tape-chart-no-data');
   note.classList.toggle('hidden',points.length>0);
   const alternate=quoteFor(T.symbol);
@@ -956,7 +1027,7 @@ function tapeDraw(events=null){
     :(E.demoMode
       ?'No DEMO replay rows in this window. No price trend is made up.'
       :'No confirmed trades were recorded during this period. No price trend is made up.')+quoteHint;
-  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const dpr=Math.min(globalThis.devicePixelRatio||1,2);
   const w=box.width,h=box.height;
   const pxW=Math.max(1,Math.round(w*dpr)),pxH=Math.max(1,Math.round(h*dpr));
   if(canvas.width!==pxW)canvas.width=pxW;
@@ -964,51 +1035,62 @@ function tapeDraw(events=null){
   const ctx=canvas.getContext('2d');if(!ctx)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   // Price-first layout (same lesson as #65): readable volume strip, no price crush.
-  const left=18,right=w-76,top=18,bottom=h-28;
-  const volH=Math.max(52,Math.min(92,Math.round(h*.24)));
-  const volGap=14;
+  const left=18,right=w-78,top=20,bottom=h-30;
+  const volH=Math.max(56,Math.min(96,Math.round(h*.25)));
+  const volGap=16;
   const priceBottom=bottom-volH-volGap;
   const volumeTop=bottom-volH;
   const plotH=Math.max(52,priceBottom-top);
-  const x=t=>left+((t-start)/duration)*(right-left);
+  const x=t=>left+((t-start)/Math.max(1,duration))*(right-left);
   const allPrices=points.map(p=>p.p);
-  let min=points.length?Math.min(...allPrices):0,max=points.length?Math.max(...allPrices):1;
-  const rawSpan=Math.max(max-min,0);
+  let rawMin=points.length?Math.min(...allPrices):0,rawMax=points.length?Math.max(...allPrices):1;
+  const rawSpan=Math.max(rawMax-rawMin,0);
   // Sparse DEMO windows often move <1%; give the path room instead of gluing it to the pane edge.
-  const margin=Math.max(rawSpan*.22,max*.0012,.05);
-  min-=margin;max+=margin;
-  const y=p=>top+(max-p)/(max-min)*plotH;
+  const margin=Math.max(rawSpan*.18,rawMax*.0012,.05);
+  const scale=tapeNiceScale(rawMin-margin,rawMax+margin,4);
+  const min=scale.min,max=scale.max;
+  const y=p=>top+(max-p)/Math.max(1e-9,max-min)*plotH;
   const fmtY=tapePriceFormat(min,max);
+  const gridH=isLight?'rgba(90,110,140,.20)':'rgba(115,139,160,.15)';
+  const gridV=isLight?'rgba(90,110,140,.12)':'rgba(115,139,160,.10)';
+  const axisInk=isLight?'#4a5d78':'#9eb6d6';
+  const axisMuted=isLight?'#5a6d86':'#74889a';
+  const crossMidnight=new Date(start).getUTCDate()!==new Date(end).getUTCDate();
   ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
   ctx.lineWidth=1;
-  for(let i=0;i<=4;i++){
-    const yy=top+plotH*i/4;
-    ctx.strokeStyle='rgba(115,139,160,.15)';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
+  for(const tick of scale.ticks){
+    const yy=y(tick);
+    if(yy<top-1||yy>priceBottom+1)continue;
+    ctx.strokeStyle=gridH;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
     if(points.length){
-      ctx.fillStyle='#8aa0b0';ctx.textAlign='right';
-      ctx.fillText(fmtY(max-i*(max-min)/4),w-8,yy+(i===0?10:i===4?-2:4));
+      ctx.fillStyle=axisInk;ctx.textAlign='right';
+      const labelY=yy<=top+8?yy+10:yy>=priceBottom-6?yy-2:yy+4;
+      ctx.fillText(fmtY(tick),w-8,labelY);
     }
   }
   for(let i=0;i<=4;i++){
     const xx=left+(right-left)*i/4;
-    ctx.strokeStyle='rgba(115,139,160,.10)';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
-    ctx.fillStyle='#74889a';ctx.textAlign='center';ctx.fillText(tapeAxisTime(start+i*duration/4,duration),xx,h-8)
+    ctx.strokeStyle=gridV;ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
+    ctx.fillStyle=axisMuted;ctx.textAlign=i===0?'left':i===4?'right':'center';
+    ctx.fillText(tapeAxisTime(start+i*duration/4,duration,{crossMidnight}),xx,h-8);
   }
   // Volume divider sits below the price pane (never under the lowest y label).
-  ctx.strokeStyle='#2a3d4f';ctx.beginPath();ctx.moveTo(left,volumeTop-volGap/2);ctx.lineTo(right,volumeTop-volGap/2);ctx.stroke();
+  ctx.strokeStyle=isLight?'#c5d0de':'#2a3d4f';ctx.beginPath();ctx.moveTo(left,volumeTop-volGap/2);ctx.lineTo(right,volumeTop-volGap/2);ctx.stroke();
+  ctx.fillStyle=axisMuted;ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
+  ctx.fillText('Vol',left,volumeTop-4);
   if(!points.length){
     // An actual quote can provide context, but a single observation is NOT a chart.
     // No synthetic trend, fabricated trading volume or arbitrary price scale.
     const last=quoteFor(T.symbol);
     if(last&&last.type!=='live'){
-      ctx.textAlign='center';ctx.fillStyle='#d5b97b';ctx.font='700 23px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+      ctx.textAlign='center';ctx.fillStyle=isLight?'#8a6a2e':'#d5b97b';ctx.font='700 23px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
       ctx.fillText(tapePrice(T.symbol,last.p),w/2,(top+priceBottom)/2-3);
-      ctx.fillStyle='#9da9b2';ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+      ctx.fillStyle=isLight?'#5a6d86':'#9da9b2';ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
       ctx.fillText(last.stale?'OLD FINNHUB PRICE QUOTE · NOT A LIVE TRADE':'FINNHUB PRICE QUOTE · NO RECORDED TRADES',w/2,(top+priceBottom)/2+23);
     }
   }
   if(points.length){
-    const bins=Math.max(12,Math.min(64,Math.floor((right-left)/14)));
+    const bins=Math.max(14,Math.min(72,Math.floor((right-left)/12)));
     const buckets=Array.from({length:bins},()=>({v:0,lastP:null,prevP:null}));
     let walkPrev=null;
     for(const e of points){
@@ -1022,31 +1104,59 @@ function tapeDraw(events=null){
     }
     const maxV=Math.max(...buckets.map(b=>b.v),1);
     const bw=(right-left)/bins;
+    ctx.fillStyle=axisMuted;ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
+    ctx.fillText(tapeNum(maxV),right-2,volumeTop+10);
     for(let i=0;i<bins;i++){
       const bucket=buckets[i];
-      const bh=bucket.v/maxV*(volH-4);
+      const bh=bucket.v/maxV*(volH-6);
       if(bh<=0)continue;
       // Tint volume by whether that bin's last print rose vs the prior print in-window.
       const up=bucket.lastP===null||bucket.prevP===null?true:bucket.lastP>=bucket.prevP;
-      ctx.fillStyle=up?'rgba(61,214,140,.42)':'rgba(255,93,115,.38)';
-      ctx.fillRect(left+i*bw+.7,bottom-bh,Math.max(1.5,bw-1.4),bh);
+      ctx.fillStyle=up?(isLight?'rgba(31,154,99,.45)':'rgba(61,214,140,.48)'):(isLight?'rgba(194,61,89,.40)':'rgba(255,93,115,.42)');
+      const barW=Math.max(2,bw-1.2);
+      const bx=left+i*bw+(bw-barW)/2;
+      if(typeof ctx.roundRect==='function'){
+        ctx.beginPath();ctx.roundRect(bx,bottom-bh,barW,bh,1.5);ctx.fill();
+      }else ctx.fillRect(bx,bottom-bh,barW,bh);
     }
     if(points.length>=2){
       const rising=points[points.length-1].p>=points[0].p;
       // Desk green/red — match Overview / candles, not the old blue/pink scatter look.
-      const color=rising?'#3dd68c':'#ff5d73';
+      const color=rising?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
       const grad=ctx.createLinearGradient(0,top,0,priceBottom);
-      grad.addColorStop(0,rising?'rgba(61,214,140,.32)':'rgba(255,93,115,.28)');
-      grad.addColorStop(.55,rising?'rgba(61,214,140,.10)':'rgba(255,93,115,.09)');
-      grad.addColorStop(1,'rgba(12,21,29,0)');
+      grad.addColorStop(0,rising?(isLight?'rgba(31,154,99,.22)':'rgba(61,214,140,.34)'):(isLight?'rgba(194,61,89,.18)':'rgba(255,93,115,.30)'));
+      grad.addColorStop(.55,rising?(isLight?'rgba(31,154,99,.08)':'rgba(61,214,140,.11)'):(isLight?'rgba(194,61,89,.07)':'rgba(255,93,115,.10)'));
+      grad.addColorStop(1,isLight?'rgba(255,255,255,0)':'rgba(12,21,29,0)');
       if(candleWidth){
-        const bodyWidth=Math.max(1.5,Math.min(12,(right-left)*candleWidth/duration*.62));
-        for(const candle of tapeCandles(points,candleWidth)){
-          const xx=x((candle.first+candle.last)/2);
-          ctx.strokeStyle=ctx.fillStyle=candle.close>=candle.open?'#3dd68c':'#ff5d73';
-          ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(xx,y(candle.high));ctx.lineTo(xx,y(candle.low));ctx.stroke();
-          const openY=y(candle.open),closeY=y(candle.close);
-          ctx.fillRect(xx-bodyWidth/2,Math.min(openY,closeY),bodyWidth,Math.max(1.2,Math.abs(openY-closeY)));
+        const candles=tapeCandles(points,candleWidth);
+        const slot=(right-left)/Math.max(candles.length,1);
+        // Sparse DEMO (one print per candle) needs wider dojis; dense live tape stays slim.
+        const bodyWidth=Math.max(5,Math.min(18,slot*.62,(right-left)*candleWidth/Math.max(1,duration)*.85));
+        let priorClose=null;
+        for(const candle of candles){
+          const xx=x(candle.bucket+candleWidth/2);
+          const up=priorClose===null?candle.close>=candle.open:candle.close>=priorClose;
+          priorClose=candle.close;
+          const c=up?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
+          ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.35;ctx.lineCap='round';
+          const openY=y(candle.open),closeY=y(candle.close),highY=y(candle.high),lowY=y(candle.low);
+          const flat=candle.count<=1||Math.abs(candle.high-candle.low)<1e-9||Math.abs(candle.open-candle.close)<1e-9;
+          if(flat){
+            // Classic doji cross — flat OHLC must not render as a lone horizontal dash.
+            const mid=closeY;
+            const stem=Math.max(7,Math.abs(highY-lowY),bodyWidth*.55);
+            ctx.beginPath();ctx.moveTo(xx,mid-stem/2);ctx.lineTo(xx,mid+stem/2);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(xx-bodyWidth/2,mid);ctx.lineTo(xx+bodyWidth/2,mid);ctx.stroke();
+            ctx.beginPath();ctx.arc(xx,mid,Math.max(2.2,Math.min(3.4,bodyWidth*.22)),0,2*Math.PI);ctx.fill();
+            ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520aa';ctx.lineWidth=1;ctx.stroke();
+          }else{
+            ctx.beginPath();ctx.moveTo(xx,highY);ctx.lineTo(xx,lowY);ctx.stroke();
+            const topBody=Math.min(openY,closeY);
+            const body=Math.max(2.8,Math.abs(openY-closeY));
+            if(typeof ctx.roundRect==='function'){
+              ctx.beginPath();ctx.roundRect(xx-bodyWidth/2,topBody,bodyWidth,body,1.5);ctx.fill();
+            }else ctx.fillRect(xx-bodyWidth/2,topBody,bodyWidth,body);
+          }
         }
       }else{
         const segments=tapeSegments(points,tapeGapThreshold(duration));
@@ -1056,49 +1166,70 @@ function tapeDraw(events=null){
           if(segment.length===1){
             const p=segment[0];ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(p.t),y(p.p),3,0,2*Math.PI);ctx.fill();continue;
           }
+          // Dense DEMO 24H clusters overshoot with monotone cubics — linear keeps honesty clearer.
+          const smooth=canSmooth&&segment.length<40;
           ctx.save();
-          if(canSmooth&&chartApi.fillSeries(ctx,segment,x,y,priceBottom)){ctx.fillStyle=grad;ctx.fill()}
+          if(smooth&&chartApi.fillSeries(ctx,segment,x,y,priceBottom)){ctx.fillStyle=grad;ctx.fill()}
           else{
             ctx.beginPath();ctx.moveTo(x(segment[0].t),priceBottom);
             for(const p of segment)ctx.lineTo(x(p.t),y(p.p));
             ctx.lineTo(x(segment.at(-1).t),priceBottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
           }
           ctx.restore();
-          ctx.strokeStyle=color;ctx.lineWidth=2.35;ctx.lineJoin='round';ctx.lineCap='round';
-          if(canSmooth&&chartApi.strokeSeries(ctx,segment,x,y))ctx.stroke();
+          ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.lineCap='round';
+          if(smooth&&chartApi.strokeSeries(ctx,segment,x,y))ctx.stroke();
           else{
             ctx.beginPath();segment.forEach((p,i)=>i?ctx.lineTo(x(p.t),y(p.p)):ctx.moveTo(x(p.t),y(p.p)));
             ctx.stroke();
           }
           // Soft path is only a visual join — mark each observed print so sparse DEMO
           // samples are not mistaken for invented in-between ticks.
-          if(segment.length<=48){
+          if(segment.length<=36){
             for(const p of segment){
               ctx.beginPath();ctx.fillStyle=color;
-              ctx.arc(x(p.t),y(p.p),2.15,0,2*Math.PI);ctx.fill();
-              ctx.strokeStyle='#0b1520aa';ctx.lineWidth=1;ctx.stroke();
+              ctx.arc(x(p.t),y(p.p),2.05,0,2*Math.PI);ctx.fill();
+              ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520aa';ctx.lineWidth=1;ctx.stroke();
             }
           }
         }
+        const last=points[points.length-1];
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.6,0,2*Math.PI);ctx.fill();
+        ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
       }
-      const last=points[points.length-1];
-      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.6,0,2*Math.PI);ctx.fill();
-      ctx.strokeStyle='#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
     }
-    if(points.length===1){const p=points[0];ctx.fillStyle='#3dd68c';ctx.beginPath();ctx.arc(x(p.t),y(p.p),3.4,0,2*Math.PI);ctx.fill();}
+    if(points.length===1){const p=points[0];ctx.fillStyle=isLight?'#1f9a63':'#3dd68c';ctx.beginPath();ctx.arc(x(p.t),y(p.p),3.4,0,2*Math.PI);ctx.fill();}
     if(T.hoverX!==null){
       const xx=Math.max(left,Math.min(right,T.hoverX)),tGuess=start+(xx-left)/(right-left)*duration;
       let low=0,high=points.length-1;
       while(low<high){const mid=(low+high)>>1;if(points[mid].t<tGuess)low=mid+1;else high=mid}
       const i=low&&Math.abs(points[low-1].t-tGuess)<Math.abs(points[low].t-tGuess)?low-1:low;
       const pt=points[i],px=x(pt.t),py=y(pt.p);
-      ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(202,220,233,.55)';ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='#e8f7c8';ctx.beginPath();ctx.arc(px,py,4.4,0,Math.PI*2);ctx.fill();
-      const tooltip=$('tape-canvas-tooltip');tooltip.textContent=tapePrice(T.symbol,pt.p)+' · '+tapeTimeMs(pt.t)+' · size '+tapeNum(pt.v);
-      tooltip.classList.remove('hidden');tooltip.style.left=Math.max(2,Math.min(w-220,px+10))+'px';tooltip.style.top=Math.max(5,py-49)+'px';
+      // Full crosshair (vertical + horizontal) with price tag — TradingView-adjacent desk feel.
+      ctx.setLineDash([4,4]);ctx.strokeStyle=isLight?'rgba(40,60,90,.45)':'rgba(202,220,233,.55)';
+      ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(right,py);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=isLight?'#1a2433':'#e8f7c8';ctx.beginPath();ctx.arc(px,py,4.4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=isLight?'#ffffff':'#0b1520';ctx.lineWidth=1.1;ctx.stroke();
+      const tag=Number(pt.p).toFixed(Math.abs(pt.p)>=100?2:Math.abs(pt.p)>=1?2:4);
+      ctx.font='700 10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+      const tagW=Math.max(46,ctx.measureText(tag).width+10);
+      ctx.fillStyle=isLight?'#1f9a63':'#1d3d32';
+      if(typeof ctx.roundRect==='function'){ctx.beginPath();ctx.roundRect(right+4,py-8,Math.min(tagW,w-right-6),16,3);ctx.fill()}
+      else ctx.fillRect(right+4,py-8,Math.min(tagW,w-right-6),16);
+      ctx.fillStyle='#e8f7c8';ctx.textAlign='left';ctx.fillText(tag,right+9,py+3);
+      let tip=tapePrice(T.symbol,pt.p)+' · '+tapeTimeMs(pt.t)+' · size '+tapeNum(pt.v);
+      if(candleWidth){
+        const bucket=Math.floor(pt.t/candleWidth)*candleWidth;
+        const candle=tapeCandles(points,candleWidth).find(c=>c.bucket===bucket);
+        if(candle)tip='O '+tapePrice(T.symbol,candle.open)+'  H '+tapePrice(T.symbol,candle.high)+'  L '+tapePrice(T.symbol,candle.low)+'  C '+tapePrice(T.symbol,candle.close)+' · '+tapeTime(candle.first)+' · n '+tapeNum(candle.count)+' · size '+tapeNum(candle.size);
+      }
+      const tooltip=$('tape-canvas-tooltip');tooltip.textContent=tip;
+      tooltip.classList.remove('hidden');tooltip.style.left=Math.max(2,Math.min(w-260,px+10))+'px';tooltip.style.top=Math.max(5,py-52)+'px';
     }else $('tape-canvas-tooltip').classList.add('hidden');
   }else $('tape-canvas-tooltip').classList.add('hidden');
-  T.chartLayout={left,right,start,end,width:w};
+  const countEl=$('tape-point-count');
+  if(countEl)countEl.textContent=tapeChartCaption(points,{fitted:T.plotFitted});
+  T.chartLayout={left,right,start,end,width:w,duration,fitted:T.plotFitted,candleWidth};
 }
 function tapeSetup(){
   if(T.setup)return;
@@ -1113,7 +1244,7 @@ function tapeSetup(){
   $('tape-return-live').addEventListener('click',()=>tapeToggleFollow(true));
   $('tape-seek').addEventListener('input',event=>tapeSeek(Number(event.target.value)));
   $('tape-chart-style').addEventListener('change',event=>{
-    T.chartStyle=event.target.value;tapeDraw();
+    T.chartStyle=event.target.value;tapeRender();
   });
   $('tape-min-size').addEventListener('input',event=>{
     const value=Number(event.target.value);
@@ -1166,13 +1297,34 @@ function tapeSetup(){
   });
   document.querySelectorAll('[data-tape-range]').forEach(b=>b.addEventListener('click',()=>tapeSetRange(b.dataset.tapeRange)));
   const canvas=$('tape-canvas');
-  canvas.addEventListener('pointermove',e=>{T.hoverX=e.clientX-canvas.getBoundingClientRect().left;if(!T.hoverFrame)T.hoverFrame=requestAnimationFrame(()=>{T.hoverFrame=0;tapeDraw()})});
-  canvas.addEventListener('pointerleave',()=>{T.hoverX=null;if(!T.hoverFrame)T.hoverFrame=requestAnimationFrame(()=>{T.hoverFrame=0;tapeDraw()})});
-  canvas.addEventListener('pointerdown',e=>{if(T.pause||(e.pointerType==='mouse'&&e.button!==0))return;T.dragStart={x:e.clientX,anchor:tapeWindow().end};canvas.setPointerCapture(e.pointerId)});
-  canvas.addEventListener('pointerup',e=>{if(!T.dragStart||!T.chartLayout)return;
+  const tapeHoverAt=(clientX)=>{
+    T.hoverX=clientX-canvas.getBoundingClientRect().left;
+    if(!T.hoverFrame)T.hoverFrame=requestAnimationFrame(()=>{T.hoverFrame=0;tapeDraw()});
+  };
+  canvas.addEventListener('pointermove',e=>{
+    T.hoverTouch=e.pointerType!=='mouse';
+    tapeHoverAt(e.clientX);
+  });
+  // Mouse leaves clear the crosshair; touch must keep the last probe so taps are readable.
+  canvas.addEventListener('pointerleave',e=>{
+    if(e.pointerType&&e.pointerType!=='mouse')return;
+    if(T.hoverTouch)return;
+    T.hoverX=null;
+    if(!T.hoverFrame)T.hoverFrame=requestAnimationFrame(()=>{T.hoverFrame=0;tapeDraw()});
+  });
+  canvas.addEventListener('pointerdown',e=>{
+    T.hoverTouch=e.pointerType!=='mouse';
+    tapeHoverAt(e.clientX);
+    if(T.pause||(e.pointerType==='mouse'&&e.button!==0))return;
+    T.dragStart={x:e.clientX,anchor:(T.chartLayout?.end)||tapeWindow().end,moved:false};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!T.dragStart||!T.chartLayout){if(T.hoverTouch)tapeHoverAt(e.clientX);return}
     const dx=e.clientX-T.dragStart.x;
     if(Math.abs(dx)>8){
-      const duration=TAPE_RANGES[T.range],pixels=Math.max(1,T.chartLayout.right-T.chartLayout.left);
+      T.dragStart.moved=true;
+      const duration=T.chartLayout.duration||TAPE_RANGES[T.range],pixels=Math.max(1,T.chartLayout.right-T.chartLayout.left);
       const want=T.dragStart.anchor-dx/pixels*duration;
       if(T.review){
         const ratio=Math.max(0,Math.min(1,(want-T.review.first)/Math.max(1,T.review.last-T.review.first)));
@@ -1182,7 +1334,8 @@ function tapeSetup(){
         T.anchor=Math.min(nowMs(),Math.max(nowMs()-86400000+duration,want));
         tapeToggleFollow(false);
       }
-    }T.dragStart=null;
+    }else if(T.hoverTouch)tapeHoverAt(e.clientX);
+    T.dragStart=null;
   });
   canvas.addEventListener('wheel',e=>{
     // Wheel zoom is available only with the control/command modifier to protect page scrolling.

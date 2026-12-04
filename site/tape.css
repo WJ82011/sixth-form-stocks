@@ -1,7 +1,7 @@
-/* Live Tape page-match 5.2 · Shared Market Desk chrome (Overview / Charts peers).
+/* Live Tape page-match 5.3 · Shared Market Desk chrome (Overview / Charts peers).
    Masthead · page-title · surface · panel-head · ghost/primary buttons · dashboard-grid.
    Honesty: LIVE·CACHED quote hero vs DEMO REPLAY trades · soft curves · green/red · Standard/Pro.
-   Desk chart verify: taller pane · dual volume legend · up/down path swatch · no Yahoo/paid feeds. */
+   Chart polish: fitted sparse windows · nice axes · candle bodies · full crosshair · print/light. */
 
 #view-tape{
   --tape-radius:var(--radius,22px);
@@ -453,8 +453,11 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 .tape-review-controls .hidden{display:none}
 #tape-review-status{flex-basis:100%;margin:0;color:var(--muted,#8599a4);font-size:12px}
 #view-tape .tape-canvas-wrap{
-  height:360px;width:100%;position:relative;border-radius:16px;overflow:hidden;
-  background:#0c1624;border:1px solid #2c4464
+  height:372px;width:100%;position:relative;border-radius:16px;overflow:hidden;
+  background:
+    radial-gradient(120% 80% at 12% 0%,#152433 0%,transparent 55%),
+    linear-gradient(180deg,#0e1824 0%,#0b141e 100%);
+  border:1px solid #2c4464
 }
 #view-tape .tape-canvas-wrap canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
 #view-tape .tape-chart-no-data{
@@ -463,8 +466,9 @@ body[data-edition="signal"] #view-tape #tape-board-title{
   font-size:12px;line-height:1.7;pointer-events:none
 }
 #view-tape .tape-canvas-tooltip{
-  position:absolute;pointer-events:none;background:#182a2e;color:#e6f8ed;padding:8px 11px;
-  border:1px solid #6a9c81;border-radius:8px;font-size:10px;box-shadow:0 12px 35px #0009;white-space:nowrap
+  position:absolute;pointer-events:none;z-index:2;background:#132028f2;color:#e6f8ed;padding:8px 11px;
+  border:1px solid #6a9c81;border-radius:8px;font-size:10px;line-height:1.45;
+  box-shadow:0 12px 35px #0009;white-space:nowrap;max-width:min(92%,360px);overflow:hidden;text-overflow:ellipsis
 }
 #view-tape .tape-chart-legend{
   display:flex;justify-content:space-between;gap:13px;align-items:center;flex-wrap:wrap;
@@ -474,7 +478,24 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 #view-tape .tape-legend-line{display:inline-block;height:2px;width:22px;background:#3dd68c;border-radius:2px}
 #view-tape .tape-legend-line.is-down{background:#ff5d73}
 #view-tape .tape-legend-line.is-up{background:#3dd68c}
+#view-tape .tape-legend-line.is-candle{height:10px;width:8px;border-radius:2px}
 #view-tape .tape-legend-bar{display:inline-block;width:10px;height:10px;background:linear-gradient(90deg,rgba(61,214,140,.55),rgba(255,93,115,.5));border-radius:1px}
+html[data-theme=light] #view-tape .tape-canvas-wrap{
+  background:linear-gradient(180deg,#f7fafc 0%,#eef3f8 100%);border-color:#c5d0de
+}
+html[data-theme=light] #view-tape .tape-canvas-tooltip{
+  background:#ffffffef;color:#173048;border-color:#7aa58c;box-shadow:0 10px 28px #0b1a2e22
+}
+html[data-theme=light] #view-tape .tape-chart-no-data{
+  color:#3d5166;background:#ffffffd8;border-color:#c5d0de
+}
+@media print{
+  #view-tape .tape-canvas-wrap{
+    background:#fff!important;border-color:#9aabbc!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact
+  }
+  #view-tape .tape-canvas-tooltip{display:none!important}
+  #view-tape .tape-chart-panel.surface,#view-tape .tape-chart-panel{box-shadow:none!important;border-color:#9aabbc!important}
+}
 #view-tape .tape-integrity{
   display:flex;gap:15px;align-items:flex-start;padding:11px 0 0;border-top:1px solid #273941
 }
