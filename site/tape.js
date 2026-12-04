@@ -1,4 +1,4 @@
-/* Live Tape 5.3.0 · TradingView-adjacent desk chart · fit sparse windows · nice axes · candle bodies · full crosshair · touch hover · volume scale · DEMO honesty · no invented ticks. */
+/* Live Tape 5.4.0 · Desk polish · last-price line · true candle bodies · candle-aligned volume · scrub/follow chrome · denser legend · DEMO honesty · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
@@ -1090,71 +1090,101 @@ function tapeDraw(events=null){
     }
   }
   if(points.length){
-    const bins=Math.max(14,Math.min(72,Math.floor((right-left)/12)));
-    const buckets=Array.from({length:bins},()=>({v:0,lastP:null,prevP:null}));
-    let walkPrev=null;
-    for(const e of points){
-      const i=Math.min(bins-1,Math.max(0,Math.floor((e.t-start)/duration*bins)));
-      const bucket=buckets[i];
-      if(bucket.lastP===null)bucket.prevP=walkPrev;
-      else bucket.prevP=bucket.lastP;
-      bucket.lastP=e.p;
-      bucket.v+=e.v;
-      walkPrev=e.p;
-    }
-    const maxV=Math.max(...buckets.map(b=>b.v),1);
-    const bw=(right-left)/bins;
-    ctx.fillStyle=axisMuted;ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
-    ctx.fillText(tapeNum(maxV),right-2,volumeTop+10);
-    for(let i=0;i<bins;i++){
-      const bucket=buckets[i];
-      const bh=bucket.v/maxV*(volH-6);
-      if(bh<=0)continue;
-      // Tint volume by whether that bin's last print rose vs the prior print in-window.
-      const up=bucket.lastP===null||bucket.prevP===null?true:bucket.lastP>=bucket.prevP;
-      ctx.fillStyle=up?(isLight?'rgba(31,154,99,.45)':'rgba(61,214,140,.48)'):(isLight?'rgba(194,61,89,.40)':'rgba(255,93,115,.42)');
-      const barW=Math.max(2,bw-1.2);
-      const bx=left+i*bw+(bw-barW)/2;
-      if(typeof ctx.roundRect==='function'){
-        ctx.beginPath();ctx.roundRect(bx,bottom-bh,barW,bh,1.5);ctx.fill();
-      }else ctx.fillRect(bx,bottom-bh,barW,bh);
+    const rising=points[points.length-1].p>=points[0].p;
+    // Desk green/red — match Overview / candles, not the old blue/pink scatter look.
+    const color=rising?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
+    const volUp=isLight?'rgba(31,154,99,.45)':'rgba(61,214,140,.48)';
+    const volDown=isLight?'rgba(194,61,89,.40)':'rgba(255,93,115,.42)';
+    const candles=candleWidth?tapeCandles(points,candleWidth):null;
+    // Candle mode: volume bars sit under each OHLC bucket. Line mode: time bins.
+    if(candles&&candles.length){
+      const maxV=Math.max(...candles.map(c=>c.size),1);
+      const slot=(right-left)/Math.max(candles.length,1);
+      const barW=Math.max(2.2,Math.min(slot*.72,(right-left)*candleWidth/Math.max(1,duration)*.78));
+      ctx.fillStyle=axisMuted;ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
+      ctx.fillText(tapeNum(maxV),right-2,volumeTop+10);
+      let priorClose=null;
+      for(const candle of candles){
+        const bh=candle.size/maxV*(volH-6);
+        if(bh<=0){priorClose=candle.close;continue}
+        const xx=x(candle.bucket+candleWidth/2);
+        const up=priorClose===null?candle.close>=candle.open:candle.close>=priorClose;
+        priorClose=candle.close;
+        ctx.fillStyle=up?volUp:volDown;
+        const bx=xx-barW/2;
+        if(typeof ctx.roundRect==='function'){
+          ctx.beginPath();ctx.roundRect(bx,bottom-bh,barW,bh,1.5);ctx.fill();
+        }else ctx.fillRect(bx,bottom-bh,barW,bh);
+      }
+    }else{
+      const bins=Math.max(14,Math.min(72,Math.floor((right-left)/12)));
+      const buckets=Array.from({length:bins},()=>({v:0,lastP:null,prevP:null}));
+      let walkPrev=null;
+      for(const e of points){
+        const i=Math.min(bins-1,Math.max(0,Math.floor((e.t-start)/duration*bins)));
+        const bucket=buckets[i];
+        if(bucket.lastP===null)bucket.prevP=walkPrev;
+        else bucket.prevP=bucket.lastP;
+        bucket.lastP=e.p;
+        bucket.v+=e.v;
+        walkPrev=e.p;
+      }
+      const maxV=Math.max(...buckets.map(b=>b.v),1);
+      const bw=(right-left)/bins;
+      ctx.fillStyle=axisMuted;ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';
+      ctx.fillText(tapeNum(maxV),right-2,volumeTop+10);
+      for(let i=0;i<bins;i++){
+        const bucket=buckets[i];
+        const bh=bucket.v/maxV*(volH-6);
+        if(bh<=0)continue;
+        // Tint volume by whether that bin's last print rose vs the prior print in-window.
+        const up=bucket.lastP===null||bucket.prevP===null?true:bucket.lastP>=bucket.prevP;
+        ctx.fillStyle=up?volUp:volDown;
+        const barW=Math.max(2,bw-1.2);
+        const bx=left+i*bw+(bw-barW)/2;
+        if(typeof ctx.roundRect==='function'){
+          ctx.beginPath();ctx.roundRect(bx,bottom-bh,barW,bh,1.5);ctx.fill();
+        }else ctx.fillRect(bx,bottom-bh,barW,bh);
+      }
     }
     if(points.length>=2){
-      const rising=points[points.length-1].p>=points[0].p;
-      // Desk green/red — match Overview / candles, not the old blue/pink scatter look.
-      const color=rising?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
       const grad=ctx.createLinearGradient(0,top,0,priceBottom);
-      grad.addColorStop(0,rising?(isLight?'rgba(31,154,99,.22)':'rgba(61,214,140,.34)'):(isLight?'rgba(194,61,89,.18)':'rgba(255,93,115,.30)'));
-      grad.addColorStop(.55,rising?(isLight?'rgba(31,154,99,.08)':'rgba(61,214,140,.11)'):(isLight?'rgba(194,61,89,.07)':'rgba(255,93,115,.10)'));
+      grad.addColorStop(0,rising?(isLight?'rgba(31,154,99,.20)':'rgba(61,214,140,.30)'):(isLight?'rgba(194,61,89,.16)':'rgba(255,93,115,.26)'));
+      grad.addColorStop(.55,rising?(isLight?'rgba(31,154,99,.07)':'rgba(61,214,140,.10)'):(isLight?'rgba(194,61,89,.06)':'rgba(255,93,115,.09)'));
       grad.addColorStop(1,isLight?'rgba(255,255,255,0)':'rgba(12,21,29,0)');
-      if(candleWidth){
-        const candles=tapeCandles(points,candleWidth);
+      if(candles&&candles.length){
         const slot=(right-left)/Math.max(candles.length,1);
-        // Sparse DEMO (one print per candle) needs wider dojis; dense live tape stays slim.
-        const bodyWidth=Math.max(5,Math.min(18,slot*.62,(right-left)*candleWidth/Math.max(1,duration)*.85));
+        // Sparse DEMO (one print per candle) needs readable dojis; dense live tape stays slim.
+        const bodyWidth=Math.max(4.5,Math.min(16,slot*.55,(right-left)*candleWidth/Math.max(1,duration)*.78));
         let priorClose=null;
         for(const candle of candles){
           const xx=x(candle.bucket+candleWidth/2);
           const up=priorClose===null?candle.close>=candle.open:candle.close>=priorClose;
           priorClose=candle.close;
           const c=up?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
-          ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.35;ctx.lineCap='round';
+          ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.25;ctx.lineCap='round';
           const openY=y(candle.open),closeY=y(candle.close),highY=y(candle.high),lowY=y(candle.low);
-          const flat=candle.count<=1||Math.abs(candle.high-candle.low)<1e-9||Math.abs(candle.open-candle.close)<1e-9;
-          if(flat){
+          const rangeFlat=Math.abs(candle.high-candle.low)<1e-9;
+          const bodyFlat=Math.abs(candle.open-candle.close)<1e-9;
+          const single=candle.count<=1;
+          if(single||(rangeFlat&&bodyFlat)){
             // Classic doji cross — flat OHLC must not render as a lone horizontal dash.
             const mid=closeY;
             const stem=Math.max(7,Math.abs(highY-lowY),bodyWidth*.55);
             ctx.beginPath();ctx.moveTo(xx,mid-stem/2);ctx.lineTo(xx,mid+stem/2);ctx.stroke();
             ctx.beginPath();ctx.moveTo(xx-bodyWidth/2,mid);ctx.lineTo(xx+bodyWidth/2,mid);ctx.stroke();
-            ctx.beginPath();ctx.arc(xx,mid,Math.max(2.2,Math.min(3.4,bodyWidth*.22)),0,2*Math.PI);ctx.fill();
-            ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520aa';ctx.lineWidth=1;ctx.stroke();
+            ctx.beginPath();ctx.arc(xx,mid,Math.max(1.8,Math.min(2.8,bodyWidth*.18)),0,2*Math.PI);ctx.fill();
+          }else if(bodyFlat){
+            // True doji: open≈close with a real high/low wick — cross bar only, no invented stem.
+            ctx.beginPath();ctx.moveTo(xx,highY);ctx.lineTo(xx,lowY);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(xx-bodyWidth/2,closeY);ctx.lineTo(xx+bodyWidth/2,closeY);ctx.stroke();
           }else{
+            // Thin real body when open and close differ.
             ctx.beginPath();ctx.moveTo(xx,highY);ctx.lineTo(xx,lowY);ctx.stroke();
             const topBody=Math.min(openY,closeY);
-            const body=Math.max(2.8,Math.abs(openY-closeY));
+            const body=Math.max(1.6,Math.abs(openY-closeY));
             if(typeof ctx.roundRect==='function'){
-              ctx.beginPath();ctx.roundRect(xx-bodyWidth/2,topBody,bodyWidth,body,1.5);ctx.fill();
+              ctx.beginPath();ctx.roundRect(xx-bodyWidth/2,topBody,bodyWidth,body,1.2);ctx.fill();
             }else ctx.fillRect(xx-bodyWidth/2,topBody,bodyWidth,body);
           }
         }
@@ -1176,7 +1206,7 @@ function tapeDraw(events=null){
             ctx.lineTo(x(segment.at(-1).t),priceBottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
           }
           ctx.restore();
-          ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.lineCap='round';
+          ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.lineCap='round';
           if(smooth&&chartApi.strokeSeries(ctx,segment,x,y))ctx.stroke();
           else{
             ctx.beginPath();segment.forEach((p,i)=>i?ctx.lineTo(x(p.t),y(p.p)):ctx.moveTo(x(p.t),y(p.p)));
@@ -1188,16 +1218,43 @@ function tapeDraw(events=null){
             for(const p of segment){
               ctx.beginPath();ctx.fillStyle=color;
               ctx.arc(x(p.t),y(p.p),2.05,0,2*Math.PI);ctx.fill();
-              ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520aa';ctx.lineWidth=1;ctx.stroke();
+              ctx.strokeStyle=isLight?'#ffffffaa':'#0b152088';ctx.lineWidth=1;ctx.stroke();
             }
           }
         }
         const last=points[points.length-1];
-        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.6,0,2*Math.PI);ctx.fill();
-        ctx.strokeStyle=isLight?'#ffffffcc':'#0b1520cc';ctx.lineWidth=1.2;ctx.stroke();
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(last.t),y(last.p),3.4,0,2*Math.PI);ctx.fill();
+        ctx.strokeStyle=isLight?'#ffffffbb':'#0b1520aa';ctx.lineWidth=1.1;ctx.stroke();
       }
     }
     if(points.length===1){const p=points[0];ctx.fillStyle=isLight?'#1f9a63':'#3dd68c';ctx.beginPath();ctx.arc(x(p.t),y(p.p),3.4,0,2*Math.PI);ctx.fill();}
+    // Last-price guide — TradingView-adjacent desk line (always on when prints exist).
+    const lastPt=points[points.length-1];
+    const lastY=y(lastPt.p);
+    const lastUp=points.length<2||lastPt.p>=points[0].p;
+    const lastTag=fmtY(lastPt.p);
+    ctx.setLineDash([5,4]);
+    ctx.strokeStyle=isLight?(lastUp?'rgba(31,154,99,.55)':'rgba(194,61,89,.50)'):(lastUp?'rgba(61,214,140,.55)':'rgba(255,93,115,.50)');
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(left,lastY);ctx.lineTo(right,lastY);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font='700 10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+    const lastTagW=Math.max(44,(typeof ctx.measureText==='function'?ctx.measureText(lastTag).width:String(lastTag).length*6.2)+10);
+    const lastTagH=15;
+    const lastTagX=right+3;
+    const lastTagY=Math.max(top,Math.min(priceBottom-lastTagH,lastY-lastTagH/2));
+    ctx.fillStyle=isLight?(lastUp?'#1f9a63':'#c23d59'):(lastUp?'#1d3d32':'#3a1d28');
+    if(typeof ctx.roundRect==='function'){ctx.beginPath();ctx.roundRect(lastTagX,lastTagY,Math.min(lastTagW,w-right-4),lastTagH,3);ctx.fill()}
+    else ctx.fillRect(lastTagX,lastTagY,Math.min(lastTagW,w-right-4),lastTagH);
+    ctx.fillStyle=isLight?'#ffffff':'#e8f7c8';ctx.textAlign='left';
+    ctx.fillText(lastTag,lastTagX+5,lastTagY+11);
+    // Scrub / follow hint when the window is frozen off latest.
+    if(!T.follow&&!T.review){
+      ctx.font='700 9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+      ctx.fillStyle=isLight?'rgba(74,93,120,.85)':'rgba(158,182,214,.75)';
+      ctx.textAlign='left';
+      ctx.fillText('FOLLOW PAUSED · drag or Follow latest',left+2,top+11);
+    }
     if(T.hoverX!==null){
       const xx=Math.max(left,Math.min(right,T.hoverX)),tGuess=start+(xx-left)/(right-left)*duration;
       let low=0,high=points.length-1;
@@ -1208,19 +1265,23 @@ function tapeDraw(events=null){
       ctx.setLineDash([4,4]);ctx.strokeStyle=isLight?'rgba(40,60,90,.45)':'rgba(202,220,233,.55)';
       ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();
       ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(right,py);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle=isLight?'#1a2433':'#e8f7c8';ctx.beginPath();ctx.arc(px,py,4.4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=isLight?'#1a2433':'#e8f7c8';ctx.beginPath();ctx.arc(px,py,4.2,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=isLight?'#ffffff':'#0b1520';ctx.lineWidth=1.1;ctx.stroke();
-      const tag=Number(pt.p).toFixed(Math.abs(pt.p)>=100?2:Math.abs(pt.p)>=1?2:4);
+      const tag=fmtY(pt.p);
       ctx.font='700 10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
-      const tagW=Math.max(46,ctx.measureText(tag).width+10);
-      ctx.fillStyle=isLight?'#1f9a63':'#1d3d32';
-      if(typeof ctx.roundRect==='function'){ctx.beginPath();ctx.roundRect(right+4,py-8,Math.min(tagW,w-right-6),16,3);ctx.fill()}
-      else ctx.fillRect(right+4,py-8,Math.min(tagW,w-right-6),16);
-      ctx.fillStyle='#e8f7c8';ctx.textAlign='left';ctx.fillText(tag,right+9,py+3);
+      const tagW=Math.max(46,(typeof ctx.measureText==='function'?ctx.measureText(tag).width:String(tag).length*6.2)+10);
+      // Hover tag sits below the last-price pill when they collide so y-labels stay readable.
+      let tagY=py-8;
+      if(Math.abs(py-lastY)<18)tagY=py+10;
+      tagY=Math.max(top,Math.min(priceBottom-16,tagY));
+      ctx.fillStyle=isLight?'#243248':'#152838';
+      if(typeof ctx.roundRect==='function'){ctx.beginPath();ctx.roundRect(right+4,tagY,Math.min(tagW,w-right-6),16,3);ctx.fill()}
+      else ctx.fillRect(right+4,tagY,Math.min(tagW,w-right-6),16);
+      ctx.fillStyle=isLight?'#eef5ff':'#dceeff';ctx.textAlign='left';ctx.fillText(tag,right+9,tagY+12);
       let tip=tapePrice(T.symbol,pt.p)+' · '+tapeTimeMs(pt.t)+' · size '+tapeNum(pt.v);
-      if(candleWidth){
+      if(candleWidth&&candles){
         const bucket=Math.floor(pt.t/candleWidth)*candleWidth;
-        const candle=tapeCandles(points,candleWidth).find(c=>c.bucket===bucket);
+        const candle=candles.find(c=>c.bucket===bucket);
         if(candle)tip='O '+tapePrice(T.symbol,candle.open)+'  H '+tapePrice(T.symbol,candle.high)+'  L '+tapePrice(T.symbol,candle.low)+'  C '+tapePrice(T.symbol,candle.close)+' · '+tapeTime(candle.first)+' · n '+tapeNum(candle.count)+' · size '+tapeNum(candle.size);
       }
       const tooltip=$('tape-canvas-tooltip');tooltip.textContent=tip;
@@ -1231,6 +1292,7 @@ function tapeDraw(events=null){
   if(countEl)countEl.textContent=tapeChartCaption(points,{fitted:T.plotFitted});
   T.chartLayout={left,right,start,end,width:w,duration,fitted:T.plotFitted,candleWidth};
 }
+
 function tapeSetup(){
   if(T.setup)return;
   T.setup=true;
