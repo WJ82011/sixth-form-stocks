@@ -539,7 +539,70 @@ function syncOverviewChartLabel(){
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',(sym?`${name} (${sym}) past-price chart, ${range}, ${price}`:'Past-price chart for the selected stock')+(E.demoMode?(window.MarketDeskHost?.quoteSource==='live'?' · LIVE QUOTES (CACHED)':' · SNAPSHOT · DEMO DATA'):''));
 }
-async function changeView(view){if(window.MarketDeskViews)await MarketDeskViews.ensureView(view);if(typeof AppDesign!=='undefined'){return AppDesign.page(view,()=>commitView(view));}return commitView(view)}
+const tutorSteps = [
+  {view:'overview', title:'Overview', prompt:'Pick a stock and check the chart’s source and the quote’s recorded time.'},
+  {view:'tape', title:'Live Tape', prompt:'Read the feed badge to see what the tape is showing. Check the timestamp on any available activity.'},
+  {view:'comparison', title:'Compare', prompt:'Choose companies to compare. Check the source and reporting period for a figure, and look for gaps.'},
+  {view:'sources', title:'Sources', prompt:'Review the data providers and what the desk shows when a feed is unavailable.'}
+];
+let tutorStep = -1;
+let tutorRequest = null;
+
+function closeTutorWalkthrough(restoreFocus = false){
+  tutorRequest = null;
+  tutorStep = -1;
+  $('tutor-guide').hidden = true;
+  $('tutor-start').hidden = false;
+  if(restoreFocus) $('tutor-start').focus();
+}
+
+function showTutorStep(index){
+  const step = tutorSteps[index];
+  tutorStep = index;
+  $('tutor-start').hidden = true;
+  $('tutor-guide').hidden = false;
+  $('tutor-step').textContent = `Step ${index + 1} of ${tutorSteps.length} · ${step.title}`;
+  $('tutor-prompt').textContent = step.prompt;
+  $('tutor-back').disabled = index === 0;
+  $('tutor-next').textContent = tutorSteps[index + 1] ? `Next · ${tutorSteps[index + 1].title}` : 'Finish walkthrough';
+  $('main-content').scrollTop = 0;
+  $('tutor-step').focus({preventScroll:true});
+}
+
+async function openTutorStep(index){
+  const step = tutorSteps[index];
+  if(!step || tutorRequest) return;
+  const request = {index};
+  tutorRequest = request;
+  try{
+    await changeView(step.view, request);
+  }catch{
+    if(tutorRequest === request) toast('Could not open ' + step.title + '. Try again.');
+  }finally{
+    if(tutorRequest === request) tutorRequest = null;
+  }
+}
+
+async function changeView(view, request){
+  if(!request){
+    tutorRequest = null;
+    if(tutorStep !== -1 && view !== tutorSteps[tutorStep].view) closeTutorWalkthrough();
+  }
+  if(window.MarketDeskViews) await MarketDeskViews.ensureView(view);
+  const commit = () => {
+    if(request && tutorRequest !== request) return;
+    commitView(view);
+    if(request){
+      tutorRequest = null;
+      showTutorStep(request.index);
+    }else if(tutorStep !== -1 && view !== tutorSteps[tutorStep].view){
+      closeTutorWalkthrough();
+    }
+  };
+  if(request && tutorRequest !== request) return;
+  if(typeof AppDesign !== 'undefined') return AppDesign.page(view, commit);
+  return commit();
+}
 function commitView(view){if(!$("view-"+view))return;const previousView=E.view;E.view=view;if(typeof Crypto38!=='undefined'&&previousView!==view){if(previousView==='crypto')Crypto38.close();if(view==='crypto')Crypto38.open();}if(previousView!==view&&(['overview','tape'].includes(previousView)||['overview','tape'].includes(view)))resubscribe();document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('breadcrumb-current').textContent=({home:'Home',calendar:'Company calendar',sources:'Sources & health',heatmap:'Market Heatmap',learning:'Learning & offline',crypto:'Crypto',screener:'Stock Screener',intelligence:'Market Desk Intelligence',alerts:'Price Alerts',overview:'Overview',markets:'Stock Browser',company:'Company Overview',forecast:'Price Forecasts',news:'Market News',research:'Research projects',comparison:'Compare Companies',reports:'Research Reports',macro:'Economy Overview',accuracy:'Forecast Results',settings:'Settings & Checks',tape:'Live Tape',indicators:'Chart Indicators',valuation:'Company Valuation',portfolio:'Practice Portfolio'})[view];$('sidebar').classList.remove('open');if(view==='learning'&&typeof Workbench40!=='undefined')Workbench40.open();if(view==='heatmap')Heatmap.open();if(view==='screener')Screener.open();if(view==='alerts')PriceAlerts.open();if(view==='intelligence')MDI.open();if(view==='markets')renderMarkets();if(view==='comparison'&&typeof compareOnView==='function')compareOnView();if(['indicators','valuation','portfolio'].includes(view)&&typeof v19OnView==='function')v19OnView(view);if(view==='reports'&&typeof reportsOnView==='function')reportsOnView();if(view==='macro'&&typeof macroOnView==='function')macroOnView();if(view==='accuracy'&&typeof accuracyOnView==='function')accuracyOnView();if(view==='tape' && typeof tapeOnView==='function')tapeOnView();if(view==='company'){if(typeof FinancialHealth!=='undefined')FinancialHealth.open();else loadCompany()}if(view==='news')loadNews();if(view==='research')renderNotes();if(view==='settings'){runDiagnostics();runLocalAudit()}if(view==='overview'){if(typeof window.Desk!=='undefined')window.Desk.open();setTimeout(drawChart,80);}if(view==='forecast'&&E.demoMode)hydrateDemoForecast();if(view==='home'){loadChart(false);window.Look43?.refresh?.();setTimeout(drawChart,80);}if(typeof V3!=='undefined')V3.open(view);if(typeof Projects32!=='undefined')Projects32.open(view);if(typeof Briefing33!=='undefined')Briefing33.open(view);if(typeof Analyst34!=='undefined')Analyst34.open(view);window.scrollTo(0,0);moveFocusAfterViewChange()}
 function toggleExpandedChart(force){
   const pane=$('main-chart-panel');
@@ -1943,6 +2006,13 @@ async function testMassive(){
 async function saveToken(){if(E.demoMode){toast('Provider keys are not stored on this public demo.');return}let token=$('api-key').value.trim();try{await post('/api/token',{token});$('api-key').value='';E.configured=true;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.lastGoodQuoteAt=0;E.probe=null;E.fundamentals.clear();alertBanner('');renderAll();connectWS();await runDiagnostics();await autoQuoteCycle();loadNews();loadChart();toast('Finnhub token saved locally; check the connection result above')}catch(e){toast('Could not save token: '+e.message)}}
 async function clearToken(){if(E.demoMode){toast('No Finnhub key is stored on this host.');return}try{await post('/api/token',{clear:true});stopWS();E.configured=false;E.quotes.clear();E.quoteFailures.clear();E.quoteChecks.clear();E.trades.clear();E.verifiedAt=0;E.news=null;E.candles.clear();E.lastHistoryStatus='';E.lastQuoteError='';E.probe=null;E.lastGoodQuoteAt=0;renderAll();toast('Saved token removed from this Mac')}catch(e){toast('Could not clear key: '+e.message)}}
 function attachEvents(){
+$('tutor-start').addEventListener('click', () => openTutorStep(0));
+$('tutor-back').addEventListener('click', () => openTutorStep(tutorStep - 1));
+$('tutor-next').addEventListener('click', () => {
+  if(tutorStep === tutorSteps.length - 1) closeTutorWalkthrough(true);
+  else openTutorStep(tutorStep + 1);
+});
+$('tutor-exit').addEventListener('click', () => closeTutorWalkthrough(true));
 document.addEventListener('keydown',event=>{
   if(event.defaultPrevented)return;
   const tag=(event.target&&event.target.tagName||'').toLowerCase();
