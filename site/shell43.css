@@ -31,6 +31,18 @@ body[data-edition=professional] .home43-intro,body[data-edition=professional] .h
 #company43-chart:empty{display:none}
 .company43-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .company43-tabs button[aria-pressed=true]{background:#1d4e93;border-color:#7eb6ff}
+.company-next-event{margin:14px 0 4px;padding:14px 16px;border:1px solid #2a3a4f;border-radius:18px;background:linear-gradient(145deg,#121b28,#0e1622)}
+.company-next-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.company-next-event-head .desk-eyebrow{margin:0}
+.company-next-event-body{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:14px;align-items:center}
+.company-next-event-body strong{display:block;font-size:clamp(22px,3vw,30px);letter-spacing:-.6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.company-next-event-body span{display:block;color:#8ea0b5;font-size:11px;margin-top:4px}
+.company-next-event-body p{margin:0;font-size:13px;font-weight:650;color:#e7eef8}
+.company-next-event-body small{display:block;color:#8ea0b5;font-size:11px;margin-top:4px;line-height:1.45}
+.company-next-event-asof{margin:10px 0 0;color:#738396;font-size:10px;line-height:1.5}
+body[data-edition="professional"] .company-next-event{border-radius:12px;padding:12px 14px}
+body[data-edition="professional"] .company-next-event-body strong{font-size:22px}
+@media(max-width:730px){.company-next-event-body{grid-template-columns:1fr}}
 #company43-research{margin-top:16px}
 .company43-links{display:flex;gap:8px;flex-wrap:wrap}
 #home43 .stock-research-bar,#home43 .panel-head,#home43 #overview-chart-price,#company43-chart .stock-research-bar,#company43-chart .panel-head,#company43-chart #overview-chart-price{display:none}

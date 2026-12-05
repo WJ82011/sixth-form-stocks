@@ -9,7 +9,7 @@
     '/market-hours.js',
     '/chart-research.js',
     '/ta-overlays.js?v=6.9.17',
-    '/shell43.js?v=6.9.6',
+    '/shell43.js?v=6.11.1-earn1',
     '/look43.js?v=6.11.3',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
@@ -30,7 +30,7 @@
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
-    '/events42.js?v=6.6.0',
+    '/events42.js?v=6.11.1-earn1',
     '/v43.js?v=6.9.6',
   ];
 

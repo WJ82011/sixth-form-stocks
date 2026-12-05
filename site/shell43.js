@@ -31,7 +31,7 @@ const Shell43=window.Shell43=(()=>{
       const block=document.createElement('div');
       block.id='company43';
       block.className='company43';
-      block.innerHTML='<div class="company43-tabs" role="tablist" aria-label="Company workspace"><button type="button" data-company-tab="overview">Overview</button><button type="button" data-company-tab="events">Events</button><button type="button" data-company-tab="financials">Financials</button><button type="button" data-company-tab="research">Research</button></div><div id="company43-chart"></div><section id="company43-research" hidden><h2>Research</h2><p>Notes, comparisons and questions use the same selected company.</p><div class="company43-links"><button type="button" data-view="research">Research projects</button><button type="button" data-view="intelligence">Ask Intelligence</button><button type="button" data-view="comparison">Compare companies</button><button type="button" data-view="forecast">Forecasts</button><button type="button" data-journal="chart">Save to research</button></div></section>';
+      block.innerHTML='<div class="company43-tabs" role="tablist" aria-label="Company workspace"><button type="button" data-company-tab="overview">Overview</button><button type="button" data-company-tab="events">Events</button><button type="button" data-company-tab="financials">Financials</button><button type="button" data-company-tab="research">Research</button></div><section id="company-next-event" class="company-next-event" aria-label="Next company calendar event"><div class="company-next-event-head"><p class="desk-eyebrow">NEXT ON THE CALENDAR</p><span class="quote-mode-badge snapshot" id="company-next-honesty">SNAPSHOT</span></div><div class="company-next-event-body"><div><strong id="company-next-countdown">—</strong><span id="company-next-date"></span></div><div><p id="company-next-title">Choose a company to see the next saved earnings or calendar date.</p><small id="company-next-meta"></small></div></div><p class="company-next-event-asof" id="company-next-asof"></p></section><div id="company43-chart"></div><section id="company43-research" hidden><h2>Research</h2><p>Notes, comparisons and questions use the same selected company.</p><div class="company43-links"><button type="button" data-view="research">Research projects</button><button type="button" data-view="intelligence">Ask Intelligence</button><button type="button" data-view="comparison">Compare companies</button><button type="button" data-view="forecast">Forecasts</button><button type="button" data-journal="chart">Save to research</button></div></section>';
       const picker=company.querySelector('.instrument-picker');
       (picker||company).after(block);
       block.addEventListener('click',event=>{
@@ -65,7 +65,7 @@ const Shell43=window.Shell43=(()=>{
     if(research)research.hidden=tab!=='research';
     document.querySelectorAll('button[data-company-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.companyTab===tab)));
     try{sessionStorage.setItem('md-company-tab',tab)}catch{}
-    if(tab==='events'&&window.Events42?.open)Events42.open();
+    if(window.Events42?.open&&(tab==='overview'||tab==='events'))Events42.open();
     if(tab==='financials'&&window.FinancialHealth?.open)FinancialHealth.open();
     requestAnimationFrame(()=>{if(typeof drawChart==='function')drawChart()});
   }

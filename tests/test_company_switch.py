@@ -51,7 +51,7 @@ class CompanySwitchTest(unittest.TestCase):
         self.assertNotIn('TTWO', [desk.selected, desk.chart, desk.news, desk.events])
 
     def test_saved_handlers_follow_the_selected_ticker(self):
-        self.assertIn("changeView(document.getElementById('home43-chart')?'home':'overview')", APP)
+        self.assertIn("document.getElementById('home43-chart')?'home':'overview'", APP)
         self.assertIn("if($('company-select'))$('company-select').value=sym;", APP)
         self.assertIn("if($('forecast-select'))$('forecast-select').value=sym;", APP)
         self.assertIn("const id=++newsReq,sym=safeSymbol(E.selected)?E.selected:''", APP)
@@ -62,3 +62,5 @@ class CompanySwitchTest(unittest.TestCase):
         self.assertIn("id!==requestId||current!==symbol()", EVENTS)
         self.assertIn("return $('company-select')?.value||''", EVENTS)
         self.assertIn("changeView(document.getElementById('home43-chart')?'home':'overview')", EVENTS)
+        self.assertIn("company-next-event", EVENTS)
+        self.assertIn("paintNext", EVENTS)

@@ -1761,24 +1761,58 @@
     }
     if (p === '/api/v3/events42') {
       const sym = String(qs.get('symbol') || 'AAPL').toUpperCase();
+      const today = new Date(start).toISOString().slice(0, 10);
       const matched = demoCalendarEvents().filter((event) => String(event.symbol || '').toUpperCase() === sym);
-      const events = (matched.length ? matched : demoCalendarEvents().slice(0, 1)).map((event, index) => ({
-        id: event.id || 'demo-event-' + sym + '-' + index,
-        symbol: sym,
-        title: event.title,
-        timeLabel: event.window || event.date,
-        date: event.date,
-        kindLabel: event.status === 'estimated' ? 'Estimate' : 'Demo event',
-        publisher: 'Portfolio demo bundle',
-        reason: event.note || 'Bundled DEMO DATA event for admissions.',
-        source: event.source,
-        timing: 'date',
-        window: event.window || '',
-        note: event.note || '',
-      }));
+      const events = (matched.length ? matched : demoCalendarEvents().slice(0, 1)).map((event, index) => {
+        const title = String(event.title || '');
+        const isEarnings = /earnings|results window/i.test(title) || String(event.origin || '').includes('calendar');
+        return {
+          id: event.id || 'demo-event-' + sym + '-' + index,
+          symbol: sym,
+          title: event.title,
+          timeLabel: event.window || event.date,
+          date: event.date,
+          kind: isEarnings ? 'earnings' : 'calendar',
+          kindLabel: isEarnings ? 'Third-party calendar · DEMO' : (event.status === 'estimated' ? 'Estimate · DEMO' : 'Demo event'),
+          publisher: 'Portfolio demo bundle',
+          reason: event.note || 'Bundled DEMO DATA event for admissions.',
+          source: event.source,
+          origin: event.origin || 'portfolio demo',
+          status: event.status || 'estimated',
+          timing: 'date',
+          window: event.window || '',
+          note: event.note || '',
+        };
+      });
+      const upcoming = events
+        .filter((event) => event.date >= today && event.status !== 'completed' && event.status !== 'cancelled')
+        .sort((a, b) => {
+          const earn = (row) => (row.kind === 'earnings' ? 0 : 1);
+          return a.date.localeCompare(b.date) || earn(a) - earn(b);
+        });
+      const preferred = upcoming.find((event) => event.kind === 'earnings') || upcoming[0] || null;
+      const nextEvent = preferred
+        ? {
+            id: preferred.id,
+            title: preferred.title,
+            date: preferred.date,
+            daysUntil: Math.round((Date.parse(preferred.date + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000),
+            kind: preferred.kind,
+            kindLabel: preferred.kindLabel,
+            window: preferred.window || '',
+            origin: preferred.origin || '',
+            status: preferred.status || 'estimated',
+            timeLabel: preferred.timeLabel || preferred.date,
+            note: preferred.note || '',
+            source: preferred.source || '',
+          }
+        : null;
       return {
         symbol: sym,
         events,
+        nextEvent,
+        honesty: 'DEMO',
+        asOf: start,
         comparisons: {},
         gaps: ['Live event refresh needs server.py on your Mac. These rows are DEMO DATA only.'],
         updatedAt: start,

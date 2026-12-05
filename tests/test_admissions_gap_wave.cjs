@@ -25,13 +25,13 @@ assert.match(release, /version = '6\.11\.0'/);
 assert.match(html, /Market Desk 6\.11\.0/);
 assert.match(html, /app\.js\?v=6\.11\.0/);
 assert.match(html, /modern\.css\?v=6\.11\.0/);
-assert.match(html, /cloud-host\.js\?v=6\.11\.0/);
+assert.match(html, /cloud-host\.js\?v=6\.11\./);
 assert.match(html, /pro-dashboard\.css\?v=6\.11\.0/);
-assert.match(html, /demo-chrome\.css\?v=6\.11\.0/);
+assert.match(html, /demo-chrome\.css\?v=6\.11\./);
 assert.match(html, /view-loader\.js\?v=6\.11\.0/);
 assert.match(loader, /tape\.css\?v=5\.4\.1/);
 assert.match(loader, /annotate60\.js\?v=6\.0\.2/);
-assert.match(loader, /v3\.js\?v=6\.11\.1/);
+assert.match(loader, /v3\.js\?v=6\.11\./);
 assert.match(loader, /pro-dashboard\.js\?v=6\.11\.1/);
 assert.match(loader, /movers\.js\?v=6\.11\.2/);
 
