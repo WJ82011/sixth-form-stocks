@@ -229,6 +229,69 @@ def gaps(symbol, events, limits):
     return notes
 
 
+def _event_day(row):
+    try:
+        return dt.date.fromisoformat(str(row.get('date') or ''))
+    except ValueError:
+        return None
+
+
+def next_event(events, today=None):
+    """Next upcoming earnings, else next relevant future calendar item. Never invents a date."""
+    today = today or dt.datetime.now(NY).date()
+    upcoming = []
+    for row in events or []:
+        status = str(row.get('status') or '').lower()
+        if status in ('cancelled', 'completed'):
+            continue
+        kind = str(row.get('kind') or '')
+        origin = str(row.get('origin') or '')
+        title = str(row.get('title') or '').lower()
+        if kind == 'filing' or origin == 'SEC filing':
+            continue
+        day = _event_day(row)
+        if day is None or day < today:
+            continue
+        is_earnings = (
+            kind == 'earnings'
+            or origin == 'Finnhub calendar'
+            or 'earnings' in title
+            or 'results window' in title
+        )
+        # Prefer earnings and company calendar marks; skip vague market chatter.
+        if kind in ('reporting', 'market') and not is_earnings:
+            continue
+        rank = 0 if is_earnings else 1
+        upcoming.append((day, rank, row, is_earnings))
+    if not upcoming:
+        return None
+    earnings = [item for item in upcoming if item[3]]
+    chosen = sorted(earnings or upcoming, key=lambda item: (item[0], item[1], str(item[2].get('id') or '')))[0]
+    day, _rank, row, is_earnings = chosen
+    return {
+        'id': row.get('id'),
+        'title': row.get('title'),
+        'date': day.isoformat(),
+        'daysUntil': (day - today).days,
+        'kind': 'earnings' if is_earnings else (row.get('kind') or 'calendar'),
+        'kindLabel': row.get('kindLabel') or ('Third-party calendar' if is_earnings else 'Company calendar'),
+        'window': row.get('window') or '',
+        'origin': row.get('origin') or '',
+        'status': row.get('status') or 'estimated',
+        'timeLabel': row.get('timeLabel') or (day.isoformat() + ' · date only'),
+        'note': row.get('note') or '',
+        'source': row.get('source') or '',
+    }
+
+
+def honesty_for(packet):
+    if packet.get('demoMode'):
+        return 'DEMO'
+    if packet.get('offline'):
+        return 'SNAPSHOT'
+    return 'LIVE · CACHED'
+
+
 def anchor_for(event):
     day = dt.date.fromisoformat(event['date'])
     published = event.get('publishedAt')
@@ -392,7 +455,10 @@ def packet(g, symbol, now_ms=None):
     comparisons = with_reactions(g, symbol, events, saved, now_ms)
     body = {'events': events, 'limits': limits, 'comparisons': comparisons, 'gaps': gaps(symbol, events, limits)}
     store(g, symbol, body, updated if saved else now_ms)
+    today = dt.datetime.fromtimestamp(now_ms / 1000, NY).date()
+    next_item = next_event(events, today)
     return {**body, 'symbol': symbol, 'updatedAt': updated if saved else now_ms, 'offline': True,
+            'nextEvent': next_item, 'honesty': 'SNAPSHOT', 'asOf': updated if saved else now_ms,
             'notice': 'Event facts, measured moves and possible explanations are separate. A source page opens only when you choose its link.'}
 
 
@@ -433,5 +499,8 @@ def refresh(g, symbol):
     comparisons = with_reactions(g, symbol, events, saved, now_ms)
     body = {'events': events, 'limits': limits, 'comparisons': comparisons, 'gaps': gaps(symbol, events, limits)}
     store(g, symbol, body, now_ms)
+    today = dt.datetime.fromtimestamp(now_ms / 1000, NY).date()
+    next_item = next_event(events, today)
     return {**body, 'symbol': symbol, 'updatedAt': now_ms, 'offline': False,
+            'nextEvent': next_item, 'honesty': 'LIVE · CACHED', 'asOf': now_ms,
             'notice': 'Newly checked free sources were merged into the saved timeline. Headlines older than the provider’s recent window are not backfilled.'}

@@ -118,6 +118,61 @@ class EventResearchTests(unittest.TestCase):
         self.assertEqual(again['events'][0]['source'], news[0]['url'])
         self.assertEqual(again['comparisons'][again['events'][0]['id']]['1']['target'], '2026-05-26')
         self.assertIn('more than SPY', again['comparisons'][again['events'][0]['id']]['1']['sentence'])
+        self.assertEqual(again.get('honesty'), 'SNAPSHOT')
+        self.assertIsNone(again.get('nextEvent'))
+
+    def test_next_event_prefers_upcoming_earnings_and_stays_blank_when_missing(self):
+        today = dt.date(2026, 5, 27)
+        blank = events42.next_event([], today)
+        self.assertIsNone(blank)
+        past = events42.normalise({
+            'title': 'TTWO earnings (provider-listed)',
+            'date': '2026-05-01',
+            'origin': 'Finnhub calendar',
+            'source': 'https://finnhub.io/docs/api/earnings-calendar',
+            'window': 'After US market close',
+            'status': 'estimated',
+        })
+        self.assertIsNone(events42.next_event([past], today))
+        later_company = events42.normalise({
+            'title': 'Product showcase',
+            'date': '2026-06-20',
+            'origin': 'user event',
+            'source': 'https://www.take2games.com/event',
+            'publisher': 'Take-Two',
+            'status': 'confirmed',
+        })
+        near_earnings = events42.normalise({
+            'title': 'TTWO earnings (provider-listed)',
+            'date': '2026-06-10',
+            'origin': 'Finnhub calendar',
+            'source': 'https://finnhub.io/docs/api/earnings-calendar',
+            'window': 'Before US market open',
+            'status': 'estimated',
+        })
+        filing = events42.normalise({
+            'title': '10-Q filed',
+            'date': '2026-06-05',
+            'origin': 'SEC filing',
+            'source': 'https://www.sec.gov/Archives/edgar/data/1/a.htm',
+            'status': 'completed',
+        })
+        chosen = events42.next_event([later_company, near_earnings, filing, past], today)
+        self.assertIsNotNone(chosen)
+        self.assertEqual(chosen['date'], '2026-06-10')
+        self.assertEqual(chosen['daysUntil'], 14)
+        self.assertEqual(chosen['kind'], 'earnings')
+        with patch.object(s.time, 'time', return_value=at(today, 12) / 1000):
+            refreshed = {
+                'events': [near_earnings],
+                'limits': [],
+                'comparisons': {},
+                'gaps': [],
+            }
+            events42.store(vars(s), 'TTWO', refreshed, at(today, 12))
+            packet = events42.packet(vars(s), 'TTWO', now_ms=at(today, 12))
+        self.assertEqual(packet['nextEvent']['date'], '2026-06-10')
+        self.assertEqual(packet['honesty'], 'SNAPSHOT')
 
 
 if __name__ == '__main__':
