@@ -145,9 +145,14 @@ def get(path,qs,g):
   if part=='health':return desk61.inspect(g,qs.get('symbol',['TTWO'])[0])
   return {'method':desk61.METHOD,'criteria':list(desk61.CRITERIA)}
  if path=='/api/v3/pack59':
-  if qs.get('export',[''])[0]=='1':return {'html':pack59.html_export(pack59.read(g,qs.get('id',[''])[0]))}
+  export=qs.get('export',[''])[0]
+  if export=='1':return {'html':pack59.html_export(pack59.read(g,qs.get('id',[''])[0]))}
+  if export in ('onepage','one-page','evidence'):
+   saved=pack59.read(g,qs.get('id',[''])[0])
+   page=pack59.one_page_from_pack(saved)
+   return {'pack':page,'html':pack59.one_page_html(page),'csv':pack59.one_page_csv(page)}
   if qs.get('id',[''])[0]:return pack59.read(g,qs.get('id',[''])[0])
-  return {'sections':list(pack59.SECTIONS)}
+  return {'sections':list(pack59.SECTIONS),'onePageMethod':pack59.ONE_PAGE_METHOD}
  if path=='/api/v3/equity-session':return session38.packet(g,qs.get('symbol',[''])[0])
  if path=='/api/v3/heatmap':return market37.packet(g,qs.get('period',['1D'])[0],qs.get('symbols',[''])[0])
  if path=='/api/v3/market-values':return market36.export(g)
@@ -302,6 +307,9 @@ def post(path,obj,g):
    return pack59.new_edition(g,obj.get('id'),fresh,obj.get('wording') or '',now)
   if obj.get('action')=='edit':return pack59.edit_wording(g,obj.get('id'),obj.get('wording') or '', now)
   if obj.get('action')=='compare':return pack59.diff(pack59.read(g,obj.get('older')), pack59.read(g,obj.get('newer')))
+  if obj.get('action') in ('onepage','one-page','evidence'):
+   page=pack59.build_one_page(obj)
+   return {'pack':page,'html':pack59.one_page_html(page),'csv':pack59.one_page_csv(page)}
   body=pack59.collect(g,obj.get('symbol') or 'TTWO', obj.get('selected'), now)
   if obj.get('wording'):body['wording']=str(obj.get('wording')).strip();body['wordingEdited']=bool(body['wording'])
   if obj.get('action')=='save':return pack59.store(g,body,now)

@@ -13,6 +13,7 @@ import math
 import events42
 
 METHOD = 'research-pack-v5.9'
+ONE_PAGE_METHOD = 'admissions-evidence-v1'
 SECTIONS = ('prices', 'move', 'events', 'financials', 'comparison', 'scenario', 'forecast', 'journal', 'annotations', 'earnings')
 LABELS = {
     'prices': 'historical fact', 'move': 'historical fact', 'events': 'historical fact',
@@ -27,6 +28,10 @@ TITLES = {
     'annotations': 'Chart annotations', 'earnings': 'Results review',
 }
 SECRET = {'finnhub_key', 'massive_key', 'token', 'authorization', 'password', 'api_key', 'apikey'}
+ONE_PAGE_NOTICE = (
+    'One-page admissions evidence. Finnhub quotes and Massive EOD are labelled when present; '
+    'cached REST is not a tick tape. Missing figures stay Unavailable — nothing is invented.'
+)
 
 
 def _num(value):
@@ -287,6 +292,24 @@ def _public(value):
     return value
 
 
+def _spark_svg(prices):
+    clean = [price for price in prices if isinstance(price, (int, float)) and not isinstance(price, bool) and math.isfinite(price)]
+    if len(clean) < 2:
+        return ''
+    low, high = min(clean), max(clean)
+    span = high - low or 1
+    coords = []
+    for index, price in enumerate(clean):
+        x = index / (len(clean) - 1) * 100
+        y = 10 + (high - price) / span * 80
+        coords.append(f'{x:.2f},{y:.2f}')
+    shown = ','.join(f'{price:g}' for price in clean)
+    return (
+        '<svg viewBox="0 0 100 100" role="img" data-prices="' + html.escape(shown) + '">'
+        '<polyline fill="none" stroke="#2756a8" stroke-width="1.5" points="' + ' '.join(coords) + '"/></svg>'
+    )
+
+
 def html_export(body):
     body = _public(body)
     parts = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><title>',
@@ -304,16 +327,7 @@ def html_export(body):
         parts.append('<h2>' + html.escape(section['title']) + '</h2><p class="kind">' + html.escape(section['kind']) + '</p><p>' + html.escape(section['finding']) + '</p>')
         chart = section.get('chart') or []
         if len(chart) >= 2:
-            prices = [row['price'] for row in chart]
-            low, high = min(prices), max(prices)
-            span = high - low or 1
-            coords = []
-            for index, price in enumerate(prices):
-                x = index / (len(prices) - 1) * 100
-                y = 10 + (high - price) / span * 80
-                coords.append(f'{x:.2f},{y:.2f}')
-            shown = ','.join(f'{price:g}' for price in prices)
-            parts.append('<svg viewBox="0 0 100 100" role="img" data-prices="' + html.escape(shown) + '"><polyline fill="none" stroke="#2756a8" stroke-width="1.5" points="' + ' '.join(coords) + '"/></svg>')
+            parts.append(_spark_svg([row['price'] for row in chart]))
         parts.append('<details><summary>Coverage and figures</summary><p>' + html.escape(section.get('coverage') or '') + '</p><ul>')
         for row in section.get('figures') or []:
             parts.append('<li>' + html.escape(f"{row['label']}: {row['value']} · {row['kind']} · {row['source']}") + '</li>')
@@ -326,6 +340,309 @@ def html_export(body):
     if any(secret in document.lower() for secret in ('finnhub_key', 'massive_key', 'authorization')):
         raise ValueError('The export contained a credential field and was stopped.')
     return document
+
+
+def _display_or_unavailable(value):
+    if value is None or value == '':
+        return 'Unavailable'
+    if isinstance(value, bool):
+        return 'Unavailable'
+    if isinstance(value, (int, float)):
+        if not math.isfinite(value):
+            return 'Unavailable'
+        return f'{value:g}'
+    text = str(value).strip()
+    return text or 'Unavailable'
+
+
+def _en_gb_day(value):
+    text = str(value or '').strip()
+    if len(text) >= 10 and text[4] == '-' and text[7] == '-':
+        try:
+            day = dt.date.fromisoformat(text[:10])
+            return f"{day.day} {day.strftime('%b %Y')}"
+        except ValueError:
+            return text[:32]
+    return text[:32] if text else 'Unavailable'
+
+
+def build_one_page(parts):
+    """Assemble a one-page admissions evidence pack from labelled company + chart fields."""
+    parts = dict(parts or {})
+    symbol = str(parts.get('symbol') or '').strip().upper()[:24]
+    if not symbol:
+        raise ValueError('Choose a company ticker for the one-page export.')
+    name = str(parts.get('name') or symbol).strip()[:160] or symbol
+    company_in = parts.get('company') or {}
+    chart_in = parts.get('chart') or {}
+    honesty_in = parts.get('honesty') or {}
+
+    quote = _num(company_in.get('quote'))
+    change = _num(company_in.get('changePct'))
+    metrics = []
+    for row in company_in.get('metrics') or []:
+        label = str((row or {}).get('label') or '').strip()[:80]
+        if not label:
+            continue
+        metrics.append({
+            'label': label,
+            'value': _display_or_unavailable((row or {}).get('value')),
+            'source': str((row or {}).get('source') or 'Company card')[:180],
+        })
+    metrics = metrics[:8]
+
+    points = []
+    for row in chart_in.get('spark') or chart_in.get('closes') or []:
+        if isinstance(row, dict):
+            price = _num(row.get('price') if 'price' in row else row.get('c'))
+        else:
+            price = _num(row)
+        if price is not None and price > 0:
+            points.append(price)
+    start_price = _num(chart_in.get('startPrice'))
+    end_price = _num(chart_in.get('endPrice'))
+    if start_price is None and len(points) >= 1:
+        start_price = points[0]
+    if end_price is None and len(points) >= 1:
+        end_price = points[-1]
+    change_pct = _num(chart_in.get('changePct'))
+    if change_pct is None and start_price and end_price and start_price > 0:
+        change_pct = round((end_price / start_price - 1) * 100, 4)
+    point_count = chart_in.get('points')
+    if not isinstance(point_count, int) or point_count < 0:
+        point_count = len(points) if points else (2 if start_price is not None and end_price is not None else (1 if end_price is not None else 0))
+
+    header = str(honesty_in.get('header') or honesty_in.get('label') or '').strip()[:220]
+    quote_label = str(honesty_in.get('quoteLabel') or '').strip()[:80]
+    chart_label = str(honesty_in.get('chartLabel') or chart_in.get('source') or '').strip()[:180]
+    if not header:
+        bits = [bit for bit in (quote_label, chart_label) if bit]
+        header = ' · '.join(bits) if bits else 'SOURCE LABEL UNAVAILABLE'
+
+    company = {
+        'exchange': str(company_in.get('exchange') or '').strip()[:80] or 'Unavailable',
+        'industry': str(company_in.get('industry') or '').strip()[:120] or 'Unavailable',
+        'quote': quote,
+        'quoteDisplay': _display_or_unavailable(quote),
+        'changePct': change,
+        'changeDisplay': ('Unavailable' if change is None else f'{change:+.2f}%'),
+        'quoteAsOf': str(company_in.get('quoteAsOf') or '').strip()[:64] or 'Unavailable',
+        'metrics': metrics,
+    }
+    chart = {
+        'range': str(chart_in.get('range') or '').strip()[:12] or 'Unavailable',
+        'points': point_count,
+        'startDate': str(chart_in.get('startDate') or '').strip()[:10],
+        'endDate': str(chart_in.get('endDate') or '').strip()[:10],
+        'startDateDisplay': _en_gb_day(chart_in.get('startDate')),
+        'endDateDisplay': _en_gb_day(chart_in.get('endDate')),
+        'startPrice': start_price,
+        'endPrice': end_price,
+        'startDisplay': _display_or_unavailable(start_price),
+        'endDisplay': _display_or_unavailable(end_price),
+        'changePct': change_pct,
+        'changeDisplay': ('Unavailable' if change_pct is None else f'{change_pct:+.2f}%'),
+        'source': chart_label or 'Unavailable',
+        'spark': points[-40:],
+        'summary': str(chart_in.get('summary') or '').strip()[:400],
+    }
+    if not chart['summary']:
+        if point_count < 1 or start_price is None:
+            chart['summary'] = 'No plotted closes for this range. Missing history is not filled in.'
+        elif point_count == 1 or change_pct is None:
+            chart['summary'] = (
+                f"Only one recorded close in range {chart['range']}: {chart['endDisplay']} "
+                f"on {chart['endDateDisplay']}. No range change is calculated."
+            )
+        else:
+            chart['summary'] = (
+                f"Range {chart['range']}: {chart['startDisplay']} ({chart['startDateDisplay']}) → "
+                f"{chart['endDisplay']} ({chart['endDateDisplay']}) · {chart['changeDisplay']} · "
+                f"{point_count} plotted closes. Missing sessions stay missing."
+            )
+
+    exported_at = str(parts.get('exportedAt') or '').strip()[:64]
+    if not exported_at:
+        exported_at = dt.datetime.now(dt.timezone.utc).strftime('%d %b %Y, %H:%M UTC')
+
+    return _public({
+        'method': ONE_PAGE_METHOD,
+        'symbol': symbol,
+        'name': name,
+        'exportedAt': exported_at,
+        'honesty': {
+            'header': header,
+            'quoteLabel': quote_label or 'Unavailable',
+            'chartLabel': chart_label or 'Unavailable',
+            'notice': str(honesty_in.get('notice') or ONE_PAGE_NOTICE)[:400],
+        },
+        'company': company,
+        'chart': chart,
+        'notice': ONE_PAGE_NOTICE,
+    })
+
+
+def one_page_html(body):
+    body = _public(body or {})
+    if body.get('method') != ONE_PAGE_METHOD:
+        body = build_one_page(body)
+    honesty = body.get('honesty') or {}
+    company = body.get('company') or {}
+    chart = body.get('chart') or {}
+    parts = [
+        '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>',
+        html.escape(body.get('symbol') or 'Evidence'), ' · Market Desk evidence</title><style>',
+        'body{font-family:Georgia,"Iowan Old Style",serif;color:#122033;margin:28px;line-height:1.45;max-width:780px}',
+        'h1,h2{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em}',
+        '.kind{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#2756a8;margin:0 0 8px}',
+        '.honesty{background:#eef4fb;border:1px solid #c9d8ec;border-radius:14px;padding:14px 16px;margin:0 0 22px}',
+        '.honesty strong{display:block;font-family:-apple-system,sans-serif;font-size:14px;margin-bottom:6px}',
+        '.card{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin:18px 0 22px}',
+        '.panel{background:#f7fafc;border:1px solid #d5e0ec;border-radius:16px;padding:16px 18px}',
+        '.quote{font-size:28px;font-weight:700;font-family:-apple-system,sans-serif}',
+        '.chg{font-size:14px;margin-left:8px}.up{color:#1a7f4b}.down{color:#b42318}.flat{color:#5b6b7c}',
+        'dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0 0}dt{font-size:11px;color:#5b6b7c}'
+        'dd{margin:0;font-family:-apple-system,sans-serif;font-weight:600}',
+        'svg{width:100%;height:140px;background:#f4f7fb;border-radius:12px;margin-top:10px}',
+        '.foot{margin-top:26px;font-size:12px;color:#5b6b7c;border-top:1px solid #d5e0ec;padding-top:12px}',
+        '@media print{body{margin:14mm;max-width:none} .honesty,.panel{break-inside:avoid} a{color:#122033;text-decoration:none}}',
+        '@media(max-width:700px){.card,dl{grid-template-columns:1fr}}',
+        '</style></head><body>',
+        '<p class="kind">Market Desk · one-page admissions evidence</p>',
+        '<h1>', html.escape(body.get('name') or ''), ' · ', html.escape(body.get('symbol') or ''), '</h1>',
+        '<p>Exported ', html.escape(str(body.get('exportedAt') or 'Unavailable')), ' · printable HTML for portfolio evidence.</p>',
+        '<section class="honesty"><strong>', html.escape(str(honesty.get('header') or 'SOURCE LABEL UNAVAILABLE')),
+        '</strong><p>Quote badge: ', html.escape(str(honesty.get('quoteLabel') or 'Unavailable')),
+        ' · Chart: ', html.escape(str(honesty.get('chartLabel') or 'Unavailable')),
+        '</p><p>', html.escape(str(honesty.get('notice') or ONE_PAGE_NOTICE)), '</p></section>',
+        '<div class="card"><section class="panel"><h2>Company card</h2>',
+        '<p class="quote">', html.escape(str(company.get('quoteDisplay') or 'Unavailable')),
+    ]
+    change = company.get('changePct')
+    chg_cls = 'flat' if change is None else ('up' if change > 0 else 'down' if change < 0 else 'flat')
+    parts.extend([
+        '<span class="chg ', chg_cls, '">', html.escape(str(company.get('changeDisplay') or 'Unavailable')), '</span></p>',
+        '<p>', html.escape(str(company.get('exchange') or 'Unavailable')), ' · ',
+        html.escape(str(company.get('industry') or 'Unavailable')), '</p>',
+        '<p class="kind">Quote as-of · ', html.escape(str(company.get('quoteAsOf') or 'Unavailable')), '</p><dl>',
+    ])
+    for row in company.get('metrics') or []:
+        parts.append(
+            '<div><dt>' + html.escape(str(row.get('label') or '')) + '</dt><dd>' +
+            html.escape(str(row.get('value') or 'Unavailable')) + '</dd></div>'
+        )
+    if not (company.get('metrics') or []):
+        parts.append('<div><dt>Key stats</dt><dd>Unavailable</dd></div>')
+    parts.extend([
+        '</dl></section><section class="panel"><h2>Chart range summary</h2>',
+        '<p><strong>', html.escape(str(chart.get('range') or 'Unavailable')), '</strong> · ',
+        html.escape(str(chart.get('points') if chart.get('points') is not None else '0')),
+        ' plotted closes</p>',
+        '<p>', html.escape(str(chart.get('summary') or '')), '</p>',
+        '<dl><div><dt>Start close</dt><dd>', html.escape(str(chart.get('startDisplay') or 'Unavailable')),
+        '</dd></div><div><dt>End close</dt><dd>', html.escape(str(chart.get('endDisplay') or 'Unavailable')),
+        '</dd></div><div><dt>Range change</dt><dd>', html.escape(str(chart.get('changeDisplay') or 'Unavailable')),
+        '</dd></div><div><dt>Source</dt><dd>', html.escape(str(chart.get('source') or 'Unavailable')),
+        '</dd></div></dl>',
+        _spark_svg(chart.get('spark') or []),
+        '</section></div>',
+        '<p class="foot">', html.escape(str(body.get('notice') or ONE_PAGE_NOTICE)),
+        ' Not investment advice.</p></body></html>',
+    ])
+    document = ''.join(parts)
+    if any(secret in document.lower() for secret in ('finnhub_key', 'massive_key', 'authorization')):
+        raise ValueError('The export contained a credential field and was stopped.')
+    return document
+
+
+def one_page_csv(body):
+    body = _public(body or {})
+    if body.get('method') != ONE_PAGE_METHOD:
+        body = build_one_page(body)
+    honesty = body.get('honesty') or {}
+    company = body.get('company') or {}
+    chart = body.get('chart') or {}
+
+    def cell(value):
+        text = '' if value is None else str(value)
+        if any(ch in text for ch in ',"\n\r'):
+            return '"' + text.replace('"', '""') + '"'
+        return text
+
+    lines = [
+        '# Market Desk one-page admissions evidence',
+        '# method=' + ONE_PAGE_METHOD,
+        '# notice=' + str(body.get('notice') or ONE_PAGE_NOTICE).replace('\n', ' '),
+        'field,value',
+        f"symbol,{cell(body.get('symbol'))}",
+        f"name,{cell(body.get('name'))}",
+        f"exportedAt,{cell(body.get('exportedAt'))}",
+        f"honestyHeader,{cell(honesty.get('header'))}",
+        f"quoteLabel,{cell(honesty.get('quoteLabel'))}",
+        f"chartLabel,{cell(honesty.get('chartLabel'))}",
+        f"exchange,{cell(company.get('exchange'))}",
+        f"industry,{cell(company.get('industry'))}",
+        f"quote,{cell(company.get('quoteDisplay'))}",
+        f"quoteChangePct,{cell(company.get('changeDisplay'))}",
+        f"quoteAsOf,{cell(company.get('quoteAsOf'))}",
+    ]
+    for row in company.get('metrics') or []:
+        lines.append(f"metric:{cell(row.get('label'))},{cell(row.get('value'))}")
+    lines.extend([
+        f"chartRange,{cell(chart.get('range'))}",
+        f"chartPoints,{cell(chart.get('points'))}",
+        f"chartStartDate,{cell(chart.get('startDate') or chart.get('startDateDisplay'))}",
+        f"chartEndDate,{cell(chart.get('endDate') or chart.get('endDateDisplay'))}",
+        f"chartStartClose,{cell(chart.get('startDisplay'))}",
+        f"chartEndClose,{cell(chart.get('endDisplay'))}",
+        f"chartChangePct,{cell(chart.get('changeDisplay'))}",
+        f"chartSource,{cell(chart.get('source'))}",
+        f"chartSummary,{cell(chart.get('summary'))}",
+    ])
+    document = '\n'.join(lines) + '\n'
+    if any(secret in document.lower() for secret in ('finnhub_key', 'massive_key', 'authorization')):
+        raise ValueError('The export contained a credential field and was stopped.')
+    return document
+
+
+def one_page_from_pack(body):
+    """Derive a slim one-page evidence pack from a saved research-pack edition."""
+    body = body or {}
+    prices = next((section for section in body.get('sections') or [] if section.get('id') == 'prices'), None)
+    figures = (prices or {}).get('figures') or []
+    start = next((row for row in figures if row.get('label') == 'Start close'), None)
+    end = next((row for row in figures if row.get('label') == 'End close'), None)
+    spark = [row.get('price') for row in (prices or {}).get('chart') or []]
+    return build_one_page({
+        'symbol': body.get('symbol'),
+        'name': body.get('name'),
+        'exportedAt': body.get('createdAt'),
+        'honesty': {
+            'header': 'SAVED RESEARCH PACK · SNAPSHOT EDITION',
+            'quoteLabel': 'Saved edition (not a live quote)',
+            'chartLabel': (start or {}).get('source') or (end or {}).get('source') or 'Saved daily close',
+            'notice': 'Built from a saved pack edition. Live Finnhub / Massive were not re-read.',
+        },
+        'company': {
+            'exchange': 'Unavailable',
+            'industry': 'Unavailable',
+            'quote': (end or {}).get('value'),
+            'changePct': None,
+            'quoteAsOf': (end or {}).get('record') or 'Unavailable',
+            'metrics': [],
+        },
+        'chart': {
+            'range': 'saved',
+            'startDate': (start or {}).get('record'),
+            'endDate': (end or {}).get('record'),
+            'startPrice': (start or {}).get('value'),
+            'endPrice': (end or {}).get('value'),
+            'source': (end or {}).get('source') or 'Saved daily close',
+            'spark': spark,
+            'summary': (prices or {}).get('finding') or '',
+            'points': len(spark) or None,
+        },
+    })
 
 
 def init(con):

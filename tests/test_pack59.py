@@ -94,3 +94,64 @@ class PackTests(unittest.TestCase):
         desk50.restore_backup(vars(s), name, 'restore-this-backup')
         restored = pack59.read(vars(s), saved['id'])
         self.assertEqual(restored['sections'][0]['figures'][1]['value'], 110)
+
+    def test_one_page_evidence_labels_sources_and_keeps_gaps(self):
+        page = pack59.build_one_page({
+            'symbol': 'AAPL',
+            'name': 'Apple Inc.',
+            'exportedAt': '5 Dec 2026, 15:00 UTC',
+            'honesty': {
+                'header': 'LIVE · CACHED · MASSIVE EOD',
+                'quoteLabel': 'LIVE · CACHED',
+                'chartLabel': 'MASSIVE · split-adjusted daily close',
+            },
+            'company': {
+                'exchange': 'NASDAQ NMS',
+                'industry': 'Technology',
+                'quote': 190.25,
+                'changePct': 1.25,
+                'quoteAsOf': '05 Dec 2026, 15:00',
+                'metrics': [
+                    {'label': 'Market cap', 'value': 'Unavailable'},
+                    {'label': 'P/E (TTM)', 'value': 28.4},
+                ],
+            },
+            'chart': {
+                'range': '1Y',
+                'startDate': '2025-12-05',
+                'endDate': '2026-12-04',
+                'startPrice': 170,
+                'endPrice': 190.25,
+                'spark': [170, 180, 190.25],
+                'source': 'MASSIVE · split-adjusted daily close',
+            },
+        })
+        self.assertEqual(page['method'], pack59.ONE_PAGE_METHOD)
+        self.assertEqual(page['company']['metrics'][0]['value'], 'Unavailable')
+        self.assertIn('LIVE · CACHED', page['honesty']['header'])
+        self.assertAlmostEqual(page['chart']['changePct'], 11.9118, places=3)
+        html = pack59.one_page_html(page)
+        csv = pack59.one_page_csv(page)
+        self.assertIn('one-page admissions evidence', html)
+        self.assertIn('Company card', html)
+        self.assertIn('Chart range summary', html)
+        self.assertIn('5 Dec 2025', html)
+        self.assertIn('Unavailable', html)
+        self.assertIn('@media print', html)
+        self.assertIn('honestyHeader,LIVE · CACHED · MASSIVE EOD', csv)
+        self.assertIn('metric:Market cap,Unavailable', csv)
+        self.assertNotIn('finnhub_key', html.lower())
+        blank = pack59.build_one_page({
+            'symbol': 'MSFT',
+            'name': 'Microsoft',
+            'honesty': {'header': 'SNAPSHOT · DEMO DATA'},
+            'company': {},
+            'chart': {'range': '1Y'},
+        })
+        self.assertEqual(blank['company']['quoteDisplay'], 'Unavailable')
+        self.assertEqual(blank['chart']['changeDisplay'], 'Unavailable')
+        self.assertIn('No plotted closes', blank['chart']['summary'])
+        from_pack = pack59.one_page_from_pack(pack59.build('TTWO', 'Take-Two Interactive', parts()))
+        self.assertEqual(from_pack['symbol'], 'TTWO')
+        self.assertIn('SAVED RESEARCH PACK', from_pack['honesty']['header'])
+        self.assertEqual(from_pack['chart']['endDisplay'], '110')
