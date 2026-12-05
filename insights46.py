@@ -29,6 +29,60 @@ def _groups(rows, key):
     return groups
 
 
+def concentration_shock(account, rows, shock_pct=-10):
+    """Labelled hypothetical: apply a % move to the largest marked holding only.
+
+    Uses existing dated marks / portfolio values only. Cash stays unchanged.
+    Missing marks stay missing — no invented fills.
+    """
+    shock = float(shock_pct)
+    base = {
+        'status': 'withheld',
+        'shockPct': shock,
+        'label': 'HYPOTHETICAL',
+        'cashUnchanged': True,
+        'symbol': None,
+        'holdingValueUSD': None,
+        'weightPct': None,
+        'impactUSD': None,
+        'portfolioImpactPct': None,
+        'stressedTotalUSD': None,
+        'notice': 'Need a saved mark (within seven days) for at least one open holding before this concentration scenario can run. Missing prices stay missing.',
+    }
+    priced = [row for row in rows if row.get('valueUSD') is not None]
+    if not priced:
+        return base
+    largest = max(priced, key=lambda row: (row['valueUSD'], row['symbol']))
+    impact = largest['valueUSD'] * shock / 100
+    total = account.get('totalValueUSD')
+    complete = bool(account.get('complete') and total is not None and total > 0)
+    portfolio_pct = impact / total * 100 if complete else None
+    stressed = total + impact if complete else None
+    status = 'ok' if complete else 'partial'
+    notice = (
+        'Hypothetical only · not a forecast and not a placed order. '
+        'Applies ' + f'{shock:g}' + '% to the largest holding that already has a usable dated mark. '
+        'Cash is unchanged. Other holdings and missing marks are left as recorded.'
+    )
+    if status == 'partial':
+        notice += ' Portfolio percentage impact is withheld until every open holding has a usable mark.'
+    return {
+        'status': status,
+        'shockPct': shock,
+        'label': 'HYPOTHETICAL',
+        'cashUnchanged': True,
+        'symbol': largest['symbol'],
+        'holdingValueUSD': largest['valueUSD'],
+        'weightPct': largest.get('sharePct'),
+        'impactUSD': impact,
+        'portfolioImpactPct': portfolio_pct,
+        'stressedTotalUSD': stressed,
+        'priceDate': largest.get('priceDate'),
+        'priceNote': largest.get('priceNote') or '',
+        'notice': notice,
+    }
+
+
 def comparison(ledger, marks, spy, as_of=None):
     """Modified Dietz from the first practice date to the valuation date, beside SPY closes on those exact dates."""
     try:
@@ -98,8 +152,9 @@ def build(ledger, marks, sectors=None, spy=None, as_of=None):
         'holdings': rows,
         'companies': _groups(rows, 'symbol'),
         'sectors': _groups(rows, 'sector'),
+        'concentration': concentration_shock(account, rows, -10),
         'closed': account.get('closedRealised') or [],
         'unpriced': account['unpriced'],
         'comparison': comparison(ledger, marks, spy, account['asOf']),
-        'notice': 'Allocation uses current recorded value when every holding has a price from the last seven days. Otherwise the bars show share of open cost and are labelled as cost, not value. A holding of 25% or more is marked as a large exposure. Sector names come from the saved company directory. A symbol that is not listed there stays “Sector not recorded”.',
+        'notice': 'Allocation uses current recorded value when every holding has a price from the last seven days. Otherwise the bars show share of open cost and are labelled as cost, not value. A holding of 25% or more is marked as a large exposure. The labelled −10% scenario uses only that largest marked holding; cash and missing marks stay as recorded. Sector names come from the saved company directory. A symbol that is not listed there stays “Sector not recorded”.',
     }
