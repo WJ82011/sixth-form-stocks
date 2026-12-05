@@ -226,13 +226,20 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  function renderPicker(){paintPickerList(false);}
  function renderBrief(all,now){
   const b=DeskMath.briefing(all,now);
+  const demo=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
+  const overview=window.HomeMarketOverview?.buildMarketOverview
+   ?window.HomeMarketOverview.buildMarketOverview(all,now,{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,snapshot:demo})
+   :null;
+  const honesty=overview?.honesty||(window.MarketDeskHost?.quoteSource==='live'?'LIVE·CACHED':demo?'DEMO':'SNAPSHOT');
+  const depth=overview?.paragraph?.text||'';
+  const asOf=overview?.latestQuoteTime?time(overview.latestQuoteTime):'No quote time yet';
   $('desk-brief-title').textContent=b.available?`${b.up} rising. ${b.down} falling. ${b.flat} unchanged.`:b.total?'Your briefing is waiting for prices.':'Your next idea starts with a company.';
   $('desk-brief-sub').textContent=b.total?`${b.available} of ${b.total} watched stocks have a usable comparison. ${b.missing} ${b.missing===1?'needs':'need'} newer or more complete data. ${b.older} usable quotes are over 15 minutes old.`:'Add companies in Stock Browser to create your own briefing.';
-  $('desk-brief-story').innerHTML=`<div><span class="desk-eyebrow">YOUR WATCHLIST / AVAILABLE QUOTES</span><strong>${b.available}<small> / ${b.total}</small></strong><p>Prices with a valid previous close and quote date.</p></div><div class="desk-story-note"><span class="desk-mini-dot" aria-hidden="true"></span><p>${b.older?'Some quotes are older. Read the time on each card before comparing.':'Each card shows its provider quote time.'} Counts describe this watchlist only.</p></div>`;
+  $('desk-brief-story').innerHTML=`<div><span class="desk-eyebrow">YOUR WATCHLIST / ${(overview?.window?.label||'AVAILABLE QUOTES').toUpperCase()}</span><strong>${b.available}<small> / ${b.total}</small></strong><p>Prices with a valid previous close and quote date · ${esc(honesty)}.</p>${depth?`<p class="desk-brief-depth">${esc(depth)}</p>`:''}<p class="desk-brief-asof">As of ${esc(asOf)} · Source ${esc(honesty)}. Window labelled <span class="desk-brief-window">${esc(overview?.window?.label||'Awaiting usable watchlist quotes')}</span> — never implied live tape.</p></div><div class="desk-story-note"><span class="desk-mini-dot" aria-hidden="true"></span><p>${b.older?'Some quotes are older. Read the time on each card before comparing.':'Each card shows its provider quote time.'} Counts describe this watchlist only.</p></div>`;
   if(window.MoversBoard){window.MoversBoard.bind();(window.MoversBoard.refreshWithLiveHistory||window.MoversBoard.refresh)();}
   else $('desk-movers').innerHTML=[['Largest available rise',b.rise,'↑'],['Largest available fall',b.fall,'↓']].map(([label,item,arrow])=>item?`<button type="button" class="desk-mover ${tone(item.change)}" data-desk-stock="${esc(item.row.symbol)}"><span>${label}</span><strong>${esc(item.row.name)} <i>${arrow}</i></strong><b>${signed(item.change)}</b><small>${esc(item.row.symbol)} · quote ${esc(time(item.t))}${item.old?' · older quote':''}</small></button>`:`<div class="desk-mover"><span>${label}</span><strong>No ${arrow==='↑'?'rise':'fall'} to show</strong><p>No matching usable quote in this watchlist.</p></div>`).join('');
   // Avoid replacing a keyboard-focused watch card when nothing relevant changed.
-  const key=JSON.stringify(all.map(r=>[r.symbol,r.name,r.price,r.previousClose,r.quoteTime,DeskMath.quote(r,now).old]));
+  const key=JSON.stringify(all.map(r=>[r.symbol,r.name,r.price,r.previousClose,r.quoteTime,DeskMath.quote(r,now).old,honesty,depth]));
   if(key!==watchKey){watchKey=key;const active=$('desk-watch').contains(document.activeElement)?document.activeElement?.dataset?.deskStock:null;
    $('desk-watch').innerHTML=all.map(r=>{
      const q=DeskMath.quote(r,now);

@@ -5,4 +5,5 @@ assert.equal(h.tone(base,72,now),'flat');assert.equal(h.tone(rows[3],72,now),'un
 assert.equal(h.percent(0),'0.00%');assert(h.percent(.001).includes('<0.01'));assert.equal(h.percent(null),'No price change');assert(h.percent(-2).startsWith('↓'));
 assert.equal(h.rows(rows,['TTWO'],{scope:'watch',search:'Rockstar'}).length,1);assert.equal(h.rows(rows,['AAPL'],{scope:'watch',search:'',category:'Games'}).length,0);assert.equal(h.rows([...rows,{...base,symbol:'TEST',inDirectory:false}],[],{scope:'directory',search:''}).length,4);
 const many=Array.from({length:20},(_,i)=>({...base,symbol:'T'+String(i).padStart(2,'0'),quoteFetchedAt:i}));assert.equal(h.next(many,100).length,8);assert.equal(h.next(many)[0],'T00');assert.equal(h.next([{...base,symbol:'A',quoteFetchedAt:now},{...base,symbol:'B',quoteFetchedAt:null}])[0],'B');
-console.log('Heatmap: true zero, missing/old/future data, signed colours, partial coverage, aliases and eight-quote bound PASS');
+const clusters=h.clusterMap(rows);assert.ok(clusters.some(c=>c.name==='Technology'));assert.match(h.whyCluster('Games',rows).text,/Why this cluster/);
+console.log('Heatmap: true zero, missing/old/future data, signed colours, partial coverage, aliases, cluster jump helpers and eight-quote bound PASS');

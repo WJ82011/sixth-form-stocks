@@ -181,6 +181,22 @@
   }
 
   function onClick(event) {
+    const sectorBtn = event.target.closest('[data-pd-category]');
+    if (sectorBtn?.dataset?.pdCategory) {
+      event.preventDefault();
+      event.stopPropagation();
+      const category = sectorBtn.dataset.pdCategory;
+      const openHeat = () => {
+        if (typeof Heatmap !== 'undefined' && typeof Heatmap.focusCategory === 'function') {
+          Heatmap.focusCategory(category, { scope: 'directory', grouped: true, clearSearch: true });
+        }
+      };
+      go('heatmap');
+      // Heatmap bundle may lazy-load after the view switch.
+      setTimeout(openHeat, 80);
+      setTimeout(openHeat, 320);
+      return;
+    }
     const viewBtn = event.target.closest('[data-pd-view]');
     if (viewBtn) {
       event.preventDefault();
@@ -425,7 +441,7 @@
     box.innerHTML = ranked
       .map(
         (item) =>
-          `<button type="button" class="pd-sector ${cls(item.avg)}" data-pd-view="heatmap"><strong>${safe(item.name)}</strong><small>${safe(signed(item.avg))} · ${item.n} names</small></button>`
+          `<button type="button" class="pd-sector ${cls(item.avg)}" data-pd-category="${safe(item.name)}" title="Open ${safe(item.name)} company list on the heatmap"><strong>${safe(item.name)}</strong><small>${safe(signed(item.avg))} avg · ${item.n} names · jump to list</small></button>`
       )
       .join('');
   }

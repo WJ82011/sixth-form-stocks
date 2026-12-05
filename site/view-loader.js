@@ -16,11 +16,11 @@
     '/signal.js',
     '/pro.js?v=6.9.18',
     '/terminal.js?v=6.9.6',
-    '/pro-dashboard.js?v=6.9.32',
+    '/pro-dashboard.js?v=6.11.1',
     '/movers.js?v=6.9.14',
-    '/desk.js?v=6.9.30',
-    '/home-market-overview.js?v=1.0.0',
-    '/v3.js?v=6.11.0',
+    '/desk.js?v=6.11.1',
+    '/home-market-overview.js?v=1.1.0',
+    '/v3.js?v=6.11.1',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
@@ -35,18 +35,18 @@
   ];
 
   const BOOT_STYLES = [
-    '/desk.css?v=6.9.30',
+    '/desk.css?v=6.11.1',
     '/design.css?v=4.0.2',
-    '/v3.css?v=4.6.5',
+    '/v3.css?v=4.6.6',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.11.0',
+    '/pro-dashboard.css?v=6.11.1',
     '/ta-desk.css?v=6.9.17',
   ];
 
   const BUNDLES = {
     heatmap: {
-      scripts: ['/heatmap.js?v=4.5.0'],
-      styles: ['/heatmap.css'],
+      scripts: ['/heatmap.js?v=4.6.0'],
+      styles: ['/heatmap.css?v=4.6.0'],
     },
     screener: {
       scripts: ['/screener.js'],
