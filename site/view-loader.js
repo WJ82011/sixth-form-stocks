@@ -17,7 +17,7 @@
     '/pro.js?v=6.9.18',
     '/terminal.js?v=6.9.6',
     '/pro-dashboard.js?v=6.11.1',
-    '/movers.js?v=6.9.14',
+    '/movers.js?v=6.11.2',
     '/desk.js?v=6.11.1',
     '/home-market-overview.js?v=1.1.0',
     '/v3.js?v=6.11.1',

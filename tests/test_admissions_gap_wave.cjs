@@ -31,8 +31,9 @@ assert.match(html, /demo-chrome\.css\?v=6\.11\.0/);
 assert.match(html, /view-loader\.js\?v=6\.11\.0/);
 assert.match(loader, /tape\.css\?v=5\.4\.1/);
 assert.match(loader, /annotate60\.js\?v=6\.0\.2/);
-assert.match(loader, /v3\.js\?v=6\.11\.0/);
-assert.match(loader, /pro-dashboard\.js\?v=6\.9\.32/);
+assert.match(loader, /v3\.js\?v=6\.11\.1/);
+assert.match(loader, /pro-dashboard\.js\?v=6\.11\.1/);
+assert.match(loader, /movers\.js\?v=6\.11\.2/);
 
 // A9 — Live Tape unmount
 assert.match(tapeCss, /#view-tape:not\(\.active\)\{display:none!important\}/);
@@ -86,10 +87,13 @@ assert.match(appSrc, /prefix=code==='USD'\?'\$'/);
 assert.match(appSrc, /market cap is provider-reported/);
 assert.match(modern, /\.overview-range52/);
 
-// A17 — quotes partial allowlist
+// A17 — quotes partial allowlist (+ remote snapshot enrich when lambda pack is thin)
 assert.match(quotesApi, /workSymbols/);
 assert.match(quotesApi, /rejectItems/);
 assert.match(quotesApi, /None of the requested symbols are on the public allowlist/);
 assert.match(quotesApi, /skipped_not_allowlisted/);
+assert.match(quotesApi, /loadSnapshotAsync/);
+assert.match(quotesApi, /forceRemote:\s*true/);
+assert.match(quotesApi, /resolveSnapshot/);
 
 console.log('test_admissions_gap_wave: ok');

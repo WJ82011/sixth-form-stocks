@@ -606,9 +606,13 @@ const MoversBoard = (() => {
     return paint();
   }
 
+  /** Symbols already known off the public live allowlist for this session (avoid 400 spam). */
+  const dayQuoteRejected = new Set();
+
   /**
    * Progressively widen LIVE 1d coverage via /api/quotes (16 symbols / call, free Finnhub budget).
    * Each successful chunk merges into MarketDeskHost.liveMarks through cloud-host markQuoteSource.
+   * Stops when a chunk is fully rejected / HTTP 400 so directory walks do not flood the console.
    */
   async function expandLiveDayQuotes(force = false) {
     if (!hostLiveQuotes()) return null;
@@ -617,22 +621,52 @@ const MoversBoard = (() => {
     if (!force && Date.now() - dayQuoteExpandAt < TTL) return null;
     dayQuoteExpandPromise = (async () => {
       try {
-        const symbols = universeSymbols();
+        const watch =
+          typeof E !== 'undefined' && Array.isArray(E.watch)
+            ? E.watch.map((s) => String(s).toUpperCase())
+            : [];
+        const symbols = [...new Set([...watch, ...universeSymbols()])];
         const have = () => new Set(Object.keys(window.MarketDeskHost?.liveMarks || {}));
-        const missing = () => symbols.filter((sym) => !have().has(sym));
+        const missing = () =>
+          symbols.filter((sym) => !have().has(sym) && !dayQuoteRejected.has(sym));
         let pending = missing();
         // Cap background expansion so one desk open does not burn the whole free Finnhub minute.
         const maxChunks = 4;
         for (let chunkIndex = 0; chunkIndex < maxChunks && pending.length; chunkIndex += 1) {
           const chunk = pending.slice(0, 16);
+          const before = have().size;
           try {
-            await fetch('/api/quotes?symbols=' + encodeURIComponent(chunk.join(',')), {
+            const res = await fetch('/api/quotes?symbols=' + encodeURIComponent(chunk.join(',')), {
               credentials: 'same-origin',
             });
+            let data = null;
+            try {
+              data = await res.json();
+            } catch {
+              data = null;
+            }
+            for (const item of data?.items || []) {
+              if (item?.kind === 'not_allowlisted' && item.symbol) {
+                dayQuoteRejected.add(String(item.symbol).toUpperCase());
+              }
+            }
+            // Whole-batch reject (thin allowlist / unknown tickers) — do not keep walking the directory.
+            if (res.status === 400 || (data?.error && /allowlist/i.test(String(data.error)))) {
+              for (const sym of chunk) dayQuoteRejected.add(sym);
+              break;
+            }
+            if (!res.ok) break;
           } catch {
             break;
           }
           refresh();
+          // No new LIVE marks from this chunk → further alphabetical directory rows will not help.
+          if (have().size <= before) {
+            for (const sym of chunk) {
+              if (!have().has(sym)) dayQuoteRejected.add(sym);
+            }
+            break;
+          }
           pending = missing();
           if (pending.length && chunkIndex < maxChunks - 1) {
             await new Promise((resolve) => setTimeout(resolve, 1200));
