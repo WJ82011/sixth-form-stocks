@@ -1,4 +1,4 @@
-/* Home market overview helpers: explicit timing labels and curated quote fallback. */
+/* Home market overview helpers: explicit timing labels, movers prose, curated quote fallback. */
 (function(){
   'use strict';
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,6 +38,12 @@
     const next = new Date(dayStartMsFromYmd(ymd) - (days * DAY_MS));
     return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
   }
+  function signedPct(n){
+    if (!finite(n)) return 'n/a';
+    const abs = Math.abs(n);
+    const body = abs < 0.01 ? '<0.01' : abs.toFixed(2);
+    return (n > 0 ? '+' : n < 0 ? '−' : '') + (n === 0 ? '0.00' : body) + '%';
+  }
 
   function classifyWindow(rows, nowMs = Date.now()){
     const nowParts = toZoneParts(nowMs, MARKET_ZONE);
@@ -57,7 +63,56 @@
     return { key: 'none', label: 'Awaiting usable watchlist quotes', day: '' };
   }
 
-  function buildMarketOverview(rows, nowMs = Date.now()){
+  function namedMovers(filtered, limit = 3){
+    const gainers = [...filtered]
+      .filter((row) => row.changePct > 0)
+      .sort((a, b) => b.changePct - a.changePct)
+      .slice(0, Math.max(0, limit))
+      .map((row) => ({ symbol: row.symbol, name: row.name || row.symbol, changePct: row.changePct }));
+    const losers = [...filtered]
+      .filter((row) => row.changePct < 0)
+      .sort((a, b) => a.changePct - b.changePct)
+      .slice(0, Math.max(0, limit))
+      .map((row) => ({ symbol: row.symbol, name: row.name || row.symbol, changePct: row.changePct }));
+    return { gainers, losers };
+  }
+
+  function formatNameList(items){
+    return items.map((item) => `${item.symbol} ${signedPct(item.changePct)}`).join(', ');
+  }
+
+  function honestyLabel(meta = {}){
+    const demo = Boolean(meta.demoMode);
+    const live = meta.quoteSource === 'live';
+    if (live) return 'LIVE·CACHED';
+    if (demo) return 'DEMO';
+    if (meta.snapshot) return 'SNAPSHOT';
+    return 'SNAPSHOT';
+  }
+
+  function moversParagraph(overview, honesty = 'SNAPSHOT'){
+    if (!overview || !overview.count) {
+      return {
+        text: 'No usable watchlist comparisons yet — missing stays missing; nothing is invented.',
+        honesty: honesty || 'SNAPSHOT'
+      };
+    }
+    const windowLabel = overview.window?.label || 'Watchlist window';
+    const breadth = `${overview.up} gainer${overview.up === 1 ? '' : 's'}, ${overview.down} loser${overview.down === 1 ? '' : 's'}${overview.flat ? `, ${overview.flat} flat` : ''} across ${overview.count} usable name${overview.count === 1 ? '' : 's'}`;
+    const leaders = overview.gainers?.length
+      ? ` Leaders: ${formatNameList(overview.gainers)}.`
+      : overview.up === 0 ? ' No named gainers in this window.' : '';
+    const softest = overview.losers?.length
+      ? ` Softest: ${formatNameList(overview.losers)}.`
+      : overview.down === 0 ? ' No named losers in this window.' : '';
+    const avg = finite(overview.meanChangePct)
+      ? ` Watchlist average ${signedPct(overview.meanChangePct)}.`
+      : '';
+    const text = `${windowLabel} · ${breadth}.${leaders}${softest}${avg} Source ${honesty} — quotes vs previous close only; never invented ticks.`;
+    return { text, honesty };
+  }
+
+  function buildMarketOverview(rows, nowMs = Date.now(), meta = {}){
     const usable = (Array.isArray(rows) ? rows : [])
       .filter((row) => finite(row?.price) && finite(row?.previousClose) && row.previousClose > 0 && finite(row?.quoteTime))
       .map((row) => {
@@ -72,7 +127,9 @@
     const mean = filtered.length ? filtered.reduce((sum, row) => sum + row.changePct, 0) / filtered.length : null;
     const latest = filtered.reduce((max, row) => Math.max(max, row.quoteTime), 0);
     const tone = !filtered.length ? 'flat' : mean > 0.05 ? 'up' : mean < -0.05 ? 'down' : 'flat';
-    return {
+    const { gainers, losers } = namedMovers(filtered, 3);
+    const honesty = honestyLabel(meta);
+    const overview = {
       window: windowInfo,
       count: filtered.length,
       up,
@@ -80,8 +137,13 @@
       flat,
       meanChangePct: mean,
       latestQuoteTime: latest || null,
-      tone
+      tone,
+      gainers,
+      losers,
+      honesty
     };
+    overview.paragraph = moversParagraph(overview, honesty);
+    return overview;
   }
 
   function pickQuote(entries, seedText){
@@ -101,7 +163,14 @@
     };
   }
 
-  const api = { buildMarketOverview, pickQuote, FALLBACK_QUOTE };
+  const api = {
+    buildMarketOverview,
+    pickQuote,
+    moversParagraph,
+    honestyLabel,
+    namedMovers,
+    FALLBACK_QUOTE
+  };
   if (typeof window !== 'undefined') window.HomeMarketOverview = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

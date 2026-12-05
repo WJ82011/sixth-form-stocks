@@ -40,16 +40,17 @@ const V3=(()=>{
  }
  function homeOverviewCard(watchRows){
   const helper=window.HomeMarketOverview;
-  const summary=helper?.buildMarketOverview?helper.buildMarketOverview(watchRows||[],Date.now()):{window:{label:'Awaiting usable watchlist quotes'},count:0,up:0,down:0,flat:0,meanChangePct:null,latestQuoteTime:null,tone:'flat'};
+  const demo=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
+  const summary=helper?.buildMarketOverview?helper.buildMarketOverview(watchRows||[],Date.now(),{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,snapshot:demo}):{window:{label:'Awaiting usable watchlist quotes'},count:0,up:0,down:0,flat:0,meanChangePct:null,latestQuoteTime:null,tone:'flat',paragraph:{text:'No usable watchlist comparisons yet.',honesty:'SNAPSHOT'},honesty:'SNAPSHOT'};
   const avg=finite(summary.meanChangePct)?(summary.meanChangePct>0?'+':'')+summary.meanChangePct.toFixed(2)+'%':'No average yet';
   const asOf=summary.latestQuoteTime?new Date(summary.latestQuoteTime).toLocaleString('en-GB',{timeZoneName:'short'}):'No saved quote time yet';
-  const mode=E.demoMode||window.MarketDeskHost?.demoMode
-   ?(window.MarketDeskHost?.quoteSource==='live'?'LIVE · CACHED quotes via host proxy':'SNAPSHOT · DEMO DATA bundle')
-   :'Saved Finnhub quote snapshots';
+  const honesty=summary.honesty||summary.paragraph?.honesty||(window.MarketDeskHost?.quoteSource==='live'?'LIVE·CACHED':demo?'DEMO':'SNAPSHOT');
+  const mode=honesty==='LIVE·CACHED'?'LIVE · CACHED quotes via host proxy':honesty==='DEMO'?'DEMO · labelled portfolio bundle':'SNAPSHOT · saved quote snapshots';
+  const depth=summary.paragraph?.text||'';
   const cls=summary.tone==='up'?'is-up':summary.tone==='down'?'is-down':'is-flat';
   return {
    summary,
-   html:'<section class="v3-card v3-home-overview '+cls+'" aria-label="Market overview banner"><p class="desk-eyebrow">MARKET OVERVIEW / WATCHLIST SNAPSHOT</p><div class="v3-home-overview-head"><h2>'+esc(summary.window.label)+'</h2><span class="v3-home-overview-chip">'+esc(summary.count+' stocks with usable comparison')+'</span></div><div class="v3-home-overview-grid"><div><span>Up</span><strong>'+summary.up+'</strong></div><div><span>Down</span><strong>'+summary.down+'</strong></div><div><span>Flat</span><strong>'+summary.flat+'</strong></div><div><span>Average move</span><strong>'+esc(avg)+'</strong></div></div><p class="v3-home-overview-foot">As of '+esc(asOf)+' · Source: '+esc(mode)+'. Labels are explicit: this card shows <strong>'+esc(summary.window.label)+'</strong>, never implied live tape.</p></section>'
+   html:'<section class="v3-card v3-home-overview '+cls+'" aria-label="Market overview banner"><p class="desk-eyebrow">MARKET OVERVIEW / WATCHLIST SNAPSHOT</p><div class="v3-home-overview-head"><h2>'+esc(summary.window.label)+'</h2><span class="v3-home-overview-chip">'+esc(honesty)+' · '+esc(summary.count+' stocks with usable comparison')+'</span></div><div class="v3-home-overview-grid"><div><span>Up</span><strong>'+summary.up+'</strong></div><div><span>Down</span><strong>'+summary.down+'</strong></div><div><span>Flat</span><strong>'+summary.flat+'</strong></div><div><span>Average move</span><strong>'+esc(avg)+'</strong></div></div>'+(depth?'<p class="v3-home-overview-depth">'+esc(depth)+'</p>':'')+'<p class="v3-home-overview-foot">As of '+esc(asOf)+' · Source: '+esc(mode)+' ('+esc(honesty)+'). Labels are explicit: this card shows <strong>'+esc(summary.window.label)+'</strong>, never implied live tape or invented ticks.</p></section>'
   };
  }
  function homeQuoteCard(summary){
