@@ -28,13 +28,13 @@ assert.match(server, /VERSION = '6\.11\.0'/);
 assert.match(html, /Market Desk 6\.11\.0/);
 assert.match(html, /app\.js\?v=6\.11\.0/);
 assert.match(html, /modern\.css\?v=6\.11\.0/);
-assert.match(html, /look43\.css\?v=6\.11\.0/);
-assert.match(html, /demo-chrome\.css\?v=6\.11\.0/);
+assert.match(html, /look43\.css\?v=6\.11\.3/);
+assert.match(html, /demo-chrome\.css\?v=6\.11\.3/);
 assert.match(html, /cloud-host\.js\?v=6\.11\.0/);
 assert.match(html, /view-loader\.js\?v=6\.11\.0/);
-assert.match(loader, /look43\.js\?v=6\.11\.0/);
+assert.match(loader, /look43\.js\?v=6\.11\.3/);
 assert.match(loader, /chart43\.js\?v=6\.11\.0/);
-assert.match(loader, /v3\.js\?v=6\.11\.0/);
+assert.match(loader, /v3\.js\?v=6\.11\.1/);
 assert.match(loader, /compare\.js\?v=6\.11\.0/);
 assert.match(loader, /desk61\.js\?v=6\.11\.0/);
 
@@ -58,10 +58,11 @@ assert.doesNotMatch(appSrc, /class="watch-ticker">\$\{escapeHtml\(sym\)\} · <sp
 assert.match(modern, /\.watch-header-row/);
 assert.match(modern, /\.watch-sort/);
 
-// A20 — mobile chrome height / tap targets
-assert.match(lookCss, /#look43-query\{padding:11px 14px;min-height:44px/);
+// A20 — mobile chrome height / tap targets (Stress P2 tightened inset)
+assert.match(lookCss, /#look43-query\{padding:8px 12px;min-height:40px/);
+assert.match(lookCss, /#look43-feed\{display:none !important\}/);
 assert.match(chrome, /body\.look43-on \.desk-ribbon \{\s*display: none !important;/);
-assert.match(chrome, /padding-top: 122px !important/);
+assert.match(chrome, /padding-top: 88px !important/);
 assert.match(chrome, /min-height: 48px/);
 assert.match(modern, /#overview-ranges button[\s\S]*min-height:40px/);
 

@@ -26,8 +26,8 @@ assert.match(appSrc, /Market cap \(provider\)/);
 assert.doesNotMatch(desk, /Price above:/);
 assert.match(desk, /Latest recorded/);
 
-// A24 — mobile look43 top inset leaves room for fixed chrome.
-assert.match(chrome, /padding-top: 122px !important/);
+// A24 — mobile look43 top inset leaves room for fixed chrome (Stress P2 compact).
+assert.match(chrome, /padding-top: 88px !important/);
 
 // A27 — guard picker sync call so accuracy view doesn't crash when compare script is absent.
 assert.match(macro, /if\(typeof researchUpdatePickers==='function'\)researchUpdatePickers\(\)/);

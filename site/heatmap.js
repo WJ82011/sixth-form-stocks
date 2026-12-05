@@ -120,6 +120,10 @@ const HeatmapMath=(()=>{
   remember();
   if(packet)render();
  }
+ // Cluster filter is in-DOM session state — clear on Standard↔Professional so mode switches don't surprise.
+ function onEditionChange(){
+  if($('heat-category')?.value)clearCategory();
+ }
  async function read(){const id=++sequence,chosen=period();try{const d=await request('/api/v3/heatmap?period='+chosen+'&symbols='+encodeURIComponent(E.watch.join(',')));if(id!==sequence||chosen!==period())return;packet=d;const curated=Array.isArray(d.rows)?d.rows.length:0;if(E.demoMode||d.cloudDemo){const liveCount=Number(d.liveMarks)||0;const live=d.quoteSource==='live'&&liveCount>0;$('heat-sync-status').textContent=live?'Public portfolio · live marks (cached REST) where allowlisted · not WebSocket ticks · directory listings stay bundled. Load all company history stays on your Mac.':'Portfolio demo bundle · '+curated+' curated names with labelled period changes. Load all company history is a Mac-only action.';$('heat-status').textContent=d.notice||(live?'Live marks (cached) overlaid on the 1D heatmap for allowlisted symbols — not live ticks. Multi-day periods stay on the bundled snapshot.':'Bundled snapshot · not live Massive downloads. Grey tiles mean missing period data in the bundle.');}else if(!running&&!d.nextDay)$('heat-sync-status').textContent='Saved history is ready across the directory. Open any company chart; no need to follow it first.';const category=$('heat-category').value;$('heat-category').innerHTML='<option value="">All browsing groups</option>'+[...new Set(d.rows.map(r=>r.category))].sort().map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');$('heat-category').value=category;render();if(!E.demoMode&&!d.cloudDemo)$('heat-status').textContent='Saved daily closing prices from Massive · adjusted for splits · not live data. Missing history stays gray.';}catch(error){if(id===sequence)$('heat-status').textContent=error.message;}}
  function refreshAfterQuotes(){if(E.view==='heatmap'&&period()==='1D')read();}
  function pause(){running=false;clearTimeout(timer);saveJSON(pausedKey(),true);$('heat-sync-status').textContent='Paused. Saved files stay on this Mac; Load all company history resumes from the next missing day. An in-progress request may finish.';controls();}
@@ -154,6 +158,7 @@ const HeatmapMath=(()=>{
    }
   });
   $('heat-to-screener').addEventListener('click',()=>changeView('screener'));$('heat-connect').addEventListener('click',()=>changeView('settings'));$('overview-heatmap')?.addEventListener('click',()=>changeView('heatmap'));
+  window.addEventListener('marketdesk:edition-change',onEditionChange);
   setInterval(()=>{if(E.view==='heatmap'&&document.visibilityState==='visible'&&!activeStep)read()},20000);
  }
  async function open(){setup();await read();if(E.demoMode)return;if(packet?.configured&&packet.nextDay&&!savedJSON(pausedKey(),false)&&!running)start();}
