@@ -125,6 +125,53 @@ async function main() {
     assert.ok(!JSON.stringify(result.body).includes('test-key-should-never-appear-in-body-xyz'));
   }
 
+  // Thin embedded-only seed + remote /demo/snapshot.json restores full allowlist (Vercel miss).
+  {
+    resetQuotesApiState();
+    const rich = JSON.parse(fs.readFileSync(path.join(root, 'site/demo/snapshot.json'), 'utf8'));
+    const thin = JSON.parse(fs.readFileSync(path.join(root, 'lib/demo-quotes-fallback.json'), 'utf8'));
+    assert.ok(Object.keys(rich.quotes || {}).length >= 50, 'fixture snapshot must be rich');
+    assert.ok(Object.keys(thin.quotes || {}).length <= 16, 'embedded fallback stays small');
+    let remoteHits = 0;
+    const result = await handleQuotesRequest({
+      mode: 'quotes',
+      query: { symbols: 'ABBV,ABNB' },
+      env: {
+        FINNHUB_API_KEY: 'fh-remote-allowlist-test',
+        VERCEL_URL: 'sixth-form-stocks.vercel.app',
+      },
+      cwd: path.join(root, 'does-not-exist-for-snapshot'),
+      seedSnap: thin,
+      cache: new Map(),
+      now: 1_700_000_000_000,
+      fetchImpl: async (url) => {
+        const href = String(url);
+        if (href.includes('/demo/snapshot.json')) {
+          remoteHits += 1;
+          return jsonResponse(200, rich);
+        }
+        if (href.includes('finnhub.io')) {
+          const sym = new URL(href).searchParams.get('symbol');
+          return jsonResponse(200, {
+            c: 100 + (sym === 'ABBV' ? 1 : 2),
+            pc: 99,
+            t: 1_700_000_000,
+            o: 99,
+            h: 101,
+            l: 98,
+            dp: 1,
+          });
+        }
+        throw new Error('unexpected fetch ' + href);
+      },
+    });
+    assert.ok(remoteHits >= 1, 'should fetch public snapshot when disk pack is missing');
+    assert.equal(result.statusCode, 200);
+    assert.ok(result.body.allowlist_size >= 50, 'remote snapshot must widen allowlist beyond embedded 16');
+    assert.ok(result.body.items.every((it) => it.status === 'ok'), 'ABBV/ABNB must be allowlisted after remote enrich');
+    assert.ok(!JSON.stringify(result.body).includes('fh-remote-allowlist-test'));
+  }
+
   // A17: mixed batch keeps allowlisted symbols as HTTP 200 with per-item rejects.
   {
     const result = await handleQuotesRequest({
