@@ -276,7 +276,8 @@ const Look43=window.Look43=(()=>{
       const openSymbol=(symbol)=>{
         if(!symbol)return;
         hideSuggest();
-        if(queryInput)queryInput.value=symbol;
+        // Clear typed query after a successful pick so later views aren't polluted.
+        if(queryInput){queryInput.value='';queryInput.removeAttribute('aria-activedescendant');}
         setSelected(symbol);
         changeView((document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode)?'overview':'home');
         paint();

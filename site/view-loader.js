@@ -10,7 +10,7 @@
     '/chart-research.js',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.9.6',
-    '/look43.js?v=6.11.0',
+    '/look43.js?v=6.11.3',
     '/design.js?v=6.8.7',
     '/desk68.js?v=6.8.0',
     '/signal.js',
@@ -45,7 +45,7 @@
 
   const BUNDLES = {
     heatmap: {
-      scripts: ['/heatmap.js?v=4.6.0'],
+      scripts: ['/heatmap.js?v=4.6.1'],
       styles: ['/heatmap.css?v=4.6.0'],
     },
     screener: {

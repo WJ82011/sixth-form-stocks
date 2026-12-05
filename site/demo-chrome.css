@@ -623,16 +623,16 @@ html[data-demo-mode='true'][data-quote-source='live'] body.look43-on #look43-fee
   html[data-demo-mode='true'] body.look43-on .desk-ribbon {
     left: 0;
     top: auto;
-    bottom: 64px;
+    bottom: 60px;
     z-index: 90;
   }
   html[data-demo-mode='true'] body.look43-on .page-scroll {
-    padding: 120px 12px 120px !important;
+    padding: 88px 12px 104px !important;
   }
   html[data-demo-mode='true'] body.look43-on .look43-rail {
     height: auto;
-    min-height: 64px;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    min-height: 56px;
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
   }
   html[data-demo-mode='true'] body.look43-on .look43-rail button {
     display: flex;
@@ -640,7 +640,7 @@ html[data-demo-mode='true'][data-quote-source='live'] body.look43-on #look43-fee
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-height: 52px;
+    min-height: 48px;
     font-size: 9px;
     line-height: 1.15;
     color: #c5d4e4;
@@ -1239,27 +1239,29 @@ html[data-demo-mode='true'] body.look43-on .forecast-legend {
   padding: 8px 10px;
 }
 
-/* Mobile look43 top — keep Standard/Professional readable; avoid clipped labels. */
+/* Mobile look43 top — two-row chrome; keep Standard/Professional readable; no title clip. */
 @media (max-width: 900px) {
   html[data-demo-mode='true'] body.look43-on .look43-top {
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 6px 8px;
+    padding: 6px 10px 8px;
   }
   html[data-demo-mode='true'] body.look43-on .look43-top-actions {
-    width: 100%;
-    justify-content: flex-start;
-    gap: 8px;
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: nowrap;
   }
   html[data-demo-mode='true'] body.look43-on #look43-mode button {
     padding: 7px 11px;
-    font-size: 11px;
+    font-size: 12px;
+    min-height: 36px;
   }
   html[data-demo-mode='true'] body.look43-on #look43-feed {
-    max-width: 11rem;
-    font-size: 10px;
+    display: none !important;
   }
   html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
-    padding: 128px 10px 120px !important;
+    padding: 88px 10px 104px !important;
   }
   html[data-demo-mode='true'] body.look43-on #view-intelligence .mdi-grid {
     grid-template-columns: 1fr;
@@ -1339,11 +1341,11 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
     line-height:1.45;
   }
   html[data-demo-mode='true'] body.look43-on #look43-mode{
-    flex:1 1 auto;
+    flex:0 1 auto;
   }
   html[data-demo-mode='true'] body.look43-on #look43-mode button{
-    flex:1;
-    min-height:42px;
+    flex:0 1 auto;
+    min-height:36px;
     font-size:12px;
   }
   html[data-demo-mode='true'] body.look43-on .desk-modes button{
@@ -1354,11 +1356,11 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
   }
   html[data-demo-mode='true'] body.look43-on .page-scroll,
   html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll{
-    padding-top:118px !important;
+    padding-top:88px !important;
   }
 }
 
-/* Wave C — A20 mobile chrome height · soft-hide honesty ribbon under look43 feed on narrow viewports */
+/* Stress P2 / A20 — compact mobile chrome · soft-hide honesty ribbon (badges remain in content) */
 @media (max-width: 760px) {
   html[data-demo-mode='true'] body.look43-on .desk-ribbon {
     display: none !important;
@@ -1366,7 +1368,7 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
   html[data-demo-mode='true'] body.look43-on .page-scroll,
   html[data-demo-mode='true'] body.look43-on[data-edition='signal'] .page-scroll,
   html[data-demo-mode='true'] body.look43-on[data-edition='professional'] .page-scroll {
-    padding-top: 122px !important;
+    padding-top: 88px !important;
     padding-bottom: 96px !important;
   }
   html[data-demo-mode='true'] body.look43-on .look43-rail {
@@ -1378,7 +1380,7 @@ html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::a
     min-width: 48px;
   }
   html[data-demo-mode='true'] body.look43-on #look43-query {
-    min-height: 44px;
+    min-height: 40px;
   }
   html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges button {
     min-height: 42px;

@@ -102,22 +102,30 @@ body[data-look=professional] .look43-side{gap:12px}
 #workspace60{color:#9eb0c9;font-size:13px}
 #workspace60 select{margin-left:6px;border:0;border-radius:999px;background:#121a2b;color:#d5e2f2;padding:8px 10px}
 @media(max-width:900px){
+  /* Stress P2 — two-row sticky chrome (brand+mode+icons / search); titles must clear header. */
   body.look43-on .page-scroll,
   body.look43-on .main .page-scroll,
   body.look43-on[data-edition="signal"] .page-scroll,
   body.look43-on[data-edition="professional"] .page-scroll,
   body.look43-on[data-edition="signal"] .main .page-scroll,
-  body.look43-on[data-edition="professional"] .main .page-scroll{padding:128px 12px 80px !important}
-  .look43-rail{top:auto;bottom:0;width:100%;height:64px;flex-direction:row;justify-content:space-around;padding:8px}
-  .look43-top{left:0;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
-  .look43-top-actions{width:100%;justify-content:flex-start;gap:8px}
-  #look43-mode{order:-1;flex:1 1 auto}
-  #look43-mode button{min-height:40px;padding:9px 14px;font-size:12px;font-weight:650}
-  #look43-feed{max-width:100%;flex:1 1 100%;min-width:0;font-size:11px;white-space:normal;line-height:1.35}
-  #look43-query{padding:10px 14px;font-size:13px}
+  body.look43-on[data-edition="professional"] .main .page-scroll{padding:92px 12px 80px !important}
+  .look43-rail{top:auto;bottom:0;width:100%;height:60px;flex-direction:row;justify-content:space-around;padding:6px}
+  .look43-top{left:0;flex-wrap:wrap;height:auto;min-height:0;padding:6px 10px 8px;gap:6px 8px;align-items:center}
+  .look43-top-actions{width:auto;flex:1 1 auto;min-width:0;justify-content:flex-end;gap:6px;flex-wrap:nowrap}
+  #look43-brand{font-size:15px}
+  #look43-mode{flex:0 1 auto;min-width:0}
+  #look43-mode button{min-height:36px;padding:7px 11px;font-size:12px;font-weight:650}
+  /* Feed duplicates honesty badges / ribbon on narrow — hide to reclaim a full row. */
+  #look43-feed{display:none !important}
+  #look43-search{order:5;flex:1 1 100%;min-width:100%}
+  #look43-query{padding:8px 12px;min-height:40px;font-size:13px;border-radius:14px}
+  #look43-customise{font-size:0;padding:7px;min-width:36px;min-height:36px}
+  #look43-customise::before{content:'⚙';font-size:13px}
+  #look43-theme,#look43-shortcuts{min-width:36px;min-height:36px;padding:6px 8px}
   #look43-board{grid-template-columns:minmax(0,1fr)}
   #look43-head,.look43-tools,.look43-ranges{flex-wrap:wrap}
   .look43-ranges{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .look43-rail button{min-width:44px;min-height:44px}
 }
 .move44{margin-top:12px;padding:14px 16px 8px;border-radius:18px;background:#0c1424;border:1px solid #24344c}
 .move44 header{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -180,24 +188,12 @@ body.look43-on.chart-modal-open .main-chart-panel.is-expanded{
   padding:0 10px;color:#d5e2f2;background:#121a2b;font-weight:750;
 }
 #look43-shortcuts:hover{background:var(--look43-blue);color:#fff;border-color:var(--look43-blue)}
+/* Stress P2 polish — keep Standard/Professional readable; final mobile inset ≤ ~24% of 390px. */
 @media(max-width:900px){
-  .look43-top{
-    height:auto;min-height:52px;padding:6px 10px 8px;gap:6px;
-    align-items:center;
-  }
-  #look43-brand{font-size:16px}
-  #look43-search{order:3;flex:1 1 100%}
-  #look43-query{padding:11px 14px;min-height:44px;font-size:14px;border-radius:14px}
-  .look43-top-actions{width:auto;flex:1;gap:6px;justify-content:flex-end}
-  #look43-customise{font-size:0;padding:8px;min-width:40px;min-height:40px}
-  #look43-customise::before{content:'⚙';font-size:14px}
-  #look43-feed{order:4;flex:1 1 100%;max-width:none;font-size:11px;margin-top:2px}
-  #look43-mode button{min-height:40px;padding:8px 12px}
-  .look43-rail button{min-width:48px;min-height:48px}
   body.look43-on .page-scroll,
   body.look43-on .main .page-scroll,
   body.look43-on[data-edition="signal"] .page-scroll,
   body.look43-on[data-edition="professional"] .page-scroll,
   body.look43-on[data-edition="signal"] .main .page-scroll,
-  body.look43-on[data-edition="professional"] .main .page-scroll{padding-top:108px !important;padding-bottom:88px !important}
+  body.look43-on[data-edition="professional"] .main .page-scroll{padding-top:88px !important;padding-bottom:88px !important}
 }
