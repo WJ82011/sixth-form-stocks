@@ -7,6 +7,15 @@ This desk is a **UK sixth-form admissions portfolio**: reliable, fast, broad sto
 
 ---
 
+## Agent rules (Cursor + Codex)
+
+1. **Context7 before library work.** Always query **Context7 MCP** for up-to-date documentation before writing or refactoring code that uses a frontend framework, styling library, or charting library. Do not rely on training-data APIs for those surfaces. Project MCP config: `.cursor/mcp.json` (`context7` + `playwright`). Prefer Playwright MCP for headless visual checks of pages/charts when verifying UI.
+2. **No paid third-party APIs.** Never introduce paid third-party APIs or services that require paid API keys. Use only **free-tier** or **key-free** sources with **server-side caching**. Keep existing **Finnhub** + **Massive** free-tier wiring and honesty labels (`LIVE · CACHED`, `SNAPSHOT`, `DEMO`, `DEMO REPLAY`). No Yahoo scrape; no invented ticks.
+3. **Consistent market formatting.** Format stock prices, percentages, market caps, and timestamps consistently via the helpers in `site/app.js` (`fmtPrice`, `fmtUnit`, `fmtPct`, `fmtNum`, `en-GB` clocks). Missing/null market data → `—` / `Unavailable` / blank — **never invent** a tick, close, market cap, or fundamental.
+4. **Keep `Backlog.md` current.** When you complete a tracked task, update root `Backlog.md` (mark done / move notes). Do not leave the backlog stale relative to what shipped.
+
+---
+
 ## Tech stack (as actually used)
 
 There is **no root `package.json`**, no npm dependency tree, and no TypeScript / bundler toolchain. Do not invent one.
@@ -33,6 +42,8 @@ UI direction to preserve: soft curved corners (`--radius` / card radii) and gree
 
 ```
 .
+├── AGENTS.md              # This file — Cursor/Codex rules, stack, honesty
+├── Backlog.md             # Living task checklist (update when work ships)
 ├── server.py              # Mac workstation HTTP API + static site/
 ├── *.py                   # Feature modules imported by server.py (desk, lab3, tape helpers, …)
 ├── api/                   # Vercel serverless entrypoints (thin wrappers)
@@ -42,6 +53,7 @@ UI direction to preserve: soft curved corners (`--radius` / card radii) and gree
 ├── tests/                 # Offline Python + Node regression (no provider keys required)
 ├── tools/                 # Snapshot export, catalog/listings helpers, verify servers
 ├── docs/                  # Deploy notes (DEPLOY-VERCEL.md)
+├── .cursor/mcp.json       # Context7 + Playwright MCP for local Cursor agents
 ├── .github/workflows/     # ci.yml, vercel-production.yml, refresh-demo-snapshot.yml
 └── vercel.json            # Static output + function includeFiles + rewrites/headers
 ```
@@ -103,19 +115,20 @@ Other views reuse the same patterns (`Intl.NumberFormat('en-GB'|currency)`, `en-
 
 ## Strict coding standards
 
-1. **No Yahoo Finance scraping** (or any undocumented scrape). Use Finnhub, Massive, Coinbase, SEC, FRED as already wired.
-2. **No invented ticks, closes, fundamentals, or forecast fills.** Missing stays missing; forecasts stay labelled research scenarios.
+1. **No Yahoo Finance scraping** (or any undocumented scrape). Use Finnhub, Massive, Coinbase, SEC, FRED as already wired — free-tier / key-free only; never add paid providers.
+2. **No invented ticks, closes, fundamentals, or forecast fills.** Missing stays missing (`—`); forecasts stay labelled research scenarios.
 3. **Honesty labels are mandatory** on public and mixed modes:
    - `LIVE · CACHED` / `LIVE QUOTES (CACHED)` — serverless/REST last print with cache, **not** a tick tape
    - `SNAPSHOT` / `SNAPSHOT · DEMO DATA` / `SNAPSHOT · YYYY-MM-DD` — bundled or dated snapshot
    - `DEMO` — labelled sample / bundle fields
    - `DEMO REPLAY` — remapped sample tape prints, not live Finnhub executions
 4. **Preserve soft curves and green/red up-down shading** (Standard simpler; Professional denser). Do not flatten the desk into a generic card grid unless fixing a real bug.
-5. **Prefer Composer** for implementation; avoid paid model/API sprawl.
-6. **Secrets only via Cursor Dashboard / Vercel / GitHub Actions secret stores.** Never paste key values into chat, commits, `site/`, or client JS. Boolean presence checks only (`tools/check-demo-provider-keys.py`).
+5. **Prefer Composer** for implementation; avoid paid model/API sprawl. Query Context7 before framework / CSS / chart library changes.
+6. **Secrets only via Cursor Dashboard / Vercel / GitHub Actions secret stores.** Never paste key values into chat, commits, `site/`, client JS, or `.cursor/mcp.json`. Boolean presence checks only (`tools/check-demo-provider-keys.py`). Optional local Context7 auth: set `CONTEXT7_API_KEY` in the agent environment (not in git).
 7. **Do not change website features** when the task is docs/CI-only. Keep PRs scoped.
 8. **Symbol validation** — stick to existing regex intent (`^[A-Z0-9][A-Z0-9.\-:_]{0,…}$`); reject path-like input.
 9. **Public vs Mac** — public host auto-demo on `*.vercel.app` / `sixth-form-stocks` hosts; Mac `8765` stays live workstation. Do not break that split.
+10. **Backlog hygiene** — update `Backlog.md` when completing work; cross-check `DEVELOPMENT-ROADMAP.txt` / Project tracker notes when relevant.
 
 ### Local quality gates (existing runners)
 

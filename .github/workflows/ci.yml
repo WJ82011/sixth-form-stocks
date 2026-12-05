@@ -164,3 +164,23 @@ jobs:
           test -f tests/run_javascript.cjs
           test -f tests/run_reliability.py
           echo "Offline runners present."
+
+      - name: Confirm agent governance files
+        run: |
+          set -euo pipefail
+          # Docs/workflow surface for Cursor + Codex (no website feature files).
+          test -f AGENTS.md
+          test -f Backlog.md
+          test -f .cursor/mcp.json
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          mcp = json.loads(pathlib.Path('.cursor/mcp.json').read_text(encoding='utf-8'))
+          servers = mcp.get('mcpServers') or {}
+          for name in ('context7', 'playwright'):
+              if name not in servers:
+                  sys.exit(f'.cursor/mcp.json missing mcpServers.{name}')
+          print('Agent governance files OK')
+          PY
