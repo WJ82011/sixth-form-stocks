@@ -373,6 +373,20 @@ assert.ok(hostMode.includes('.tmp.now'), 'anonymous Vercel *.tmp.now hosts auto-
 assert.ok(hostMode.includes('.vercel.app'), 'production *.vercel.app hosts auto-enable without ?demo=1');
 assert.ok(hostMode.includes("params.get('demo') === 'local'"), 'loopback ?demo=local stays supported');
 assert.ok(cloud.includes('v3Calc'), 'cloud host uses precomputed demo portfolio calc');
+assert.ok(cloud.includes('concentrationFromInsights'), 'cloud host enriches demo concentration without inventing marks');
+assert.ok(cloud.includes('enrichInsights'), 'cloud host attaches concentration to seeded insights');
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8').includes('Portfolio concentration'),
+  'practice portfolio UI shows concentration view'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8').includes('concentrationFromHoldings'),
+  'practice portfolio can derive −10% largest-holding impact from marked holdings'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'insights46.py'), 'utf8').includes('concentration_shock'),
+  'insights46 computes labelled largest-holding shock'
+);
 assert.ok(cloud.includes('workspace?.v3') || cloud.includes('workspace.v3'), 'cloud host serves seeded V3 workspace');
 assert.ok(cloud.includes('buildCompare52'), 'cloud host builds compare52 from bundled closes');
 assert.ok(cloud.includes('buildChartCompare'), 'cloud host builds chart-compare from bundled closes');

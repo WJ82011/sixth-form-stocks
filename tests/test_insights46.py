@@ -61,6 +61,17 @@ class InsightTests(unittest.TestCase):
         self.assertAlmostEqual(insight['comparison']['modifiedDietzPct'], 13)
         self.assertAlmostEqual(insight['comparison']['benchmarkPriceChangePct'], 10)
         self.assertEqual(insight['comparison']['flows'], [])
+        shock = insight['concentration']
+        self.assertEqual(shock['status'], 'ok')
+        self.assertEqual(shock['symbol'], 'AAA')
+        self.assertEqual(shock['shockPct'], -10)
+        self.assertEqual(shock['label'], 'HYPOTHETICAL')
+        self.assertTrue(shock['cashUnchanged'])
+        self.assertAlmostEqual(shock['holdingValueUSD'], 380)
+        self.assertAlmostEqual(shock['impactUSD'], -38)
+        self.assertAlmostEqual(shock['portfolioImpactPct'], -38 / 1130 * 100)
+        self.assertAlmostEqual(shock['stressedTotalUSD'], 1092)
+        self.assertIn('Hypothetical', shock['notice'])
 
     def test_missing_price_is_labelled_and_allocation_uses_cost(self):
         ledger, _marks = self.worked()
@@ -73,6 +84,41 @@ class InsightTests(unittest.TestCase):
         self.assertIsNone(insight['holdings'][0]['contributionUSD'])
         self.assertEqual(insight['comparison']['status'], 'withheld')
         self.assertIn('SPY comparison waits', insight['comparison']['notice'])
+        self.assertEqual(insight['concentration']['status'], 'withheld')
+        self.assertIsNone(insight['concentration']['impactUSD'])
+        self.assertIn('Need a saved mark', insight['concentration']['notice'])
+
+    def test_concentration_picks_largest_marked_holding(self):
+        ledger = [
+            record('DEPOSIT', 'd', amount=10000),
+            record('BUY', 'b1', symbol='AAA', quantity=10, price=100),
+            record('BUY', 'b2', symbol='BBB', quantity=40, price=50),
+        ]
+        marks = [mark('AAA', '2025-01-02', 100), mark('BBB', '2025-01-02', 50)]
+        insight = insights46.build(ledger, marks, {}, [], as_of='2025-01-02')
+        shock = insight['concentration']
+        # BBB value 2,000 vs AAA 1,000 — shock the larger marked name only.
+        self.assertEqual(shock['symbol'], 'BBB')
+        self.assertAlmostEqual(shock['holdingValueUSD'], 2000)
+        self.assertAlmostEqual(shock['impactUSD'], -200)
+        self.assertAlmostEqual(shock['portfolioImpactPct'], -200 / insight['recordedValueUSD'] * 100)
+        self.assertEqual(shock['status'], 'ok')
+
+    def test_partial_concentration_when_sibling_unpriced(self):
+        ledger = [
+            record('DEPOSIT', 'd', amount=5000),
+            record('BUY', 'b1', symbol='AAA', quantity=10, price=100),
+            record('BUY', 'b2', symbol='BBB', quantity=10, price=50),
+        ]
+        marks = [mark('AAA', '2025-01-02', 120)]
+        insight = insights46.build(ledger, marks, {}, [], as_of='2025-01-02')
+        shock = insight['concentration']
+        self.assertEqual(shock['status'], 'partial')
+        self.assertEqual(shock['symbol'], 'AAA')
+        self.assertAlmostEqual(shock['impactUSD'], -120)
+        self.assertIsNone(shock['portfolioImpactPct'])
+        self.assertIsNone(shock['stressedTotalUSD'])
+        self.assertIn('withheld', shock['notice'].lower())
 
     def test_missing_spy_close_keeps_the_portfolio_figure(self):
         ledger, marks = self.worked()

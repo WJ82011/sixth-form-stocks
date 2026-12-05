@@ -137,6 +137,58 @@
     return (state?.ledger || []).map((row) => row?.id).filter(Boolean).join('|');
   }
 
+  function concentrationFromInsights(insights, portfolio, shockPct) {
+    const pct = Number.isFinite(shockPct) ? shockPct : -10;
+    const rows = Array.isArray(insights?.holdings) ? insights.holdings : [];
+    const priced = rows.filter((row) => Number.isFinite(row?.valueUSD));
+    const base = {
+      status: 'withheld',
+      shockPct: pct,
+      label: 'HYPOTHETICAL',
+      cashUnchanged: true,
+      notice:
+        'Need a saved mark (within seven days) for at least one open holding before this concentration scenario can run. Missing prices stay missing.',
+    };
+    if (!priced.length) return base;
+    const largest = priced
+      .slice()
+      .sort((a, b) => b.valueUSD - a.valueUSD || String(a.symbol).localeCompare(String(b.symbol)))[0];
+    const impact = largest.valueUSD * pct / 100;
+    const total = Number.isFinite(insights?.recordedValueUSD)
+      ? insights.recordedValueUSD
+      : Number.isFinite(portfolio?.totalValueUSD)
+        ? portfolio.totalValueUSD
+        : null;
+    const complete = Boolean((insights?.complete ?? portfolio?.complete) && Number.isFinite(total) && total > 0);
+    return {
+      status: complete ? 'ok' : 'partial',
+      shockPct: pct,
+      label: 'HYPOTHETICAL',
+      cashUnchanged: true,
+      symbol: largest.symbol,
+      holdingValueUSD: largest.valueUSD,
+      weightPct: Number.isFinite(largest.sharePct) ? largest.sharePct : null,
+      impactUSD: impact,
+      portfolioImpactPct: complete ? (impact / total) * 100 : null,
+      stressedTotalUSD: complete ? total + impact : null,
+      priceDate: largest.priceDate || null,
+      priceNote: largest.priceNote || '',
+      notice: complete
+        ? 'Hypothetical only · DEMO labelled marks · not a forecast. Applies ' +
+          pct +
+          '% to the largest marked holding. Cash unchanged.'
+        : 'Hypothetical only · DEMO labelled marks · not a forecast. Portfolio % impact withheld until every open holding has a usable mark.',
+    };
+  }
+
+  function enrichInsights(insights, portfolio) {
+    const next = insights && typeof insights === 'object' ? clone(insights) : { openCostUSD: 0, holdings: [], companies: [], sectors: [] };
+    if (!next.concentration || next.concentration.status == null) {
+      next.concentration = concentrationFromInsights(next, portfolio, -10);
+    }
+    return next;
+  }
+
   function v3Calculate(body) {
     const incoming = body?.state && typeof body.state === 'object' ? body.state : null;
     const state = incoming ? clone(incoming) : defaultV3State();
@@ -144,15 +196,16 @@
     const seedIds = demoLedgerIds(snapshot?.workspace?.v3);
     const useSeeded = Boolean(calc?.portfolio) && demoLedgerIds(state) === seedIds && seedIds.length > 0;
     if (useSeeded) {
+      const portfolio = {
+        ...clone(calc.portfolio),
+        notice:
+          calc.notice ||
+          'Portfolio demo · labelled synthetic holdings · practice ledger only.',
+      };
       return {
         state,
-        portfolio: {
-          ...clone(calc.portfolio),
-          notice:
-            calc.notice ||
-            'Portfolio demo · labelled synthetic holdings · practice ledger only.',
-        },
-        insights: clone(calc.insights) || { openCostUSD: 0, holdings: [], companies: [], sectors: [] },
+        portfolio,
+        insights: enrichInsights(clone(calc.insights) || { openCostUSD: 0, holdings: [], companies: [], sectors: [] }, portfolio),
         performance: clone(calc.performance) || {
           status: 'insufficient',
           notice: 'Demo sample ledger · checkpoints stay on your Mac.',
@@ -176,7 +229,7 @@
         notice:
           'Practice ledger stays in this browser on the public demo. Seeded sample marks apply only to the bundled demo ledger.',
       },
-      insights: { openCostUSD: 0, holdings: [], companies: [], sectors: [], notice: 'Open the Mac app for full allocation charts after edits.' },
+      insights: enrichInsights({ openCostUSD: 0, holdings: [], companies: [], sectors: [], notice: 'Open the Mac app for full allocation charts after edits.' }, { complete: true, totalValueUSD: cash || 0 }),
       performance: {
         status: 'insufficient',
         notice: 'Save dated marks on your Mac to measure performance.',
