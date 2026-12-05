@@ -1,0 +1,166 @@
+name: CI
+
+# Market Desk has no package.json / npm toolchain. Quality gates mirror the
+# real stack: Node syntax for api/ + lib/, Python compile for server.py, and a
+# production static-package check (vercel.json ships site/ with buildCommand null).
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Syntax, package, production gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          # No package.json / lockfile / requirements.txt — desk is vanilla JS +
+          # Python stdlib. Runtimes above are the only install surface.
+          if [ -f package.json ]; then
+            echo "::error::Unexpected package.json — update this workflow before using npm ci."
+            exit 1
+          fi
+          echo "No npm/pip project manifests; skipping install."
+          node -v
+          python3 --version
+
+      - name: Node syntax (api/, lib/, critical site)
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find api lib -type f -name '*.js' -print0 | sort -z)
+          for file in \
+            site/cloud-host.js \
+            site/public-host-mode.js \
+            site/app.js \
+            site/release.js \
+            site/view-loader.js \
+            site/pro.js
+          do
+            node --check "$file"
+          done
+
+      - name: Load Vercel serverless handlers
+        run: |
+          set -euo pipefail
+          # Closest existing “unit” surface for api/: require the thin wrappers
+          # (same modules Vercel would load). No provider network calls on load.
+          node -e "
+            require('./api/quote');
+            require('./api/quotes');
+            require('./api/candles');
+            require('./api/saved-daily');
+            require('./api/movers');
+            require('./api/news');
+            require('./api/ask48');
+            require('./api/intelligence');
+            require('./api/crypto-quote');
+            require('./api/crypto-chart');
+            require('./api/crypto-board');
+            console.log('serverless handlers load OK');
+          "
+
+      - name: Python syntax (server + root modules)
+        run: |
+          set -euo pipefail
+          python3 -m py_compile server.py
+          # Compile every top-level *.py the Mac workstation imports alongside server.py
+          mapfile -t py_files < <(find . -maxdepth 1 -type f -name '*.py' | sort)
+          python3 -m py_compile "${py_files[@]}"
+          python3 -m py_compile tools/export-demo-snapshot.py tools/check-demo-provider-keys.py
+
+      - name: Verify production static package
+        run: |
+          set -euo pipefail
+          # vercel.json: buildCommand null, outputDirectory site — “build” = package intact.
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path('.')
+          vercel = json.loads((root / 'vercel.json').read_text(encoding='utf-8'))
+          if vercel.get('outputDirectory') != 'site':
+              sys.exit('vercel.json outputDirectory must be site')
+          if vercel.get('buildCommand') not in (None, '', 'null'):
+              # Explicit null in JSON becomes None; reject accidental build inventing.
+              sys.exit(f"unexpected buildCommand: {vercel.get('buildCommand')!r}")
+
+          critical = [
+              'index.html',
+              'app.js',
+              'view-loader.js',
+              'release.js',
+              'cloud-host.js',
+              'public-host-mode.js',
+              'demo-wiring.js',
+              'demo-polish.js',
+              'demo-chrome.css',
+              'pro-dashboard.js',
+              'pro-dashboard.css',
+              'pro.js',
+              'pro.css',
+              'terminal.js',
+              'terminal.css',
+              'look43.js',
+              'look43.css',
+              'chart43.js',
+              'motion.css',
+              'v43.css',
+              'styles.css',
+              'tape.js',
+              'tape.css',
+              'market-hours.js',
+              'demo/snapshot.json',
+          ]
+          missing = [p for p in critical if not (root / 'site' / p).is_file()]
+          if missing:
+              sys.exit('missing critical site assets: ' + ', '.join(missing))
+
+          api_expected = [
+              'quote.js', 'quotes.js', 'candles.js', 'saved-daily.js', 'movers.js',
+              'news.js', 'ask48.js', 'intelligence.js',
+              'crypto-quote.js', 'crypto-chart.js', 'crypto-board.js',
+          ]
+          missing_api = [p for p in api_expected if not (root / 'api' / p).is_file()]
+          if missing_api:
+              sys.exit('missing api entrypoints: ' + ', '.join(missing_api))
+
+          fallback = root / 'lib' / 'demo-quotes-fallback.json'
+          if not fallback.is_file():
+              sys.exit('missing lib/demo-quotes-fallback.json')
+
+          print('production static package OK')
+          PY
+
+      - name: Confirm existing offline runners
+        run: |
+          set -euo pipefail
+          # Closest package.json-style test entrypoints in this repo (stdlib only).
+          # PR CI uses syntax + production package gates above; full suites stay local:
+          #   python3 tests/run_all.py
+          #   node tests/run_javascript.cjs
+          #   python3 tests/run_reliability.py
+          test -f tests/run_all.py
+          test -f tests/run_javascript.cjs
+          test -f tests/run_reliability.py
+          echo "Offline runners present."
