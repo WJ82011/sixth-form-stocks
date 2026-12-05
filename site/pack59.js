@@ -6,7 +6,7 @@ const Pack59=(()=>{
   function host(){
     const view=document.getElementById('view-reports');
     if(!view||document.getElementById('pack59'))return;
-    view.insertAdjacentHTML('afterbegin','<article class="surface crypto57-panel" id="pack59"><h2>Company research pack</h2><p class="crypto38-foot" id="pack59-note">Only sections with saved evidence are included.</p><div class="crypto38-tools"><label>Company <input id="pack59-symbol" value="TTWO" aria-label="Company"></label><div id="pack59-sections"></div></div><label>Overview wording<textarea id="pack59-wording" rows="3"></textarea></label><div class="crypto38-tools"><button type="button" class="ghost-btn" id="pack59-preview">Build preview</button><button type="button" class="ghost-btn" id="pack59-save">Save edition</button><button type="button" class="ghost-btn" id="pack59-edition">New edition</button><button type="button" class="ghost-btn" id="pack59-export">Export HTML</button><button type="button" class="ghost-btn" id="pack59-explain">Explain in Intelligence</button></div><p class="crypto38-foot">Compare <input id="pack59-older" aria-label="Older edition"> with <input id="pack59-newer" aria-label="Newer edition"> <button type="button" class="ghost-btn" id="pack59-compare">Show what changed</button></p><div id="pack59-results"></div></article>');
+    view.insertAdjacentHTML('afterbegin','<article class="surface crypto57-panel" id="pack59"><h2>Company research pack</h2><p class="crypto38-foot" id="pack59-note">Only sections with saved evidence are included. For a one-page admissions sheet of the selected company card + chart range, use Overview → Evidence pack.</p><div class="crypto38-tools"><label>Company <input id="pack59-symbol" value="TTWO" aria-label="Company"></label><div id="pack59-sections"></div></div><label>Overview wording<textarea id="pack59-wording" rows="3"></textarea></label><div class="crypto38-tools"><button type="button" class="ghost-btn" id="pack59-preview">Build preview</button><button type="button" class="ghost-btn" id="pack59-save">Save edition</button><button type="button" class="ghost-btn" id="pack59-edition">New edition</button><button type="button" class="ghost-btn" id="pack59-export">Export HTML</button><button type="button" class="ghost-btn" id="pack59-onepage">Export one-page evidence</button><button type="button" class="ghost-btn" id="pack59-explain">Explain in Intelligence</button></div><p class="crypto38-foot">Compare <input id="pack59-older" aria-label="Older edition"> with <input id="pack59-newer" aria-label="Newer edition"> <button type="button" class="ghost-btn" id="pack59-compare">Show what changed</button></p><div id="pack59-results"></div></article>');
     document.getElementById('pack59-sections').innerHTML=sections.map(id=>`<label><input type="checkbox" data-pack-section="${id}" checked> ${labels[id]}</label>`).join('');
   }
   function selected(){return [...document.querySelectorAll('[data-pack-section]:checked')].map(box=>box.dataset.packSection);}
@@ -63,6 +63,31 @@ const Pack59=(()=>{
       link.href=URL.createObjectURL(blob);
       link.download='MarketDesk-research-pack.html';
       link.click();
+    });
+    document.getElementById('pack59-onepage').addEventListener('click',async()=>{
+      try{
+        const ident=sessionStorage.getItem('md-pack59');
+        if(ident){
+          const response=await fetch('/api/v3/pack59?id='+encodeURIComponent(ident)+'&export=onepage');
+          const data=await response.json();
+          if(!response.ok||data.error)throw Error(data.error||'One-page evidence could not be built from the saved pack.');
+          const stamp=new Date().toISOString().slice(0,10);
+          const base='MarketDesk-evidence-'+(data.pack?.symbol||'pack')+'-'+stamp;
+          const htmlBlob=new Blob([data.html||''],{type:'text/html'});
+          const csvBlob=new Blob([data.csv||''],{type:'text/csv;charset=utf-8'});
+          const htmlLink=document.createElement('a');htmlLink.href=URL.createObjectURL(htmlBlob);htmlLink.download=base+'.html';htmlLink.click();
+          const csvLink=document.createElement('a');csvLink.href=URL.createObjectURL(csvBlob);csvLink.download=base+'.csv';csvLink.click();
+          return;
+        }
+        if(window.Evidence69&&typeof Evidence69.exportAll==='function'){
+          Evidence69.exportAll('both');
+          return;
+        }
+        throw Error('Save a research pack edition first, or export from Overview → Evidence pack.');
+      }catch(error){
+        const box=document.getElementById('pack59-results');
+        if(box)box.innerHTML=`<p class="crypto38-foot">${error.message||'One-page export failed.'}</p>`;
+      }
     });
     document.getElementById('pack59-explain').addEventListener('click',()=>{
       if(!window.Ask48)return;

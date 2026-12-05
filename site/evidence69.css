@@ -1,0 +1,37 @@
+/* One-page admissions evidence — soft print sheet matching desk curves. */
+#evidence69-print{display:none}
+.evidence69-doc{max-width:780px;margin:0 auto;color:#122033;font:400 14px/1.45 Georgia,"Iowan Old Style",serif}
+.evidence69-kind{font:700 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#2756a8;margin:0 0 8px}
+.evidence69-head h1{font:700 clamp(24px,3vw,34px)/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.evidence69-honesty{background:#eef4fb;border:1px solid #c9d8ec;border-radius:14px;padding:14px 16px;margin:0 0 22px}
+.evidence69-honesty strong{display:block;font:700 14px/1.35 -apple-system,sans-serif;margin-bottom:6px}
+.evidence69-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin:0 0 18px}
+.evidence69-panel{background:#f7fafc;border:1px solid #d5e0ec;border-radius:16px;padding:16px 18px}
+.evidence69-panel h2{font:700 16px/1.3 -apple-system,sans-serif;margin:0 0 10px}
+.evidence69-quote{font:700 28px/1.2 -apple-system,sans-serif;margin:0 0 8px}
+.evidence69-chg{font-size:14px;margin-left:8px;font-weight:700}
+.evidence69-chg.up{color:var(--green,#1a7f4b)}
+.evidence69-chg.down{color:var(--red,#b42318)}
+.evidence69-chg.flat{color:#5b6b7c}
+.evidence69-panel dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0 0}
+.evidence69-panel dt{font-size:11px;color:#5b6b7c}
+.evidence69-panel dd{margin:0;font:600 13px/1.35 -apple-system,sans-serif}
+.evidence69-panel svg{width:100%;height:140px;background:#f4f7fb;border-radius:12px;margin-top:10px}
+.evidence69-foot{margin-top:18px;font-size:12px;color:#5b6b7c;border-top:1px solid #d5e0ec;padding-top:12px}
+
+@media (max-width:700px){
+  .evidence69-grid,.evidence69-panel dl{grid-template-columns:1fr}
+}
+
+@media print{
+  @page{size:A4;margin:14mm}
+  body.evidence69-print-mode{background:white!important;color:#122033!important}
+  body.evidence69-print-mode .app,
+  body.evidence69-print-mode .toast,
+  body.evidence69-print-mode .global-alert,
+  body.evidence69-print-mode .command-overlay,
+  body.evidence69-print-mode #atmosphere{display:none!important}
+  body.evidence69-print-mode #evidence69-print{display:block!important;position:static!important;background:white!important;color:#122033!important;padding:0!important;margin:0!important}
+  body.evidence69-print-mode .evidence69-honesty,
+  body.evidence69-print-mode .evidence69-panel{break-inside:avoid}
+}

@@ -32,6 +32,7 @@
     '/practice67.js?v=6.7.0',
     '/events42.js?v=6.11.1-earn1',
     '/v43.js?v=6.9.6',
+    '/evidence69.js?v=6.11.0-evidence1',
   ];
 
   const BOOT_STYLES = [
@@ -41,6 +42,7 @@
     '/v43.css?v=6.9.7',
     '/pro-dashboard.css?v=6.11.1',
     '/ta-desk.css?v=6.9.17',
+    '/evidence69.css?v=6.11.0-evidence1',
   ];
 
   const BUNDLES = {
@@ -114,7 +116,7 @@
         '/scenario53.js?v=5.3.0b',
         '/strategy54.js?v=5.4.0',
         '/scanner55.js?v=6.0.0d',
-        '/pack59.js?v=5.9.0',
+        '/pack59.js?v=5.9.1-evidence1',
         '/stress58.js?v=5.8.0',
         '/tracker65.js?v=6.5.0',
       ],
