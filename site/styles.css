@@ -65,3 +65,10 @@ body.chart-modal-open{overflow:hidden}
 @media(max-width:730px){.forecast-validation-head{flex-direction:column;gap:3px}.forecast-validation-grid{grid-template-columns:1fr}}
 
 .quotes-refresh-status{margin:10px 0 0;max-width:42rem;color:var(--muted);font:500 11px/1.55 var(--font)}
+
+.tutor-walkthrough { margin-bottom: 16px; }
+.tutor-walkthrough [hidden] { display: none; }
+#tutor-guide { padding: 14px 16px; }
+#tutor-guide h2 { font-size: 1rem; margin: 0; }
+#tutor-guide p { margin: 6px 0 12px; }
+#tutor-guide .page-actions { flex-wrap: wrap; justify-content: flex-start; }
