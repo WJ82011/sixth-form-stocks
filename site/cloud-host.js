@@ -999,21 +999,27 @@
     // Never invent a sine-wave path that could be mistaken for live ticks.
     const points = [];
     const floor = Number.isFinite(sinceMs) ? sinceMs : start - 86400000;
+    const windowMs = Math.max(0, start - floor);
+    // Overview 1H/1D (and similar short windows) must stay tape-only. Mixing an
+    // EOD dailyBar into a remapped intraday window creates a jagged frankenstein path.
+    const shortWindow = windowMs <= 2 * 86400000;
     const tape = tapePacket(sym, false, floor);
     for (const event of tape.events || []) {
       if (!Number.isFinite(event.t) || !Number.isFinite(event.p) || event.p <= 0) continue;
       if (event.t < floor || event.t > start + 60000) continue;
       points.push({ t: event.t, p: +event.p, source: 'demo_tape' });
     }
-    const bars = snapshot?.dailyBars?.[sym];
-    if (bars?.t?.length && bars?.c?.length) {
-      for (let i = 0; i < bars.t.length; i++) {
-        const raw = bars.t[i];
-        const t = raw < 1e12 ? raw * 1000 : raw;
-        const p = bars.c[i];
-        if (!Number.isFinite(t) || !Number.isFinite(p) || p <= 0) continue;
-        if (t < floor || t > start + 60000) continue;
-        points.push({ t, p: +p, source: 'demo_daily' });
+    if (!shortWindow) {
+      const bars = snapshot?.dailyBars?.[sym];
+      if (bars?.t?.length && bars?.c?.length) {
+        for (let i = 0; i < bars.t.length; i++) {
+          const raw = bars.t[i];
+          const t = raw < 1e12 ? raw * 1000 : raw;
+          const p = bars.c[i];
+          if (!Number.isFinite(t) || !Number.isFinite(p) || p <= 0) continue;
+          if (t < floor || t > start + 60000) continue;
+          points.push({ t, p: +p, source: 'demo_daily' });
+        }
       }
     }
     points.sort((a, b) => a.t - b.t);

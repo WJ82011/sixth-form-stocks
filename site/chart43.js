@@ -225,7 +225,7 @@ const Chart43=window.Chart43=(()=>{
     window.Look43?.refresh?.();
   }
   function paint(ctx,X,Y,points){
-    if(window.Annotate60)Annotate60.paint(ctx,X,Y,points);
+    // Annotate60 is painted once from drawChart — avoid doubled strokes/glyphs.
     const marks=window.Strategy54&&Strategy54.markers||[];
     if(marks.length&&points.length){
       ctx.save();

@@ -15,7 +15,8 @@ function chart(data){
  const lo=Math.min(100,...points.map(point=>point.index)),hi=Math.max(100,...points.map(point=>point.index)),span=hi-lo||1;
  const start=Date.parse(data.dates[0]),end=Date.parse(data.dates.at(-1));
  const paths=data.rows.map((row,index)=>{let prev=null;const path=row.points.map(point=>{const t=Date.parse(point.date),x=36+(t-start)/(end-start||1)*820,y=24+(hi-point.index)/span*180,move=!prev||t-prev>5*86400000;prev=t;return (move?'M':'L')+x.toFixed(1)+','+y.toFixed(1);}).join(' ');return '<path d="'+path+'" class="v3-line v3-line-'+index+'"/>';}).join('');
- return '<div class="v3-legend">'+data.rows.map((row,index)=>'<span class="v3-series-'+index+'">'+esc(row.symbol)+' · '+esc(row.latestDate)+' latest · '+row.returnPct.toFixed(2)+'%</span>').join('')+'</div><svg viewBox="0 0 900 250" role="img" aria-label="Four company comparison rebased to one hundred"><line x1="36" x2="856" y1="'+(24+(hi-100)/span*180)+'" y2="'+(24+(hi-100)/span*180)+'" class="v3-grid-line"/>'+paths+'<text x="36" y="242">'+esc(data.start)+'</text><text x="740" y="242">'+esc(data.end)+'</text></svg>';
+ const axisDay=day=>{const t=Date.parse(String(day)+'T12:00:00Z');return Number.isFinite(t)?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):String(day||'');};
+ return '<div class="v3-legend">'+data.rows.map((row,index)=>'<span class="v3-series-'+index+'">'+esc(row.symbol)+' · '+esc(row.latestDate)+' latest · '+row.returnPct.toFixed(2)+'%</span>').join('')+'</div><svg viewBox="0 0 900 250" role="img" aria-label="Four company comparison rebased to one hundred"><line x1="36" x2="856" y1="'+(24+(hi-100)/span*180)+'" y2="'+(24+(hi-100)/span*180)+'" class="v3-grid-line"/>'+paths+'<text x="36" y="242">'+esc(axisDay(data.start))+'</text><text x="856" y="242" text-anchor="end">'+esc(axisDay(data.end))+'</text></svg>';
 }
 function render(data){
  current=data;

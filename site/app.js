@@ -1375,8 +1375,8 @@ function forecastStatus(note,active=false){const el=$('chart-forecast-legend');i
 function coverageStatus(points,cutoff,end,rawCount){
   const result=ChartResearch.coverage(points,cutoff,end);
   if(!result.count)return '0 recorded prices in '+E.range;
-  const earliest=new Date(result.first).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const latest=new Date(result.last).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const earliest=new Date(result.first).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const latest=new Date(result.last).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   return `${result.count} recorded prices · ${earliest} – ${latest}${rawCount>result.count?' · filtered for '+(E.heatmapWindow?.label||E.range):''}`;
 }
 async function loadChart(fetchHistorical=true,refreshDaily=false){
@@ -1433,12 +1433,16 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   }else if(['1H','1D'].includes(range)){
     // Finnhub WebSocket trades and current quote may extend the *local* 1D
     // observations, but never pretend to backfill the Mac's offline periods.
-    const lastTrade=E.trades.get(sym);
-    if(lastTrade&&lastTrade.t>=cutoff)actual.push({t:lastTrade.t,p:lastTrade.p,source:'finnhub_websocket'});
-    const quote=E.quotes.get(sym)?.quote;
-    if(quote&&quote.t*1000>=cutoff)actual.push({t:quote.t*1000,p:quote.c,source:'finnhub_quote'});
+    // Public DEMO / remapped tape must never splice a LIVE·CACHED REST quote into
+    // the path — that creates a false cliff while the badge says NOT LIVE CANDLES.
+    const demoSeries=E.demoMode||actual.some(pt=>['demo_fixture','demo_tape','demo_daily'].includes(pt.source));
+    if(!demoSeries){
+      const lastTrade=E.trades.get(sym);
+      if(lastTrade&&lastTrade.t>=cutoff)actual.push({t:lastTrade.t,p:lastTrade.p,source:'finnhub_websocket'});
+      const quote=E.quotes.get(sym)?.quote;
+      if(quote&&quote.t*1000>=cutoff)actual.push({t:quote.t*1000,p:quote.c,source:'finnhub_quote'});
+    }
     if(E.demoMode){
-      const demoSeries=actual.some(pt=>['demo_fixture','demo_tape','demo_daily'].includes(pt.source));
       const snapAsOf=window.MarketDeskHost?.snapshot?.heatmap?.end||window.MarketDeskHost?.snapshotGenerated||'';
       const asOfBit=snapAsOf&&/^\d{4}-\d{2}-\d{2}/.test(String(snapAsOf))?' · AS OF '+String(snapAsOf).slice(0,10):'';
       // Live quote mark ≠ live intraday candles. Free Massive Basic is EOD-only —
@@ -1600,6 +1604,8 @@ function drawChart(){
     from=points[0].t;
     to=points.at(-1).t;
   }
+  // Date ticks stay on observed closes; Ichimoku lead may extend plot `to` only.
+  let labelTo=to;
   if(!focus&&!yIsPercent&&typeof TaDesk!=='undefined'){
     const fwd=TaDesk.forwardMs?.()||0;
     if(fwd>0&&points.length){
@@ -1607,6 +1613,7 @@ function drawChart(){
       // Never apply this lead in Compare % — overlays are off and the gutter looked like a misaligned series.
       const span=Math.max(to-from,86400000);
       const lead=Math.min(fwd,Math.max(3*86400000,span*0.18));
+      labelTo=points.at(-1).t;
       to=Math.max(to,points.at(-1).t+lead);
     }
   }
@@ -1658,9 +1665,10 @@ function drawChart(){
       :{day:'numeric',month:'short',timeZone:'UTC'}));
   ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
   // Fewer vertical guides (ends + mid). Edge labels align inward so they are not clipped.
+  // Label stamps use observed closes (labelTo), not Ichimoku forward lead.
   if(!focus)for(const factor of [0,.5,1]){
-    const stamp=from+(to-from)*factor;
-    const x=pad.left+factor*histW;
+    const stamp=from+(labelTo-from)*factor;
+    const x=X(stamp);
     ctx.textAlign=factor===0?'left':factor===1?'right':'center';
     ctx.fillText(dateLabel(stamp),x,h-7);
     if(factor===0||factor===1)continue;
@@ -1709,8 +1717,9 @@ function drawChart(){
     }
   }
   else if(!focus){
-    // Soft curves + green/red up-down (matches candles / Professional mockup).
-    const up=points.at(-1).p>=(sessionReference?sessionReference.previous:points[0].p);
+    // Soft curves + green/red up-down match the observed-summary first→last %
+    // (not previous-close). Previous-close stays a separate dashed baseline.
+    const up=points.at(-1).p>=points[0].p;
     const colour=up?(isLight?'#1f9a63':'#3dd68c'):(isLight?'#c23d59':'#ff5d73');
     if(sessionReference){const baselineY=Y(sessionReference.previous);ctx.save();ctx.strokeStyle=isLight?'#65758b':'#9aafc4';ctx.lineWidth=1;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(pad.left,baselineY);ctx.lineTo(w-pad.right,baselineY);ctx.stroke();ctx.fillStyle=isLight?'#52647b':'#a7bbd0';ctx.font='10px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText('Provider previous close',pad.left+4,baselineY-6);ctx.restore();}
     // Draw every continuous observed segment independently. Older versions
@@ -1788,27 +1797,30 @@ function drawChart(){
   if(E.chartHover!==null){
     const mx=E.chartHover;
     if(!focus&&mx<=divide){
-      const pick=points.reduce((best,p)=>Math.abs(X(p.t)-mx)<Math.abs(X(best.t)-mx)?p:best,points[0]);
-      const px=X(pick.t),py=Y(pick.p);
+      let tipText='';
+      let px=0,py=0;
+      // Candle mode: snap exclusively to OHLC bars so tip C matches the crosshair.
+      if(!yIsPercent&&candleBars?.length){
+        const bar=candleBars.reduce((best,b)=>Math.abs(X(b.t)-mx)<Math.abs(X(best.t)-mx)?b:best,candleBars[0]);
+        px=X(bar.t);py=Y(bar.c);
+        tipText=`O ${fmtUnit(E.selected,bar.o)} · H ${fmtUnit(E.selected,bar.h)} · L ${fmtUnit(E.selected,bar.l)} · C ${fmtUnit(E.selected,bar.c)} · ${fmtChartStamp(bar.t,E.range)}`;
+      }else{
+        const pick=points.reduce((best,p)=>Math.abs(X(p.t)-mx)<Math.abs(X(best.t)-mx)?p:best,points[0]);
+        px=X(pick.t);py=Y(pick.p);
+        tipText=yIsPercent
+          ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}%`
+          :`Close · ${fmtUnit(E.selected,pick.p)} · ${fmtChartStamp(pick.t,E.range)}`;
+        if(yIsPercent&&compareSeries?.length){
+          const cmp=compareSeries.reduce((best,p)=>Math.abs(p.t-pick.t)<Math.abs(best.t-pick.t)?p:best,compareSeries[0]);
+          if(cmp)tipText+=` · ${E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%`;
+          tipText+=' · '+fmtChartStamp(pick.t,E.range);
+        }
+      }
       ctx.strokeStyle=isLight?'rgba(70,90,120,.45)':'rgba(180,205,230,.35)';ctx.lineWidth=1;ctx.setLineDash([]);
       ctx.beginPath();ctx.moveTo(px,pad.top);ctx.lineTo(px,plotBottom);ctx.moveTo(pad.left,py);ctx.lineTo(w-pad.right,py);ctx.stroke();
       ctx.fillStyle='#e8f4ff';ctx.beginPath();ctx.arc(px,py,4.2,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle=isLight?'#1f9a63':'#3dd68c';ctx.lineWidth=1.4;ctx.stroke();
       const tip=$('overview-tooltip');tip.classList.remove('hidden');
-      let tipText=yIsPercent
-        ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}%`
-        :`Close · ${fmtUnit(E.selected,pick.p)} · ${fmtChartStamp(pick.t,E.range)}`;
-      if(yIsPercent&&compareSeries?.length){
-        const cmp=compareSeries.reduce((best,p)=>Math.abs(p.t-pick.t)<Math.abs(best.t-pick.t)?p:best,compareSeries[0]);
-        if(cmp)tipText+=` · ${E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%`;
-        tipText+=' · '+fmtChartStamp(pick.t,E.range);
-      }
-      if(!yIsPercent&&candleBars?.length){
-        const bar=candleBars.reduce((best,b)=>Math.abs(X(b.t)-mx)<Math.abs(X(best.t)-mx)?b:best,candleBars[0]);
-        if(bar&&Math.abs(X(bar.t)-mx)<Math.max(12,histW/Math.max(candleBars.length,1))){
-          tipText=`O ${fmtUnit(E.selected,bar.o)} · H ${fmtUnit(E.selected,bar.h)} · L ${fmtUnit(E.selected,bar.l)} · C ${fmtUnit(E.selected,bar.c)} · ${fmtChartStamp(bar.t,E.range)}`;
-        }
-      }
       tip.textContent=tipText;
       // Keep long OHLC / compare tips inside the chart frame (esp. mobile).
       const tipMax=Math.max(160,w-16);

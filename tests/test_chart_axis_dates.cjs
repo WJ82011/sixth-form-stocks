@@ -37,4 +37,17 @@ const pacific = new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month
 assert.equal(utc, '3 Dec');
 assert.equal(pacific, '2 Dec', 'fixture proves the old local-tz bug still exists without UTC');
 
+
+const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
+const proCss = fs.readFileSync(path.join(root, 'site/pro-dashboard.css'), 'utf8');
+assert.match(app, /demoSeries=E\.demoMode\|\|actual\.some/);
+assert.match(app, /must never splice a LIVE/);
+assert.match(app, /labelTo/);
+assert.match(app, /Label stamps use observed closes/);
+assert.match(app, /Candle mode: snap exclusively to OHLC/);
+assert.match(cloud, /shortWindow/);
+assert.match(cloud, /must stay tape-only/);
+assert.match(proCss, /#chart-forecast-legend/);
+assert.doesNotMatch(fs.readFileSync(path.join(root, 'site/chart43.js'), 'utf8'), /Annotate60\.paint\(ctx,X,Y,points\)/);
+
 console.log('chart axis date / compare tip / tooltip wrap assertions passed');

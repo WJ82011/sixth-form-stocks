@@ -25,7 +25,7 @@
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.2',
-    '/chart43.js?v=6.11.0-chart1',
+    '/chart43.js?v=6.11.0-chart2',
     '/ta-desk.js?v=6.11.0-chart1',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
@@ -40,7 +40,7 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=6.11.0-pnl1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.11.1',
+    '/pro-dashboard.css?v=6.11.0-chart2',
     '/ta-desk.css?v=6.9.17',
     '/evidence69.css?v=6.11.0-evidence1',
   ];
@@ -85,7 +85,7 @@
       styles: ['/financial-health.css?v=4.0.0'],
     },
     comparison: {
-      scripts: ['/compare.js?v=6.11.0', '/compare52.js?v=6.11.0', '/desk61.js?v=6.11.0'],
+      scripts: ['/compare.js?v=6.11.0', '/compare52.js?v=6.11.0-chart2', '/desk61.js?v=6.11.0'],
       styles: ['/desk61.css?v=6.0.0e'],
     },
     'forecast-lab': {
