@@ -228,9 +228,9 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   const b=DeskMath.briefing(all,now);
   const demo=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
   const overview=window.HomeMarketOverview?.buildMarketOverview
-   ?window.HomeMarketOverview.buildMarketOverview(all,now,{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,snapshot:demo})
+   ?window.HomeMarketOverview.buildMarketOverview(all,now,{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,quoteLabel:window.publicQuoteSummary?.(),snapshot:demo})
    :null;
-  const honesty=overview?.honesty||(window.MarketDeskHost?.quoteSource==='live'?'LIVE·CACHED':demo?'DEMO':'SNAPSHOT');
+  const honesty=overview?.honesty||(window.MarketDeskHost?.quoteSource==='live'?window.publicQuoteSummary?.()||'EQUITY QUOTES':demo?'DEMO':'SNAPSHOT');
   const depth=overview?.paragraph?.text||'';
   const asOf=overview?.latestQuoteTime?time(overview.latestQuoteTime):'No quote time yet';
   $('desk-brief-title').textContent=b.available?`${b.up} rising. ${b.down} falling. ${b.flat} unchanged.`:b.total?'Your briefing is waiting for prices.':'Your next idea starts with a company.';
@@ -301,7 +301,8 @@ if(typeof window!=='undefined')window.Desk=(()=>{
     for(const [key,value] of Object.entries(priorNews)){
      if(value?.live||(value?.items||[]).some(item=>item&&item.live&&!item.demo))data.news[key]=value;
     }
-    for(const row of r.rows||[]){if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||!Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;const t=row.quoteTime/1000;if(!Number.isInteger(t)||(E.quotes.get(row.symbol)?.quote?.t||0)>=t)continue;E.quotes.set(row.symbol,{symbol:row.symbol,quote:{c:row.price,pc:row.previousClose,t},cached:true,source:'Finnhub saved quote snapshot',receivedAt:row.quoteFetchedAt});}
+    // Public quotes arrive through /api/quotes with their source, session and provider time.
+    if(!E.demoMode&&!window.MarketDeskHost?.demoMode)for(const row of r.rows||[]){if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||!Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;const t=row.quoteTime/1000;if(!Number.isInteger(t)||(E.quotes.get(row.symbol)?.quote?.t||0)>=t)continue;E.quotes.set(row.symbol,{symbol:row.symbol,quote:{c:row.price,pc:row.previousClose,t},cached:true,source:'Finnhub saved quote snapshot',receivedAt:row.quoteFetchedAt});}
     // Public host: upgrade DEMO desk headlines to LIVE /api/news without waiting for a manual refresh.
     const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
     if(publicHost){

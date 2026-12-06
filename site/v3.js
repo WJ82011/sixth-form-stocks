@@ -41,11 +41,11 @@ const V3=(()=>{
  function homeOverviewCard(watchRows){
   const helper=window.HomeMarketOverview;
   const demo=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
-  const summary=helper?.buildMarketOverview?helper.buildMarketOverview(watchRows||[],Date.now(),{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,snapshot:demo}):{window:{label:'Awaiting usable watchlist quotes'},count:0,up:0,down:0,flat:0,meanChangePct:null,latestQuoteTime:null,tone:'flat',paragraph:{text:'No usable watchlist comparisons yet.',honesty:'SNAPSHOT'},honesty:'SNAPSHOT'};
+  const summary=helper?.buildMarketOverview?helper.buildMarketOverview(watchRows||[],Date.now(),{demoMode:demo,quoteSource:window.MarketDeskHost?.quoteSource,quoteLabel:window.publicQuoteSummary?.(),snapshot:demo}):{window:{label:'Awaiting usable watchlist quotes'},count:0,up:0,down:0,flat:0,meanChangePct:null,latestQuoteTime:null,tone:'flat',paragraph:{text:'No usable watchlist comparisons yet.',honesty:'SNAPSHOT'},honesty:'SNAPSHOT'};
   const avg=finite(summary.meanChangePct)?(summary.meanChangePct>0?'+':'')+summary.meanChangePct.toFixed(2)+'%':'No average yet';
   const asOf=summary.latestQuoteTime?new Date(summary.latestQuoteTime).toLocaleString('en-GB',{timeZoneName:'short'}):'No saved quote time yet';
-  const honesty=summary.honesty||summary.paragraph?.honesty||(window.MarketDeskHost?.quoteSource==='live'?'LIVE·CACHED':demo?'DEMO':'SNAPSHOT');
-  const mode=honesty==='LIVE·CACHED'?'LIVE · CACHED quotes via host proxy':honesty==='DEMO'?'DEMO · labelled portfolio bundle':'SNAPSHOT · saved quote snapshots';
+  const honesty=summary.honesty||summary.paragraph?.honesty||(window.MarketDeskHost?.quoteSource==='live'?window.publicQuoteSummary?.()||'EQUITY QUOTES':demo?'DEMO':'SNAPSHOT');
+  const mode=window.MarketDeskHost?.quoteSource==='live'?honesty:honesty==='DEMO'?'DEMO · labelled portfolio bundle':'SNAPSHOT · saved quote snapshots';
   const depth=summary.paragraph?.text||'';
   const cls=summary.tone==='up'?'is-up':summary.tone==='down'?'is-down':'is-flat';
   return {

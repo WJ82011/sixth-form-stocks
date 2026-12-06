@@ -26,6 +26,7 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 ## Done (recent governance)
 
 - [x] Chart graph fixes: UTC en-GB axis dates, compare-% dual tooltip, mobile tooltip wrap, short-frame volume pad, tape 5.5.1 sync (MLS-148).
+- [x] Public equity quote session labels, provider timestamps and US directory search coverage.
 - [x] Chart honesty follow-ups: DEMO no live-quote splice; short history tape-only; Ichimoku labelTo; candle OHLC tip snap; Pro forecast legend; Annotate once; 1D colour vs % caption (MLS-149).
 - [x] Practice portfolio P&L story: day vs total, deposits / realised / unrealised, honest % only when marked history supports it, DEMO/HYPOTHETICAL badges (MLS-147).
 - [x] Root `AGENTS.md` with Context7, free-tier APIs, formatting, backlog rules (this PR).

@@ -158,6 +158,7 @@ function tapeRestQuoteBadge(sym){
   // Honesty for the quote hero must ignore WS trade prints that quoteFor prefers.
   const item=E.quotes.get(sym);
   if(!item?.quote)return {text:'NO DATA',cls:'is-empty'};
+  if(E.demoMode&&typeof publicQuoteBadge==='function')return publicQuoteBadge(sym,item);
   if(item.stale||item.mode==='stale')return {text:'STALE',cls:'is-stale'};
   if(typeof publicLiveQuotes==='function'&&publicLiveQuotes()&&!item.demoMode&&item.live!==false){
     return {text:'LIVE · CACHED',cls:'is-live'};
@@ -701,12 +702,12 @@ function tapeSyncTradesHonesty(){
   const banner=$('tape-trades-banner');
   if(banner){
     banner.hidden=!demo;
-    if(demo)banner.textContent='DEMO REPLAY · NOT LIVE PRINTS · remapped sample rows from the admissions bundle. LIVE · CACHED quotes above are a separate Finnhub REST last — never treat these rows as live ticks.';
+    if(demo)banner.textContent='DEMO REPLAY · NOT LIVE PRINTS · remapped sample rows from the admissions bundle. Equity quotes above are a separate Finnhub REST last — never treat these rows as live ticks.';
   }
   const foot=$('tape-table-foot');
   if(foot){
     foot.textContent=demo
-      ?'These times are remapped DEMO sample clocks for admissions — not Finnhub trade stamps, and not live prints. LIVE · CACHED quotes live in the hero / marquee / chips above.'
+      ?'These times are remapped DEMO sample clocks for admissions — not Finnhub trade stamps, and not live prints. The hero and marquee show separately labelled equity quotes.'
       :'Trade times come from Finnhub. The list only includes trades your app received. Pausing the display still records incoming trades while the app runs.';
   }
 }
@@ -825,7 +826,7 @@ function tapeRenderCadence(){
   if(el.dataset)el.dataset.mode=mode;
   else el.setAttribute?.('data-mode',mode);
   const quoteChip=liveQuotes
-    ?`<span class="tape-cadence-chip is-live">QUOTES · ${mix.live} LIVE·CACHED</span>`
+    ?`<span class="tape-cadence-chip is-live">QUOTES · ${mix.live} LIVE·CACHED · ${mix.closed||0} LAST RECORDED</span>`
     :(E.demoMode
       ?`<span class="tape-cadence-chip is-demo">QUOTES · SNAPSHOT / DEMO</span>`
       :`<span class="tape-cadence-chip">QUOTES · FINNHUB REST</span>`);
@@ -838,7 +839,7 @@ function tapeRenderCadence(){
   const note=`REST cache ~60s · ${when} · not WebSocket ticks`;
   el.innerHTML=`${quoteChip}${staleChip}${snapChip}${tradeChip}${miss}<span class="tape-cadence-note">${escapeHtml(note)}</span>`;
   // Keep a plain-text mirror for a11y / fixtures that do not parse HTML chips.
-  el.title=[liveQuotes?`QUOTES · ${mix.live} LIVE·CACHED`:(E.demoMode?'QUOTES · SNAPSHOT / DEMO':'QUOTES · FINNHUB REST'),E.demoMode?'TRADES · DEMO REPLAY':'TRADES · RECORDED / WS',note].filter(Boolean).join(' · ');
+  el.title=[liveQuotes?`QUOTES · ${mix.live} LIVE·CACHED · ${mix.closed||0} LAST RECORDED`:(E.demoMode?'QUOTES · SNAPSHOT / DEMO':'QUOTES · FINNHUB REST'),E.demoMode?'TRADES · DEMO REPLAY':'TRADES · RECORDED / WS',note].filter(Boolean).join(' · ');
 }
 function tapeRenderQuoteHero(){
   const el=$('tape-quote-hero');
@@ -857,7 +858,7 @@ function tapeRenderQuoteHero(){
     kicker.textContent=liveish?'LIVE · CACHED QUOTE · SELECTED'
       :stale?'STALE QUOTE · SELECTED'
       :demoish?'SNAPSHOT / DEMO QUOTE · SELECTED'
-      :day?'REST QUOTE · SELECTED'
+      :day?badge.text+' · SELECTED'
       :'QUOTE · SELECTED';
   }
   $('tape-quote-hero-sym').textContent=sym;
@@ -868,7 +869,7 @@ function tapeRenderQuoteHero(){
   const badgeEl=$('tape-quote-hero-badge');
   badgeEl.textContent=badge.text;
   badgeEl.className='tape-quote-hero-badge '+(badge.cls||'');
-  const asOf=day?.t?tapeQuoteAsOf({t:day.t}):'';
+  const asOf=day?.t?fmtDateTime(day.t):'';
   $('tape-quote-hero-meta').textContent=day?.last!=null
     ?(liveish
       ?`LIVE · CACHED Finnhub REST last${asOf?' · '+asOf:''} · hero live signal · not a recorded trade print`
@@ -997,7 +998,7 @@ function tapeRenderHealth(){
     ?document.querySelector('#view-tape .tape-health-rows > div:first-child strong')
     :null;
   if(providerRow)providerRow.textContent=E.demoMode?(typeof publicLiveQuotes==='function'&&publicLiveQuotes()?'FINNHUB QUOTES · DEMO TRADES':'DEMO BUNDLE'):'FINNHUB';
-  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. The quote hero / marquee may show LIVE · CACHED Finnhub REST lasts — that is the live signal. Trade rows stay DEMO REPLAY, not live prints. True tick tape needs Finnhub WebSocket via server.py on your Mac.':loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. The table stays empty until the recorded tape arrives — no invented ticks.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':connecting?'Opening the Finnhub WebSocket. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings for live trades on server.py. Public demo hosts stay DEMO / SNAPSHOT without inventing ticks.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
+  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. The quote hero and marquee show separately labelled Finnhub REST prices. Trade rows stay DEMO REPLAY, not live prints. True tick tape needs Finnhub WebSocket via server.py on your Mac.':loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. The table stays empty until the recorded tape arrives — no invented ticks.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':connecting?'Opening the Finnhub WebSocket. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings for live trades on server.py. Public demo hosts stay DEMO / SNAPSHOT without inventing ticks.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
 }
 function tapeRender(){
   if(!T.setup||E.view!=='tape'||T.pause)return;
@@ -1020,7 +1021,7 @@ function tapeDraw(events=null){
   note.classList.toggle('hidden',points.length>0);
   const alternate=quoteFor(T.symbol);
   const quoteHint=alternate&&alternate.type!=='live'&&alternate.p
-    ?(' Latest Finnhub '+(alternate.stale?'STALE quote':(/LIVE · CACHED/i.test(alternate.source||'')?'LIVE · CACHED quote':'quote snapshot'))+': '+tapePrice(T.symbol,alternate.p)+' at '+fmtDateTime(alternate.t)+' (quote ≠ trade).')
+    ?(' Latest Finnhub '+(tapeRestQuoteBadge(T.symbol).text+' quote')+': '+tapePrice(T.symbol,alternate.p)+' at '+fmtDateTime(alternate.t)+' (quote ≠ trade).')
     :'';
   note.textContent=points.length===1
     ?(E.demoMode?'One DEMO sample print. A second sample is needed before drawing a line.':'One trade recorded. A second trade is needed before drawing a line.')

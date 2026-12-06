@@ -84,7 +84,7 @@
   function honestyLabel(meta = {}){
     const demo = Boolean(meta.demoMode);
     const live = meta.quoteSource === 'live';
-    if (live) return 'LIVE·CACHED';
+    if (live) return meta.quoteLabel || 'LIVE·CACHED';
     if (demo) return 'DEMO';
     if (meta.snapshot) return 'SNAPSHOT';
     return 'SNAPSHOT';

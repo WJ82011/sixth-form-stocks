@@ -96,12 +96,17 @@
     return symbols
       .filter(Boolean)
       .map((sym) => {
-        const q = quote(sym);
+        const q = snapshot?.quotes?.[sym];
+        const valid = Number.isFinite(q?.c) && q.c > 0;
         return {
           symbol: sym,
-          quote: { c: q.c, t: sec, pc: q.pc, o: q.c - 0.3, h: q.c + 1.5, l: q.c - 1.6, dp: ((q.c - q.pc) / q.pc) * 100 },
+          quote: valid ? { ...q, t: Number.isInteger(q.t) ? q.t : null,
+            dp: q.pc > 0 ? ((q.c - q.pc) / q.pc) * 100 : null } : null,
           source: 'Portfolio demo bundle',
-          status: 'ok',
+          status: valid ? 'ok' : 'unavailable',
+          mode: 'snapshot',
+          demoMode: true,
+          live: false,
           cached: true,
         };
       });
@@ -894,7 +899,7 @@
       liveMarks: liveCount,
       quoteSource: window.MarketDeskHost?.quoteSource || 'snapshot',
       notice: liveCount
-        ? 'Live marks (cached REST quotes) on ' +
+        ? 'Provider equity quotes on ' +
           liveCount +
           ' allowlisted symbols · not a WebSocket tick feed · directory listings stay on the bundled snapshot.'
         : 'Bundled snapshot' +
@@ -915,18 +920,7 @@
         rows: [],
         notice: 'Demo screener bundle missing.',
       };
-    const quoteMs = start - 45 * 60000;
-    return {
-      ...base,
-      asOf: start,
-      rows: (base.rows || []).map((r) => ({
-        ...r,
-        quoteTime: quoteMs,
-        quoteFetchedAt: start,
-        financialsFetchedAt: start,
-        profileFetchedAt: start,
-      })),
-    };
+    return base;
   }
 
   function deskRows(symbols) {
@@ -944,7 +938,7 @@
         price: q.c,
         previousClose: q.pc,
         listingCurrency: 'USD',
-        quoteTime: mark?.t ? mark.t * 1000 : snapshot?.heatmap?.asOf || start,
+        quoteTime: mark?.t ? mark.t * 1000 : snapshot?.screener?.rows?.find(row => row.symbol === sym)?.quoteTime || null,
         quoteFetchedAt: start,
         changePct: +(((q.c - q.pc) / q.pc) * 100).toFixed(2),
       };
@@ -1453,7 +1447,7 @@
       const bySym = Object.fromEntries(screen.rows.map((r) => [r.symbol, r]));
       return {
         ...screen,
-        rows: syms.map((sym) => bySym[sym] || deskRows([sym])[0]),
+        rows: syms.map((sym) => window.MarketDeskHost?.liveMarks?.[sym] ? { ...bySym[sym], ...deskRows([sym])[0] } : bySym[sym] || deskRows([sym])[0]),
         movers: deskRows(syms.slice(0, 4)),
         news: deskNewsPacket(syms),
         asOf: start,
@@ -2063,6 +2057,7 @@
     for (const item of data?.items || []) {
       const q = item?.quote;
       // Only genuine live (or stale live) marks — never promote snapshot/DEMO fills as live heatmap marks.
+      if (item?.symbol) delete host.liveMarks[item.symbol];
       if (!item?.symbol || item.status !== 'ok' || !q) continue;
       if (item.demoMode || item.mixed || item.live === false || item.mode === 'snapshot') continue;
       if (!(Number.isFinite(q.c) && Number.isFinite(q.pc) && q.pc > 0)) continue;
@@ -2073,7 +2068,8 @@
         h: Number.isFinite(q.h) && q.h > 0 ? q.h : undefined,
         l: Number.isFinite(q.l) && q.l > 0 ? q.l : undefined,
         dp: Number.isFinite(q.dp) ? q.dp : ((q.c - q.pc) / q.pc) * 100,
-        t: Number.isInteger(q.t) ? q.t : Math.floor(Date.now() / 1000),
+        t: Number.isInteger(q.t) ? q.t : null,
+        session: item.session,
         stale: Boolean(item.stale || item.mode === 'stale'),
         mode: item.stale || item.mode === 'stale' ? 'stale' : 'live',
         cached: Boolean(item.cached),
@@ -2084,28 +2080,24 @@
   function markQuoteSource(data) {
     const host = window.MarketDeskHost;
     if (!host) return;
+    host.quoteItems ||= {};
+    for (const item of data?.items || []) if (item?.symbol) host.quoteItems[item.symbol] = item;
+    rememberLiveMarks(data);
     host.quoteProbeDone = true;
-    const live =
-      data &&
-      data.live === true &&
-      data.demoMode !== true &&
-      Array.isArray(data.items) &&
-      data.items.some((it) => it && it.status === 'ok' && it.quote && !it.demoMode);
+    const live = Object.values(host.quoteItems).some(item =>
+      item?.status === 'ok' && item.quote && !item.demoMode && item.live !== false && item.mode !== 'snapshot');
     const fellBack = Boolean(data?.fallback === 'snapshot' || data?.demoMode === true);
-    // Once LIVE, keep that chrome and merge new marks — a later snapshot miss for one
-    // movers expand chunk must not wipe liveMarks or flip the ribbon back to SNAPSHOT.
+    // Unrelated batches retain their own provenance.
     if (live) {
       host.quoteSource = 'live';
-      rememberLiveMarks(data);
-    } else if (host.quoteSource !== 'live') {
+    } else {
       host.quoteSource = 'snapshot';
       host.liveMarks = {};
-    } else {
-      return;
     }
     const stamp = snapshotStamp();
+    const quoteLabel = window.publicQuoteSummary?.() || 'AWAITING QUOTES';
     host.label = live
-      ? 'Public portfolio · LIVE QUOTES (CACHED)'
+      ? quoteLabel
       : stamp
         ? 'Public portfolio · SNAPSHOT · ' + stamp
         : 'Public portfolio · SNAPSHOT · DEMO DATA';
@@ -2116,32 +2108,32 @@
     };
     const ribbonRight = document.querySelector('.desk-ribbon-right');
     if (live) {
-      bind('top-status', 'LIVE QUOTES (CACHED)');
-      bind('side-identity-tagline', 'PUBLIC PORTFOLIO · LIVE QUOTES');
-      bind('connection-label', 'Live quotes (cached)');
+      bind('top-status', quoteLabel);
+      bind('side-identity-tagline', quoteLabel);
+      bind('connection-label', quoteLabel);
       bind(
         'connection-sub',
-        'LIVE · CACHED Finnhub REST quotes · short cache · latest print, not recorded trades · tape needs server.py'
+        quoteLabel
       );
-      bind('desk-session-label', 'LIVE QUOTES · CACHED');
+      bind('desk-session-label', quoteLabel);
       const deskLocal = document.querySelector('.desk-local');
-      if (deskLocal) deskLocal.textContent = 'Public portfolio · LIVE · CACHED quotes';
+      if (deskLocal) deskLocal.textContent = quoteLabel;
       // Leave #overview-chart-source to loadChart / demo-polish — live quotes must not
       // relabel a bundled daily/tape series as if the plotted path were a live tick feed.
       if (ribbonRight) {
         const session = document.getElementById('desk-session-label');
         ribbonRight.innerHTML =
-          '<span class="ribbon-diamond">◆</span> LIVE · CACHED QUOTES · NOT A TICK TAPE <span class="ribbon-divider"></span>' +
-          (session ? session.outerHTML : '<span id="desk-session-label">LIVE QUOTES · CACHED</span>');
+          '<span class="ribbon-diamond">◆</span> PUBLIC EQUITY QUOTES <span class="ribbon-divider"></span>' +
+          (session ? session.outerHTML : '<span id="desk-session-label">PUBLIC EQUITY QUOTES</span>');
       }
       for (const id of ['connection-dot', 'top-dot']) {
         const dot = document.getElementById(id);
-        if (dot) dot.className = 'status-dot green';
+        if (dot) dot.className = quoteLabel.startsWith('LIVE · CACHED') ? 'status-dot green' : 'status-dot amber';
       }
       const alert = document.getElementById('global-alert');
       if (alert) {
         alert.textContent =
-          'LIVE · CACHED Finnhub REST quotes (≈60s TTL). Overview daily charts use LIVE · CACHED Massive EOD (or Finnhub candles when entitled); otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
+          'Provider-stamped Finnhub REST quotes. Overview daily charts use LIVE · CACHED Massive EOD (or Finnhub candles when entitled); otherwise bundled SNAPSHOT closes. Tape stays DEMO unless server.py. Crypto may be LIVE via Coinbase.';
         alert.classList.remove('hidden');
       }
     } else {
@@ -2201,7 +2193,7 @@
         q.c <= 1e9 &&
         Number.isFinite(q.pc) &&
         q.pc > 0 &&
-        Number.isFinite(q.t)
+        (Number.isFinite(q.t) || (item.demoMode && q.t == null))
     );
   }
 

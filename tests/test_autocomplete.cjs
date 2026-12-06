@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const dirname=path.resolve(__dirname,'../site'),elements=new Map();
 const cls=()=>{let set=new Set();return {add(k){set.add(k)},remove(k){set.delete(k)},toggle(k,force){if(force===true)set.add(k);else if(force===false)set.delete(k);else set.has(k)?set.delete(k):set.add(k);return set.has(k)},contains(k){return set.has(k)}}};
-function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',classList:cls(),events:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,fn){this.events[k]=fn},querySelector(){return null},querySelectorAll(){return []},scrollIntoView(){},blur(){},getBoundingClientRect(){return {width:100,height:100}},getContext(){return {setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}}}});return elements.get(id)}
+function dom(id){if(!elements.has(id))elements.set(id,{id,dataset:{},value:'',textContent:'',innerHTML:'',style:{},className:'',classList:cls(),events:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,fn){this.events[k]=fn},querySelector(){return null},querySelectorAll(){return []},scrollIntoView(){},blur(){},getBoundingClientRect(){return {width:100,height:100}},getContext(){return {setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}}}});return elements.get(id)}
 let timers=new Map(),nextTimer=0;
 const fakeStorage=new Map();
 const context={Date,Math,Number,JSON,Object,Array,Set,Map,RegExp,String,Promise,Intl,console,
@@ -42,7 +42,7 @@ assert.equal(ev('T.searchResults.length'),1);
   assert(!pane.innerHTML.includes('<img src=x'), 'Provider text is escaped');
   assert(pane.innerHTML.includes('&lt;img'), 'Escaped text appears as text');
   assert(!ev('T.searchLoading'));
-  assert(pane.innerHTML.includes('+ ADD & OPEN'),'Results explain one-click add and open');
+  assert(pane.innerHTML.includes('+ FOLLOW & OPEN'),'Results explain one-click add and open');
   assert.equal(ev('T.searchResults.filter(x=>x.sym===\'TSLA\').length'),1,'Remote and watched duplicates merged');
 
   // Arrow-key navigation and keyboard selection must use highlighted choice.

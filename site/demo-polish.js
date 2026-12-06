@@ -150,7 +150,7 @@
       }
       if (selector === '.desk-local') {
         const next = live
-          ? 'Public portfolio · live quotes (cached)'
+          ? (window.publicQuoteSummary?.() || 'AWAITING QUOTES')
           : 'Public portfolio · labelled snapshot';
         if (el.textContent !== next) el.textContent = next;
         continue;
@@ -170,23 +170,23 @@
           (typeof E !== 'undefined' && ['1H', '1D'].includes(E.range));
         let next;
         if (liveDaily) next = 'CHART · LIVE CACHED EOD CLOSES'+asOfBit;
-        else if (daily) next = (live ? 'CHART · LIVE QUOTE · DEMO DAILY CLOSES' : 'CHART · BUNDLED DEMO DAILY CLOSES')+asOfBit;
+        else if (daily) next = (live ? 'CHART · DEMO DAILY CLOSES' : 'CHART · BUNDLED DEMO DAILY CLOSES')+asOfBit;
         else if (bundled)
-          next = (live ? 'CHART · LIVE QUOTE · DEMO OBSERVATIONS' : 'CHART · BUNDLED DEMO OBSERVATIONS')+asOfBit;
-        else next = live ? 'CHART · LIVE QUOTES (CACHED)'+asOfBit : 'CHART · BUNDLED DEMO OBSERVATIONS'+asOfBit;
+          next = (live ? 'CHART · DEMO OBSERVATIONS' : 'CHART · BUNDLED DEMO OBSERVATIONS')+asOfBit;
+        else next = live ? 'CHART · RECORDED QUOTES'+asOfBit : 'CHART · BUNDLED DEMO OBSERVATIONS'+asOfBit;
         if (el.textContent !== next) el.textContent = next;
         continue;
       }
       if (selector === '#view-markets .page-title .eyebrow') {
         const next = live
-          ? 'PUBLIC PORTFOLIO / LIVE QUOTES (CACHED)'
+          ? (window.publicQuoteSummary?.() || 'AWAITING QUOTES')
           : 'PUBLIC PORTFOLIO / SNAPSHOT QUOTES';
         if (el.textContent !== next) el.textContent = next;
         continue;
       }
       if (selector === '#view-intelligence .page-title .eyebrow') {
         const next = live
-          ? 'STOCK MARKET PERSONAL ASSISTANT / LIVE QUOTES (CACHED)'
+          ? (window.publicQuoteSummary?.() || 'AWAITING QUOTES')
           : 'STOCK MARKET PERSONAL ASSISTANT / DEMO DATA';
         if (el.textContent !== next) el.textContent = next;
         continue;
@@ -245,7 +245,7 @@
     const caption = document.getElementById('tape-mast-caption');
     if (caption) {
       caption.textContent = liveQuotes()
-        ? 'PUBLIC PORTFOLIO · DEMO · LIVE · CACHED QUOTES + DEMO REPLAY'
+        ? 'PUBLIC PORTFOLIO · EQUITY QUOTES + DEMO REPLAY'
         : 'PUBLIC PORTFOLIO · DEMO · CACHED QUOTES + DEMO REPLAY';
     }
     const edition = document.getElementById('tape-mast-edition');

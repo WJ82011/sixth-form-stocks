@@ -33,7 +33,7 @@
       if (mode === 'nokey') return 'NO FINNHUB KEY';
     }
     if (!demo && window.E?.wsOpen && window.E?.verifiedAt && Date.now() - window.E.verifiedAt < 180000) return 'LIVE TRADES';
-    if (live) return 'LIVE QUOTES (CACHED)';
+    if (live) return (window.publicQuoteSummary?.() || 'AWAITING QUOTES');
     if (day) return 'SNAPSHOT · ' + day;
     return demo ? 'SNAPSHOT · DEMO DATA' : 'QUOTES';
   }

@@ -58,7 +58,8 @@
       const live=window.MarketDeskHost?.quoteSource==='live';
       const current=session.textContent||'';
       if(live){
-        if(!/LIVE QUOTES/.test(current))session.textContent='LIVE QUOTES · CACHED';
+        const label=window.publicQuoteSummary?.()||'AWAITING QUOTES';
+        if(current!==label)session.textContent=label;
         return;
       }
       if(/SNAPSHOT|DEMO DATA|SAMPLE DATA|NOT LIVE/.test(current))return;

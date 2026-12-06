@@ -8,7 +8,7 @@ const Look43=window.Look43=(()=>{
     if(!demoHost)return '';
     const live=window.MarketDeskHost?.quoteSource==='live';
     const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
-    return live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+    return live?(window.publicQuoteSummary?.() || 'AWAITING QUOTES'):(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
   };
   // Public admissions host: keep LIVE/DEMO/SNAPSHOT honesty in #look43-feed.
   // Candle notices go to toast / coverage — never overwrite the honesty chip.
@@ -144,7 +144,7 @@ const Look43=window.Look43=(()=>{
       else if(feed&&demoHost){
         const live=window.MarketDeskHost?.quoteSource==='live';
         const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
-        feed.textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+        feed.textContent=live?(window.publicQuoteSummary?.() || 'AWAITING QUOTES'):(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
       }
     }else if(wantsCandles())loadCandles();
     paint();
@@ -386,7 +386,7 @@ const Look43=window.Look43=(()=>{
       // Public admissions host: keep LIVE/DEMO honesty in the look43 feed (not Mac collector copy).
       const live=window.MarketDeskHost?.quoteSource==='live';
       const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
-      feed.textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+      feed.textContent=live?(window.publicQuoteSummary?.() || 'AWAITING QUOTES'):(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
     }else if(feed&&typeof currentMode==='function'){
       const mode=currentMode();
       if(mode==='live')feed.textContent='LIVE · verified trade';
@@ -418,7 +418,7 @@ const Look43=window.Look43=(()=>{
     if(!head)return;
     const savedLabel=E.savedSession
       ?'Saved session'
-      :(window.MarketDeskHost?.quoteSource==='live'?'Live quote (cached)':'Recorded prices');
+      :(window.MarketDeskHost?.quoteSource==='live'?(window.publicQuoteSummary?.()||'AWAITING QUOTES'):'Recorded prices');
     head.innerHTML=professional?`<div><strong>${escapeHtml(E.selected||'')}</strong><span>${escapeHtml(name)}</span></div><div><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`:`<div><h2>${escapeHtml(name)}</h2><span class="look43-pill">${escapeHtml(E.selected||'')}</span></div><div class="look43-price"><b>${escapeHtml(price)}</b><em class="${up?'up':'down'}">${escapeHtml(move)}</em></div><span class="look43-saved">${escapeHtml(savedLabel)}</span>`;
     const ranges=professional?['1H','1D','5D','1W','1M','3M','1Y']:['1H','1D','5D','1W','1M','3M','6M','YTD','1Y','2Y'];
     const toolbar=document.getElementById('look43-tools');

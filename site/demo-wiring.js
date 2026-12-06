@@ -308,28 +308,28 @@
     return fromStatus ? fromStatus[1] : '';
   }
 
-  function syncHonestyRibbon(live, stamp) {
+  function syncHonestyRibbon(live, stamp, quoteLabel = window.publicQuoteSummary?.() || 'AWAITING QUOTES') {
     const left = document.querySelector('.desk-ribbon-left');
     const right = document.querySelector('.desk-ribbon-right');
     const edition = document.getElementById('desk-edition-label');
-    if (edition) edition.textContent = live ? 'LIVE / 01' : 'DEMO / 01';
+    if (edition) edition.textContent = live ? 'PUBLIC / 01' : 'DEMO / 01';
     if (left) {
       left.innerHTML =
         '<span class="ribbon-edition" id="desk-edition-label">' +
-        (live ? 'LIVE / 01' : 'DEMO / 01') +
+        (live ? 'PUBLIC / 01' : 'DEMO / 01') +
         '</span><span class="ribbon-divider"></span><span>PUBLIC <b>PORTFOLIO</b></span><span class="ribbon-divider"></span><span>' +
-        (live ? 'LIVE QUOTES <b>CACHED</b>' : 'BUNDLED <b>SNAPSHOT</b>') +
+        (live ? 'EQUITY QUOTES' : 'BUNDLED <b>SNAPSHOT</b>') +
         '</span>';
     }
     const sessionText = live
-      ? 'LIVE QUOTES · CACHED'
+      ? quoteLabel
       : stamp
         ? 'SNAPSHOT · ' + stamp
         : 'SNAPSHOT · DEMO DATA';
     if (right) {
       right.innerHTML =
         '<span class="ribbon-diamond">◆</span> ' +
-        (live ? 'LIVE · CACHED QUOTES · NOT A TICK TAPE' : 'LABELLED SNAPSHOT · NOT LIVE MARKET DATA') +
+        (live ? 'PROVIDER QUOTES' : 'LABELLED SNAPSHOT · NOT LIVE MARKET DATA') +
         ' <span class="ribbon-divider"></span><span id="desk-session-label">' +
         sessionText +
         '</span>';
@@ -341,7 +341,7 @@
     const feed = document.getElementById('look43-feed');
     if (feed) {
       feed.textContent = live
-        ? 'LIVE QUOTES (CACHED)'
+        ? quoteLabel
         : stamp
           ? 'SNAPSHOT · ' + stamp
           : 'SNAPSHOT · DEMO DATA';
@@ -355,16 +355,17 @@
     };
     const live = window.MarketDeskHost?.quoteSource === 'live';
     const stamp = snapshotStamp();
-    syncHonestyRibbon(live, stamp);
+    const quoteLabel = window.publicQuoteSummary?.() || 'AWAITING QUOTES';
+    syncHonestyRibbon(live, stamp, quoteLabel);
     if (live) {
       bind(
         'connection-sub',
-        'LIVE · CACHED Finnhub REST quotes · short cache · latest print, not recorded trades · tape needs server.py'
+        quoteLabel
       );
-      bind('connection-label', 'Live quotes (cached)');
-      bind('top-status', 'LIVE QUOTES (CACHED)');
-      bind('side-identity-tagline', 'PUBLIC PORTFOLIO · LIVE QUOTES');
-      bind('desk-session-label', 'LIVE QUOTES · CACHED');
+      bind('connection-label', quoteLabel);
+      bind('top-status', quoteLabel);
+      bind('side-identity-tagline', quoteLabel);
+      bind('desk-session-label', quoteLabel);
     } else {
       bind(
         'connection-sub',
@@ -384,18 +385,18 @@
     }
     for (const id of ['connection-dot', 'top-dot']) {
       const dot = document.getElementById(id);
-      if (dot) dot.className = live ? 'status-dot green' : 'status-dot amber';
+      if (dot) dot.className = live && quoteLabel.startsWith('LIVE · CACHED') ? 'status-dot green' : 'status-dot amber';
     }
     const marketsEye = document.querySelector('#view-markets .page-title .eyebrow');
     if (marketsEye) {
       marketsEye.textContent = live
-        ? 'PUBLIC PORTFOLIO / LIVE QUOTES (CACHED)'
+        ? quoteLabel
         : 'PUBLIC PORTFOLIO / SNAPSHOT QUOTES';
     }
     const firstRunMode = document.querySelector('[data-demo-first-run-mode]');
     if (firstRunMode) {
       firstRunMode.textContent = live
-        ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
+        ? 'Equity quotes show market status and provider time. '
         : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ';
     }
     const overline = document.querySelector('.top-location-overline');
@@ -477,7 +478,7 @@
       '<p>' +
       '<span data-demo-first-run-mode>' +
       (window.MarketDeskHost?.quoteSource === 'live'
-        ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
+        ? 'Equity quotes show market status and provider time. '
         : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ') +
       '</span>' +
       'Open Settings for the guided demo (Overview → Heatmap → Stock Browser → Forecast Lab).</p>' +

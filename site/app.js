@@ -221,7 +221,7 @@ function renderStockDirectory(){
  const renderKey=JSON.stringify([query,category,directoryPage,E.watch]);if(renderKey===directoryRenderKey)return;directoryRenderKey=renderKey;
  const shown=rows.slice(directoryPage*size,(directoryPage+1)*size);
  $('directory-count').textContent=rows.length+' matching stocks · '+STOCK_DIRECTORY.length+' in the directory';
- grid.innerHTML=shown.length?shown.map(x=>`<article class="directory-stock"><div><strong>${escapeHtml(x.symbol)}</strong><h3>${escapeHtml(x.name)}</h3><p>${escapeHtml(x.category)} · ${escapeHtml(x.exchange)} · USD${x.depositary?' · depositary shares':''}</p></div><button type="button" class="ghost-btn" data-select="${escapeHtml(x.symbol)}">Open chart ↗</button><button type="button" class="link-btn" data-add="${escapeHtml(x.symbol)}" data-name="${escapeHtml(x.name)}">${E.watch.includes(x.symbol)?'Following':'+ Follow'}</button></article>`).join(''):'<p>No matches. Try another name or category, or use the Finnhub search below.</p>';
+ grid.innerHTML=shown.length?shown.map(x=>`<article class="directory-stock"><div><strong>${escapeHtml(x.symbol)}</strong><h3>${escapeHtml(x.name)}</h3><p>${escapeHtml(x.category)} · ${escapeHtml(x.exchange)} · USD${x.depositary?' · depositary shares':''}</p></div><button type="button" class="ghost-btn" data-select="${escapeHtml(x.symbol)}">Open chart ↗</button><button type="button" class="link-btn" data-add="${escapeHtml(x.symbol)}" data-name="${escapeHtml(x.name)}">${E.watch.includes(x.symbol)?'Following':'+ Follow'}</button></article>`).join(''):(E.demoMode?'<p>No matches in the US-focused public directory. London-listed tickers such as HSBA.L and VOD.L are outside public quote coverage.</p>':'<p>No matches. Try another name or category, or use the Finnhub search below.</p>');
  $('directory-page').textContent='Page '+(directoryPage+1)+' of '+Math.max(1,Math.ceil(rows.length/size));
  $('directory-prev').disabled=directoryPage===0;$('directory-next').disabled=(directoryPage+1)*size>=rows.length;
 }
@@ -238,17 +238,49 @@ const QUOTE_CYCLE_MS=25000;
 const QUOTE_BATCH_SIZE=8;
 const PUBLIC_QUOTE_MAX=16;
 function publicLiveQuotes(){return Boolean(E.demoMode&&window.MarketDeskHost?.quoteSource==='live')}
-function watchQuoteMix(){
-  let live=0,snapshot=0,stale=0,missing=0;
-  const onLive=publicLiveQuotes();
-  for(const sym of E.watch){
-    const q=quoteFor(sym),item=E.quotes.get(sym);
-    if(!q){missing+=1;continue;}
-    if(q.stale||q.type==='stale'){stale+=1;continue;}
-    if(onLive&&item&&!item.demoMode&&item.live!==false) live+=1;
-    else snapshot+=1;
+function publicQuoteBadge(sym,item,at=nowMs()){
+  const q=item?.quote;
+  if(!Number.isFinite(q?.c)||q.c<=0)return {text:'NO DATA',cls:'is-empty'};
+  if(item.demoMode||item.live===false||item.mode==='snapshot'||item.mode==='demo')return {text:'SNAPSHOT',cls:'is-snapshot'};
+  if(!Number.isInteger(q.t)||q.t<=0||q.t*1000>at+60000)return {text:'QUOTE TIME UNKNOWN',cls:'is-stale'};
+  const session=item.session||(typeof marketSessionFor==='function'?marketSessionFor(sym,new Date(at)).state:'unknown');
+  const age=at-q.t*1000;
+  if(item.stale||item.mode==='stale'||(session==='open'&&age>900000)||age>4*86400000)return {text:'STALE',cls:'is-stale'};
+  if(['closed','premarket','afterhours'].includes(session)){
+    // Noon New York is within every scheduled regular session, including early closes.
+    // A Thursday print is already old on Sunday if Friday traded.
+    const noon=new Date(at);
+    noon.setUTCHours(17,0,0,0);
+    for(let day=noon.getTime();Math.floor(day/86400000)>Math.floor(q.t/86400);day-=86400000){
+      if(day<=at&&typeof marketSessionFor==='function'&&marketSessionFor(sym,new Date(day)).isOpen)
+        return {text:'STALE',cls:'is-stale'};
+    }
+    return {text:'MARKET CLOSED · LAST RECORDED',cls:'is-quote'};
   }
-  return {live,snapshot,stale,missing};
+  if(session==='open')return {text:'LIVE · CACHED',cls:'is-live'};
+  return {text:'LAST RECORDED',cls:'is-quote'};
+}
+function publicQuoteSummary(){
+  const states=new Set(),times=new Set();
+  const items=window.MarketDeskHost?.quoteItems||{};
+  for(const [symbol,item] of Object.entries(items)){
+    states.add(publicQuoteBadge(symbol,item).text);
+    if(Number.isInteger(item?.quote?.t)&&item.quote.t>0)times.add(item.quote.t);
+  }
+  if(!states.size)return 'AWAITING QUOTES';
+  if(states.size>1)return 'MIXED QUOTES · '+[...states].join(' / ');
+  const label=[...states][0];
+  return times.size===1?label+' · '+fmtDateTime([...times][0]*1000):label;
+}
+if(typeof window!=='undefined')window.publicQuoteSummary=publicQuoteSummary;
+function watchQuoteMix(){
+  const mix={live:0,closed:0,snapshot:0,stale:0,missing:0};
+  for(const sym of E.watch){
+    const badge=quoteModeBadge(sym);
+    const key=badge.cls==='is-live'?'live':badge.cls==='is-empty'?'missing':badge.cls==='is-stale'?'stale':badge.cls==='is-snapshot'?'snapshot':'closed';
+    mix[key]++;
+  }
+  return mix;
 }
 function syncQuoteRefreshStatus(){
   const el=$('quotes-refresh-status');
@@ -259,7 +291,7 @@ function syncQuoteRefreshStatus(){
     :'Quotes · waiting for first refresh';
   let mode;
   if(publicLiveQuotes()){
-    mode=mix.live+' LIVE · CACHED · '+mix.snapshot+' SNAPSHOT · '+mix.stale+' STALE · not WebSocket ticks';
+    mode=mix.closed+' LAST RECORDED · '+mix.live+' LIVE · CACHED · '+mix.snapshot+' SNAPSHOT · '+mix.stale+' STALE · not WebSocket ticks';
   }else if(E.demoMode){
     mode=(mix.snapshot+mix.stale)+' SNAPSHOT · DEMO DATA · refresh reloads the labelled bundle';
   }else{
@@ -286,7 +318,7 @@ async function manualRefreshQuotes(origin='overview'){
   syncQuoteRefreshStatus();
   if((origin==='heatmap'||E.view==='heatmap')&&typeof Heatmap!=='undefined'&&typeof Heatmap.refreshAfterQuotes==='function')Heatmap.refreshAfterQuotes();
   toast(publicLiveQuotes()
-    ?'Refreshed LIVE · CACHED quotes (short TTL) · not WebSocket ticks.'
+    ?'Checked equity quotes · '+publicQuoteSummary()
     :'Refreshed watchlist quotes.');
 }
 function quoteModeBadge(sym){
@@ -294,9 +326,8 @@ function quoteModeBadge(sym){
   const item=E.quotes.get(sym);
   if(!q)return {text:'NO DATA',cls:'is-empty'};
   if(q.type==='live')return {text:'LIVE TRADE',cls:'is-live'};
+  if(E.demoMode)return publicQuoteBadge(sym,item);
   if(q.stale||q.type==='stale')return {text:'STALE',cls:'is-stale'};
-  if(publicLiveQuotes()&&item&&!item.demoMode&&item.live!==false)return {text:'LIVE · CACHED',cls:'is-live'};
-  if(E.demoMode)return {text:item?.mode==='snapshot'||item?.demoMode?'SNAPSHOT':'DEMO',cls:'is-snapshot'};
   return {text:'QUOTE',cls:'is-quote'};
 }
 function switchMarketsTab(tab,focus=false){
@@ -325,13 +356,10 @@ function freshnessInfo(sym,at=nowMs()){
  const q=quoteFor(sym),check=E.quoteChecks.get(sym),badge=quoteModeBadge(sym);
  let label=!q?'No price received':q.type==='live'?'Recent confirmed trade':q.stale?'Old price · not live':'Price quote · not a confirmed trade';
  if(E.demoMode){
-  if(!q)label='No price received';
-  else if(q.stale||q.type==='stale')label='STALE · provider stamp old while the US session is open · not a live tick';
-  else if(publicLiveQuotes()&&!E.quotes.get(sym)?.demoMode)label='LIVE · CACHED Finnhub REST quote · latest print, not a recorded trade tape';
-  else label='SNAPSHOT · labelled demo / bundled quote';
+  label=q?badge.text+' · '+(badge.cls==='is-snapshot'?'bundled quote':'Finnhub REST quote'):'No price received';
  }
  const age=q?Math.max(0,at-q.t):null;
- const recorded=q?'Recorded '+fmtDateTime(q.t)+' · '+(q.t>at?'provider time is ahead of this Mac':age<60000?Math.floor(age/1000)+'s ago':age<3600000?Math.floor(age/60000)+'m ago':age<86400000?Math.floor(age/3600000)+'h ago':Math.floor(age/86400000)+'d ago'):'No recorded price time yet';
+ const recorded=q?.t>0?'Recorded '+fmtDateTime(q.t)+' · '+(q.t>at?'provider time is ahead of this Mac':age<60000?Math.floor(age/1000)+'s ago':age<3600000?Math.floor(age/60000)+'m ago':age<86400000?Math.floor(age/3600000)+'h ago':Math.floor(age/86400000)+'d ago'):'No recorded price time yet';
  const checked=check?.checkedAt?'Last successful quote check '+elapsed(check.checkedAt)+(check.cached?' · provider returned saved data':''):'No successful quote check this session';
  const warning=check?.error||E.quoteFailures.get(sym)||'';
  return {q,label,recorded,checked,next:nextQuoteCheck(sym,at),warning,badge};
@@ -441,22 +469,22 @@ function alertBanner(msg){const el=$('global-alert');if(!msg){el.classList.add('
 function safeName(sym){return E.names[sym]||sym}
 function quoteFor(sym){
   const t=E.trades.get(sym),q=E.quotes.get(sym),time=nowMs();
-  if(E.wsOpen&&t&&t.v>0&&time-t.receivedAt<180000&&time-t.t<300000&&t.t<=time+60000&&(!q||t.t>=(q.quote?.t||0)*1000))
+  if(!E.demoMode&&E.wsOpen&&t&&t.v>0&&time-t.receivedAt<180000&&time-t.t<300000&&t.t<=time+60000&&(!q||t.t>=(q.quote?.t||0)*1000))
     return {p:t.p,t:t.t,source:'VERIFIED FINNHUB TRADE',type:'live',receivedAt:t.receivedAt,change:q?.quote?.pc?100*(t.p-q.quote.pc)/q.quote.pc:null};
-  if(q?.quote){
-    const providerTime=q.quote.t*1000;
+  if(Number.isFinite(q?.quote?.c)&&q.quote.c>0){
+    const providerTime=q.quote.t>0?q.quote.t*1000:null;
     const age=time-providerTime;
     const livePublic=publicLiveQuotes()&&!q.demoMode&&q.live!==false;
     let stale;
     if(livePublic){
-      // Trust serverless session-aware freshness — overnight last-close is LIVE · CACHED, not STALE.
-      stale=Boolean(q.stale||q.mode==='stale');
+      // Use the provider observation independently of the HTTP refresh time.
+      stale=publicQuoteBadge(sym,q,time).cls==='is-stale';
     }else{
       const sessionOpen=typeof marketSessionFor==='function'?Boolean(marketSessionFor(sym,new Date(time)).isOpen):true;
       stale=sessionOpen&&age>15*60000;
     }
     const source=livePublic
-      ?(stale?'STALE FINNHUB QUOTE':'LIVE · CACHED FINNHUB QUOTE')
+      ?publicQuoteBadge(sym,q,time).text+' FINNHUB QUOTE'
       :(stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE');
     // Pass through Finnhub quote day fields already in the cached payload (no extra calls / no invented ticks).
     return {
@@ -484,11 +512,11 @@ function syncConnectionUI(){
   if(E.demoMode){
     const live=window.MarketDeskHost?.quoteSource==='live';
     const stamp=(String(window.MarketDeskHost?.snapshotGenerated||window.MarketDeskHost?.label||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
-    for(const id of ['connection-dot','top-dot']){const el=$(id);if(el)el.className=live?'status-dot green':'status-dot amber'}
-    $('top-status').textContent=live?'LIVE QUOTES (CACHED)':(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
-    $('connection-label').textContent=live?'Live quotes (cached)':'Snapshot portfolio data';
+    for(const id of ['connection-dot','top-dot']){const el=$(id);if(el)el.className=live&&publicQuoteSummary().startsWith('LIVE · CACHED')?'status-dot green':'status-dot amber'}
+    $('top-status').textContent=live?publicQuoteSummary():(stamp?'SNAPSHOT · '+stamp:'SNAPSHOT · DEMO DATA');
+    $('connection-label').textContent=live?publicQuoteSummary():'Snapshot portfolio data';
     $('connection-sub').textContent=live
-      ?'Live quotes via host proxy · short cache · snapshot fallback ready'
+      ?'Provider timestamps identify when each equity price was recorded.'
       :(stamp?'Public portfolio · snapshot refreshed '+stamp+' · not a live Finnhub feed':'Bundled snapshot · not live Finnhub');
     $('diag-server').textContent='Static portfolio host';
     $('diag-probe').textContent=live?'✓ Live quotes proxy':'✓ Demo bundle';
@@ -537,7 +565,7 @@ function syncOverviewChartLabel(){
   const price=q?fmtUnit(sym,q.p):'no price yet';
   const name=sym?safeName(sym):'selected stock';
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label',(sym?`${name} (${sym}) past-price chart, ${range}, ${price}`:'Past-price chart for the selected stock')+(E.demoMode?(window.MarketDeskHost?.quoteSource==='live'?' · LIVE QUOTES (CACHED)':' · SNAPSHOT · DEMO DATA'):''));
+  canvas.setAttribute('aria-label',(sym?`${name} (${sym}) past-price chart, ${range}, ${price}`:'Past-price chart for the selected stock')+(E.demoMode?(window.MarketDeskHost?.quoteSource==='live'?' · '+quoteModeBadge(sym).text:' · SNAPSHOT · DEMO DATA'):''));
 }
 const tutorSteps = [
   {view:'overview', title:'Overview', prompt:'Pick a stock and check the chart’s source and the quote’s recorded time.'},
@@ -668,7 +696,7 @@ function removeStock(sym){
   if(wasSelected){E.selected='';if(E.watch.length)setSelected(E.watch[0]);else{E.chartPoints=[];E.chartForecast=null;E.chartSource='No stock selected';drawChart()}}
   renderAll();resubscribe();toast(sym+' removed');
 }
-function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,40);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price-row"><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div>${sparklineSVG(closes)}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?elapsed(q.t):'NO DATA'}</span></div></div>`}
+function heroHTML(sym){const q=quoteFor(sym),badge=quoteModeBadge(sym),closes=sparkCloses(sym,40);return `<div class="hero-card" data-select="${escapeHtml(sym)}" role="button" tabindex="0" aria-label="Open ${escapeHtml(safeName(sym))} (${escapeHtml(sym)}) chart${q?`, price ${escapeHtml(fmtUnit(sym,q.p))}, ${escapeHtml(fmtPct(q.change))}`:''}. ${escapeHtml(badge.text)}"><div class="hero-top"><span class="hero-symbol">${escapeHtml(sym)}</span><span class="hero-name">${escapeHtml(safeName(sym).slice(0,23))}</span><span class="quote-mode-badge ${badge.cls}" title="Cached REST quotes are not WebSocket ticks">${escapeHtml(badge.text)}</span></div><div class="hero-price-row"><div class="hero-price">${q?fmtUnit(sym,q.p):'—'}</div>${sparklineSVG(closes)}</div><div class="hero-bottom"><span class="hero-change ${q?signClass(q.change):'neutral'}">${q?fmtPct(q.change):'Waiting for a price'}</span><span class="hero-age">${q?.t?fmtDateTime(q.t):'NO DATA'}</span></div></div>`}
 function chartSourceDisplay(raw,asOfBit=''){
   const series=String(raw||'');
   if(/^Loading\b/i.test(series)||!series)return series||'Loading recorded prices';
@@ -692,7 +720,7 @@ function renderOverview(){if(typeof window.Desk!=='undefined')window.Desk.memory
   const watchShown=sortedWatch.slice(0,watchLimit);
   const mix=watchQuoteMix();
   const headBadge=publicLiveQuotes()
-    ?(mix.live?'LIVE · CACHED':'SNAPSHOT')
+    ?publicQuoteSummary()
     :(E.demoMode?'SNAPSHOT · DEMO DATA':'QUOTE');
   const headBadgeCls=publicLiveQuotes()&&mix.live?'is-live':(E.demoMode?'is-snapshot':'is-quote');
   const watchPanel=$('overview-watchlist')?.closest('.watch-panel');
@@ -811,7 +839,7 @@ async function loadQuotes(symbols){
     for(const sym of chunk){
      const onWatch=E.watch.includes(sym);
      if(!onWatch&&!heatAllow.has(sym)){E.quoteChecks.delete(sym);continue;}
-     const item=items.get(sym),q=item?.quote,valid=q&&Number.isFinite(q.c)&&q.c>0&&q.c<=1e9&&Number.isInteger(q.t)&&q.t>=946684800&&q.t*1000<=nowMs()+60000;
+     const item=items.get(sym),q=item?.quote,valid=q&&Number.isFinite(q.c)&&q.c>0&&q.c<=1e9&&((item.demoMode&&q.t==null)||(Number.isInteger(q.t)&&q.t>=946684800&&q.t*1000<=nowMs()+60000));
      if(valid){
       if(onWatch){
        const older=(E.quotes.get(sym)?.quote?.t||0)>q.t;
@@ -840,7 +868,7 @@ async function autoQuoteCycle(){
      for(const item of data.items||[]){
        if(!E.watch.includes(item.symbol)&&E.selected!==item.symbol)continue;
        const existing=E.quotes.get(item.symbol);
-       if(!existing||existing.quote.t<=item.quote.t)E.quotes.set(item.symbol,item);
+       if(item.quote&&(!existing||existing.quote.t<=item.quote.t))E.quotes.set(item.symbol,item);
      }
      renderAll();window.Look43?.refresh?.();if(E.view==='overview')loadChart(false);
    }catch{/* Keep saved quotes and their original timestamps. */}
@@ -1102,7 +1130,7 @@ async function searchStocks(q){
  render(local,waiting);
  if(!E.configured&&!E.demoMode)return;
  const alias=local.some(x=>x.symbol==='TTWO')&&(STOCK_ALIASES.TTWO||[]).some(x=>x.toUpperCase()===q.toUpperCase());
- try{const data=await api('/api/search?q='+encodeURIComponent(alias?'TTWO':q));if(seq!==marketSearchRequest)return;const seen=new Set(local.map(x=>x.symbol));const remote=(data.result||[]).filter(x=>{const sym=String(x.symbol||'').toUpperCase();if(!safeSymbol(sym)||seen.has(sym))return false;seen.add(sym);return true;});const list=[...local,...remote].slice(0,18);const note=list.length?(data.notice||(E.demoMode?'Curated shortlist first · wider listings are discovery-only.':'')):'No matching stocks. Check the name or stock symbol.';render(list,note);}
+ try{const data=await api('/api/search?q='+encodeURIComponent(alias?'TTWO':q));if(seq!==marketSearchRequest)return;const seen=new Set(local.map(x=>x.symbol));const remote=(data.result||[]).filter(x=>{const sym=String(x.symbol||'').toUpperCase();if(!safeSymbol(sym)||seen.has(sym))return false;seen.add(sym);return true;});const list=[...local,...remote].slice(0,18);const note=list.length?(data.notice||(E.demoMode?'Curated shortlist first · wider listings are discovery-only.':'')):(E.demoMode?'No matches in the US-focused public directory. London listings such as HSBA.L are outside public quote coverage.':'No matching stocks. Check the name or stock symbol.');render(list,note);}
  catch(e){if(seq===marketSearchRequest)render(local,'More search results are unavailable: '+e.message);}
 }
 

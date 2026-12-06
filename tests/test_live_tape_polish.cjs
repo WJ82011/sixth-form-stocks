@@ -15,7 +15,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(dirname,'market-hours.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(dirname,'app.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'),context);
-vm.runInContext(`E.watch=['AAPL','NVDA'];E.configured=false;E.view='tape';E.demoMode=true;E.quotes.set('AAPL',{quote:{c:345.75,pc:351,o:348,h:352,l:344,t:Math.floor(Date.now()/1000),dp:-1.5},receivedAt:Date.now(),demoMode:false,live:true,mode:'live'});`,context);
+vm.runInContext(`E.watch=['AAPL','NVDA'];E.configured=false;E.view='tape';E.demoMode=true;E.quotes.set('AAPL',{quote:{c:345.75,pc:351,o:348,h:352,l:344,t:Math.floor(Date.now()/1000),dp:-1.5},receivedAt:Date.now(),demoMode:false,live:true,session:'open',mode:'live'});`,context);
 vm.runInContext('tapeSetup();',context);
 
 const t=Date.now();
