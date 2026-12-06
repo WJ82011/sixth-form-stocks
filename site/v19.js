@@ -2,7 +2,7 @@
 'use strict';
 let indicatorBusy=false,indicatorSymbol='',indicatorRows=[],indicatorSource='';
 function v19Money(n){return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}
-function v19NiceDate(ms){return Number.isFinite(ms)?new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Unknown'}
+function v19NiceDate(ms){return Number.isFinite(ms)?new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Unknown'}
 function v19Download(name,body,type='text/plain'){const blob=new Blob([body],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function v19Picker(id,preferred){const box=$(id),keep=preferred||box.value||E.selected;box.replaceChildren();for(const sym of E.watch){const option=document.createElement('option');option.value=sym;option.textContent=sym+' · '+safeName(sym);box.append(option)}box.value=E.watch.includes(keep)?keep:E.watch[0]}
 function v19OnView(name){if(name==='indicators'){v19Picker('ind-symbol',indicatorSymbol);if(!indicatorRows.length)$('ind-status').textContent='Choose a company and load past daily closing prices.'}

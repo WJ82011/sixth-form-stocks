@@ -20,13 +20,13 @@
     '/movers.js?v=6.11.2',
     '/desk.js?v=6.11.1',
     '/home-market-overview.js?v=1.1.0',
-    '/v3.js?v=6.11.0-pnl1',
+    '/v3.js?v=6.11.0-chart1',
     '/desk50.js?v=6.5.0',
     '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.2',
-    '/chart43.js?v=6.11.0',
-    '/ta-desk.js?v=6.9.17',
+    '/chart43.js?v=6.11.0-chart1',
+    '/ta-desk.js?v=6.11.0-chart1',
     '/move44.js?v=4.5.0r',
     '/replay43.js?v=6.7.0',
     '/practice67.js?v=6.7.0',
@@ -89,7 +89,7 @@
       styles: ['/desk61.css?v=6.0.0e'],
     },
     'forecast-lab': {
-      scripts: ['/ta-overlays.js?v=6.9.17', '/v19-models.js?v=6.9.17', '/v19.js?v=6.9.17'],
+      scripts: ['/ta-overlays.js?v=6.9.17', '/v19-models.js?v=6.9.17', '/v19.js?v=6.11.0-chart1'],
       styles: ['/v19.css?v=6.9.17', '/research-v17.css', '/research-v18.css'],
       after: () => {
         if (typeof setupV19 === 'function') setupV19();

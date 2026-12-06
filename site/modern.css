@@ -170,7 +170,7 @@ body[data-edition="professional"] .surface,body[data-edition="professional"] .se
 .range-switch button:hover{color:#fff;background:#152b46!important}
 .chart-wrap{height:390px;margin-top:14px;background:linear-gradient(180deg,#0c162355,#0a122055)!important;border-radius:16px!important;border:1px solid #20344f}
 #overview-chart{display:block;width:100%;height:100%;border-radius:15px;cursor:crosshair}
-.chart-tooltip,.tape-chart-tooltip{border-radius:11px!important;border:1px solid #4f6f94!important;background:#122033f2!important;color:#e8f2ff!important;box-shadow:0 10px 28px #0006;font:550 10px/1.55 var(--font)!important;pointer-events:none;padding:8px 11px;letter-spacing:.01em;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease}
+.chart-tooltip,.tape-chart-tooltip{border-radius:11px!important;border:1px solid #4f6f94!important;background:#122033f2!important;color:#e8f2ff!important;box-shadow:0 10px 28px #0006;font:550 10px/1.55 var(--font)!important;pointer-events:none;padding:8px 11px;letter-spacing:.01em;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease;white-space:normal;overflow-wrap:anywhere;max-width:min(92%,320px)}
 .chart-tooltip:not(.hidden),.tape-chart-tooltip:not(.hidden){opacity:1;transform:translateY(0)}
 .chart-data-coverage{font:500 10px/1.6 var(--font);color:#a5bbda}
 .chart-note,.forecast-legend{font:450 10px/1.65 var(--font);color:#9eb3d0}

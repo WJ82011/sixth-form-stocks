@@ -131,7 +131,7 @@ const Chart43=window.Chart43=(()=>{
   }
   function stampDay(ms){
     if(!Number.isFinite(ms))return '';
-    try{return new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch{return ''}
+    try{return new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch{return ''}
   }
   function sync(){
     const note=document.getElementById('chart43-status');

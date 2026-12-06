@@ -240,8 +240,13 @@
   function volumePad() {
     if (!(state.volume && dailyOk() && chromeVisible())) return 0;
     if (!pack) refreshPack();
+    if (!pack?.meta?.hasVolume) return 0;
     // Room for bars + label + gap under the price pane (avoids crushing price).
-    return pack?.meta?.hasVolume ? 62 : 0;
+    // On short mobile chart frames (~230px) shrink the strip so the price pane stays readable.
+    const canvas = document.getElementById('overview-chart');
+    const h = canvas?.getBoundingClientRect?.().height || 0;
+    if (h > 0 && h < 250) return Math.min(62, Math.max(36, Math.round(h * 0.22)));
+    return 62;
   }
 
   function forwardMs() {

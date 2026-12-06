@@ -14,9 +14,18 @@ class ChartIntegrityTests(unittest.TestCase):
 
     def test_forecast_charts_dont_default_to_unsupported_intraday(self):
         app=(ROOT/'site/app.js').read_text()
-        self.assertIn("E.massiveConfigured&&E.forecastEnabled&&['1H','1D'].includes(E.range)",app)
+        # Massive EOD path also bumps short daily windows (incl. 5D) off unsupported forecast defaults.
+        self.assertIn("E.massiveConfigured&&E.forecastEnabled&&['1H','1D','5D'].includes(E.range)",app)
         self.assertIn("if(E.forecastEnabled&&['1H','1D'].includes(E.range))setChartRange('1Y')",app)
         self.assertIn("'1Y'",app)
+
+    def test_daily_axis_labels_pin_utc_en_gb(self):
+        app=(ROOT/'site/app.js').read_text()
+        self.assertIn("timeZone:'UTC'",app)
+        self.assertIn("const dateLabel=t=>['1H','1D'].includes(E.range)",app)
+        # Compare % tip must name both series — primary alone looked like a day-% mismatch.
+        self.assertIn("COMPARE % · ${E.selected}",app)
+        self.assertIn("E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%",app)
 
     def test_gaps_have_explicit_pure_series_helpers(self):
         research=(ROOT/'site/chart-research.js').read_text()
