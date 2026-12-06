@@ -157,7 +157,7 @@ body[data-edition="professional"] .tape-metric{
 #pd-chart-mount{min-height:320px}
 #pd-chart-mount #main-chart-panel{background:transparent;border:0;box-shadow:none;padding:0}
 /* Keep TA + measure/compare/export chrome visible in Professional. Hide other Standard clutter. */
-#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar):not(.chart-research-toolbar):not(.chart-observed-summary){display:none!important}
+#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar):not(.chart-research-toolbar):not(.chart-observed-summary):not(#chart-forecast-legend):not(#overview-chart-note){display:none!important}
 #pd-chart-mount .panel-head{margin:0 0 4px;padding:0;border:0}
 #pd-chart-mount .panel-head h3{font:700 12px/1.15 var(--font,system-ui)}
 #pd-chart-mount #overview-chart-price{font:700 18px/1.1 var(--font,system-ui);margin:0 0 5px}
@@ -165,8 +165,10 @@ body[data-edition="professional"] .tape-metric{
 #pd-chart-mount .range-switch button{padding:5px 8px;font-size:10px}
 #pd-chart-mount .chart-research-toolbar{display:flex!important;flex-wrap:wrap;gap:6px 8px;margin:4px 0 8px;align-items:center}
 #pd-chart-mount .chart-research-toolbar .forecast-overlay-switch,
-#pd-chart-mount .chart-research-toolbar #chart-forecast-focus,
-#pd-chart-mount .chart-research-toolbar #chart-data-coverage{display:none!important}
+#pd-chart-mount .chart-research-toolbar #chart-forecast-focus{display:none!important}
+#pd-chart-mount .chart-research-toolbar #chart-data-coverage{display:inline!important;font-size:9px;max-width:100%;overflow-wrap:anywhere}
+#pd-chart-mount #chart-forecast-legend{display:block!important;font-size:10px;margin:6px 0 0;line-height:1.45}
+#pd-chart-mount #overview-chart-note{display:block!important;font-size:10px;margin:4px 0 0;color:#8fa3bd}
 #pd-chart-mount .overview-annotate-tools{display:inline-flex!important}
 #pd-chart-mount .overview-annotate-tools .annotate60-overview{padding:3px 5px;border-radius:8px}
 #pd-chart-mount .overview-annotate-tools button{padding:4px 7px;font-size:9px}
