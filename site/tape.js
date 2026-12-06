@@ -1,4 +1,4 @@
-/* Live Tape 5.5.0 · Longer DEMO replay window (24H samples) · desk polish retained · no invented ticks. */
+/* Live Tape 5.5.1 · Longer DEMO replay window (24H samples) · desk polish retained · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.

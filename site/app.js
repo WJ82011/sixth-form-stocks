@@ -1523,19 +1523,12 @@ function drawChart(){
   if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
   if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
   const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const volPad=typeof TaDesk!=='undefined'?TaDesk.volumePad():0;
-  const volGap=volPad>0?8:0;
-  const w=rect.width,h=rect.height,pad={left:14,right:70,top:24,bottom:28+volPad};
-  const pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom;
-  ctx.clearRect(0,0,w,h);
-  if(pw<=0||ph<=0)return;
   const loaded=E.chartPoints.filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
   const replaying=Boolean(window.Replay43?.active);
   const base=replaying?Replay43.prices():loaded;
   const lens=window.Chart43?.lens(base);
   let points=(lens?lens.points:base).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.p));
   const holdPrevious=Boolean((E.chartUpdating||E.chartStale)&&points.length&&!replaying);
-  if(holdPrevious){ctx.save();ctx.globalAlpha=0.48}
   if(typeof MarketTruth36!=='undefined')MarketTruth36.updateLabel(E.selected);
   let compareSeries=null;
   let yIsPercent=false;
@@ -1555,6 +1548,14 @@ function drawChart(){
       compareSeries=secondary.map(p=>({t:p.t,p:((p.p/baseC)-1)*100}));
     }
   }
+  // Compare % skips TA volume/Ichimoku chrome — do not reserve an empty strip or forward gutter.
+  const volPad=(!yIsPercent&&typeof TaDesk!=='undefined')?TaDesk.volumePad():0;
+  const volGap=volPad>0?8:0;
+  const w=rect.width,h=rect.height,pad={left:14,right:70,top:24,bottom:28+volPad};
+  const pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom;
+  ctx.clearRect(0,0,w,h);
+  if(pw<=0||ph<=0)return;
+  if(holdPrevious){ctx.save();ctx.globalAlpha=0.48}
   const plottedLabel=$('chart-observed-summary');if(plottedLabel){
     if(yIsPercent){
       const last=points.at(-1),cmp=compareSeries?.at?.(-1);
@@ -1588,7 +1589,9 @@ function drawChart(){
     const move=(last.price/first.price-1)*100;
     plottedLabel.textContent='Scenario centre detail · '+fmtPct(move)+' over '+last.day+' sessions. The full chart shows the uncertainty range.';
   }
-  const segments=focus?[]:ChartResearch.chartSegments(points,E.range);
+  // Compare % values can be ≤0; chartSegments filters p>0 for cash prices only.
+  // Keep one continuous % path so negatives are not dropped as fake sleep gaps.
+  const segments=focus?[]:yIsPercent?(points.length?[points]:[]):ChartResearch.chartSegments(points,E.range);
   // Prefer plotted extent for daily live windows so 1W labels match the 4–5
   // sessions on screen (calendar cutoff + "now" left empty gutters / clipped dates).
   let from=lens?.from??(E.chartDomain?.from||nowMs()-timeWindow(E.range));
@@ -1597,10 +1600,11 @@ function drawChart(){
     from=points[0].t;
     to=points.at(-1).t;
   }
-  if(!focus&&typeof TaDesk!=='undefined'){
+  if(!focus&&!yIsPercent&&typeof TaDesk!=='undefined'){
     const fwd=TaDesk.forwardMs?.()||0;
     if(fwd>0&&points.length){
       // Full +26 on long windows; cap on 1W/1M so price is not crushed left.
+      // Never apply this lead in Compare % — overlays are off and the gutter looked like a misaligned series.
       const span=Math.max(to-from,86400000);
       const lead=Math.min(fwd,Math.max(3*86400000,span*0.18));
       to=Math.max(to,points.at(-1).t+lead);
@@ -1645,7 +1649,13 @@ function drawChart(){
   }
   ctx.save();ctx.fillStyle=isLight?'#6a7f98':'#8fa5c0';ctx.font='9px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='left';
   ctx.fillText(yIsPercent?'% vs first plotted close':'Price scale',pad.left,pad.top-8);ctx.restore();
-  const dateLabel=t=>['1H','1D'].includes(E.range)?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString('en-GB',(['YTD','1Y','2Y','5Y','10Y'].includes(E.range)?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}));
+  // Daily EOD stamps are UTC session markers — pin axis labels to UTC so US
+  // Pacific (and similar) hosts do not shift the calendar day one behind.
+  const dateLabel=t=>['1H','1D'].includes(E.range)
+    ?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+    :new Date(t).toLocaleDateString('en-GB',(['YTD','1Y','2Y','5Y','10Y'].includes(E.range)
+      ?{month:'short',year:'numeric',timeZone:'UTC'}
+      :{day:'numeric',month:'short',timeZone:'UTC'}));
   ctx.fillStyle=isLight?'#5a6d86':'#9eb6d6';
   // Fewer vertical guides (ends + mid). Edge labels align inward so they are not clipped.
   if(!focus)for(const factor of [0,.5,1]){
@@ -1786,8 +1796,13 @@ function drawChart(){
       ctx.strokeStyle=isLight?'#1f9a63':'#3dd68c';ctx.lineWidth=1.4;ctx.stroke();
       const tip=$('overview-tooltip');tip.classList.remove('hidden');
       let tipText=yIsPercent
-        ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}% · ${fmtChartStamp(pick.t,E.range)}`
+        ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}%`
         :`Close · ${fmtUnit(E.selected,pick.p)} · ${fmtChartStamp(pick.t,E.range)}`;
+      if(yIsPercent&&compareSeries?.length){
+        const cmp=compareSeries.reduce((best,p)=>Math.abs(p.t-pick.t)<Math.abs(best.t-pick.t)?p:best,compareSeries[0]);
+        if(cmp)tipText+=` · ${E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%`;
+        tipText+=' · '+fmtChartStamp(pick.t,E.range);
+      }
       if(!yIsPercent&&candleBars?.length){
         const bar=candleBars.reduce((best,b)=>Math.abs(X(b.t)-mx)<Math.abs(X(best.t)-mx)?b:best,candleBars[0]);
         if(bar&&Math.abs(X(bar.t)-mx)<Math.max(12,histW/Math.max(candleBars.length,1))){
@@ -1795,7 +1810,11 @@ function drawChart(){
         }
       }
       tip.textContent=tipText;
-      tip.style.left=Math.max(0,Math.min(px-80,w-280))+'px';tip.style.top=Math.max(0,py-44)+'px';
+      // Keep long OHLC / compare tips inside the chart frame (esp. mobile).
+      const tipMax=Math.max(160,w-16);
+      tip.style.maxWidth=tipMax+'px';
+      tip.style.left=Math.max(0,Math.min(px-80,w-Math.min(280,tipMax)))+'px';
+      tip.style.top=Math.max(0,py-44)+'px';
     }else if(forecast && mx<=w-pad.right){
       const row=forecast.rows.reduce((best,r)=>Math.abs(FX(r.day)-mx)<Math.abs(FX(best.day)-mx)?r:best,forecast.rows[0]);
       const tip=$('overview-tooltip');tip.classList.remove('hidden');
