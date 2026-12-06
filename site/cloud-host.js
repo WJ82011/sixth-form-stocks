@@ -181,10 +181,60 @@
     };
   }
 
+  function pnlStoryFromPortfolio(portfolio, insights) {
+    const p = portfolio && typeof portfolio === 'object' ? portfolio : {};
+    const compare = insights?.comparison || {};
+    const complete = Boolean(p.complete ?? insights?.complete);
+    const realised = Number.isFinite(p.realisedUSD) ? p.realisedUSD : Number.isFinite(insights?.realisedUSD) ? insights.realisedUSD : 0;
+    const unrealised = complete
+      ? (Number.isFinite(p.knownUnrealisedUSD) ? p.knownUnrealisedUSD : Number.isFinite(insights?.unrealisedUSD) ? insights.unrealisedUSD : null)
+      : null;
+    let totalPnL = complete && Number.isFinite(p.gainAfterCashFlowsUSD) ? p.gainAfterCashFlowsUSD : null;
+    if (totalPnL == null && complete && Number.isFinite(unrealised)) totalPnL = realised + unrealised;
+    const totalReturnPct =
+      compare.status === 'ok' && Number.isFinite(compare.modifiedDietzPct) ? compare.modifiedDietzPct : null;
+    const asOf = p.asOf || insights?.asOf || null;
+    const day = {
+      status: 'withheld',
+      date: asOf,
+      priorDate: null,
+      pnlUSD: null,
+      returnPct: null,
+      notice:
+        'Day P&L needs complete marked valuations on consecutive calendar days. The demo sample uses a single mark date, so day P&L stays — until you save a prior-day mark on your Mac.',
+    };
+    let notice =
+      'Hypothetical practice P&L · DEMO labelled marks · deposits are recorded cash, not return. Realised comes from closed lots; unrealised uses dated marks. Total % uses Modified Dietz only when marked history supports it; otherwise —.';
+    if (!complete) {
+      notice += ' Unrealised and total P&L stay withheld while any open holding lacks a usable mark.';
+    }
+    if (totalReturnPct == null) {
+      notice += ' Total return % is unavailable on this sample until two supported marked valuations exist.';
+    }
+    return {
+      status: complete ? 'ok' : 'partial',
+      label: 'HYPOTHETICAL',
+      asOf,
+      depositsUSD: Number.isFinite(p.depositsUSD) ? p.depositsUSD : 0,
+      withdrawalsUSD: Number.isFinite(p.withdrawalsUSD) ? p.withdrawalsUSD : 0,
+      netContributionsUSD: Number.isFinite(p.netContributionsUSD) ? p.netContributionsUSD : 0,
+      realisedUSD: realised,
+      unrealisedUSD: unrealised,
+      totalPnLUSD: totalPnL,
+      totalReturnPct,
+      totalReturnMethod: totalReturnPct == null ? null : 'modifiedDietz',
+      day,
+      notice,
+    };
+  }
+
   function enrichInsights(insights, portfolio) {
     const next = insights && typeof insights === 'object' ? clone(insights) : { openCostUSD: 0, holdings: [], companies: [], sectors: [] };
     if (!next.concentration || next.concentration.status == null) {
       next.concentration = concentrationFromInsights(next, portfolio, -10);
+    }
+    if (!next.pnlStory || next.pnlStory.status == null) {
+      next.pnlStory = pnlStoryFromPortfolio(portfolio, next);
     }
     return next;
   }

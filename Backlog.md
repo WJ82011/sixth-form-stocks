@@ -25,6 +25,7 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 
 ## Done (recent governance)
 
+- [x] Practice portfolio P&L story: day vs total, deposits / realised / unrealised, honest % only when marked history supports it, DEMO/HYPOTHETICAL badges (MLS-147).
 - [x] Root `AGENTS.md` with Context7, free-tier APIs, formatting, backlog rules (this PR).
 - [x] `.cursor/mcp.json` with Context7 + Playwright MCP.
 - [x] PR CI in `.github/workflows/ci.yml` (Node `--check`, Python `py_compile`, production package gates — no npm invent).

@@ -120,6 +120,64 @@ class InsightTests(unittest.TestCase):
         self.assertIsNone(shock['stressedTotalUSD'])
         self.assertIn('withheld', shock['notice'].lower())
 
+    def test_pnl_story_day_vs_total_with_marked_history(self):
+        ledger = [
+            record('DEPOSIT', 'd', amount=1000),
+            record('BUY', 'b', symbol='AAA', quantity=10, price=10),
+        ]
+        marks = [mark('AAA', '2025-01-02', 10), mark('AAA', '2025-01-03', 12)]
+        insight = insights46.build(ledger, marks, {}, [], as_of='2025-01-03')
+        story = insight['pnlStory']
+        self.assertEqual(story['status'], 'ok')
+        self.assertEqual(story['label'], 'HYPOTHETICAL')
+        self.assertEqual(story['depositsUSD'], 1000)
+        self.assertEqual(story['realisedUSD'], 0)
+        self.assertAlmostEqual(story['unrealisedUSD'], 20)
+        self.assertAlmostEqual(story['totalPnLUSD'], 20)
+        self.assertAlmostEqual(story['totalReturnPct'], 2)
+        self.assertEqual(story['totalReturnMethod'], 'modifiedDietz')
+        day = story['day']
+        self.assertEqual(day['status'], 'ok')
+        self.assertEqual(day['priorDate'], '2025-01-02')
+        self.assertAlmostEqual(day['pnlUSD'], 20)
+        self.assertAlmostEqual(day['returnPct'], 2)
+
+    def test_pnl_story_withholds_day_and_pct_without_prior_mark(self):
+        ledger = [
+            record('DEPOSIT', 'd', amount=1000),
+            record('BUY', 'b', symbol='AAA', quantity=10, price=10),
+        ]
+        marks = [mark('AAA', '2025-01-03', 12)]
+        insight = insights46.build(ledger, marks, {}, [], as_of='2025-01-03')
+        story = insight['pnlStory']
+        self.assertEqual(story['status'], 'ok')
+        self.assertEqual(story['depositsUSD'], 1000)
+        self.assertAlmostEqual(story['unrealisedUSD'], 20)
+        self.assertAlmostEqual(story['totalPnLUSD'], 20)
+        # Single valuation date: Modified Dietz / day % stay withheld (no invented history).
+        self.assertIsNone(story['totalReturnPct'])
+        self.assertEqual(story['day']['status'], 'withheld')
+        self.assertIsNone(story['day']['pnlUSD'])
+        self.assertIsNone(story['day']['returnPct'])
+        self.assertIn('incomplete', story['day']['notice'].lower())
+
+    def test_pnl_story_separates_deposits_from_gains_when_incomplete(self):
+        ledger = [
+            record('DEPOSIT', 'd', amount=5000),
+            record('BUY', 'b1', symbol='AAA', quantity=10, price=100),
+            record('BUY', 'b2', symbol='BBB', quantity=10, price=50),
+        ]
+        marks = [mark('AAA', '2025-01-02', 120)]
+        insight = insights46.build(ledger, marks, {}, [], as_of='2025-01-02')
+        story = insight['pnlStory']
+        self.assertEqual(story['status'], 'partial')
+        self.assertEqual(story['depositsUSD'], 5000)
+        self.assertEqual(story['realisedUSD'], 0)
+        self.assertIsNone(story['unrealisedUSD'])
+        self.assertIsNone(story['totalPnLUSD'])
+        self.assertIsNone(story['totalReturnPct'])
+        self.assertEqual(story['day']['status'], 'withheld')
+
     def test_missing_spy_close_keeps_the_portfolio_figure(self):
         ledger, marks = self.worked()
         insight = insights46.build(ledger, marks, {}, [{'date': '2025-01-02', 'price': 100}], as_of='2025-01-07')

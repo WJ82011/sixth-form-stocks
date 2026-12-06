@@ -153,10 +153,63 @@ const V3=(()=>{
       :('Hypothetical only · not a forecast and not a placed order. Applies '+shockPct+'% to the largest holding that already has a usable dated mark. Cash is unchanged. Other holdings and missing marks are left as recorded. Portfolio percentage impact is withheld until every open holding has a usable mark.')
   };
  }
+ function pnlStoryFromAccount(view,portfolio){
+  const p=portfolio||{};
+  const compare=(view&&view.comparison)||{};
+  const complete=Boolean(p.complete??view?.complete);
+  const realised=finite(p.realisedUSD)?p.realisedUSD:(finite(view?.realisedUSD)?view.realisedUSD:0);
+  const unrealised=complete?(finite(p.knownUnrealisedUSD)?p.knownUnrealisedUSD:(finite(view?.unrealisedUSD)?view.unrealisedUSD:null)):null;
+  let totalPnL=complete&&finite(p.gainAfterCashFlowsUSD)?p.gainAfterCashFlowsUSD:null;
+  if(totalPnL==null&&complete&&finite(unrealised))totalPnL=realised+unrealised;
+  const totalReturnPct=compare.status==='ok'&&finite(compare.modifiedDietzPct)?compare.modifiedDietzPct:null;
+  const asOf=p.asOf||view?.asOf||null;
+  let notice='Hypothetical practice P&L · deposits are recorded cash, not return. Realised comes from closed lots; unrealised uses dated marks within seven days. Total % uses Modified Dietz only when marked history supports it; otherwise —. Missing marks stay missing.';
+  if(!complete)notice+=' Unrealised and total P&L stay withheld while any open holding lacks a usable mark.';
+  if(totalReturnPct==null)notice+=' Total return % is unavailable until two supported marked valuations exist.';
+  return {
+    status:complete?'ok':'partial',
+    label:'HYPOTHETICAL',
+    asOf,
+    depositsUSD:finite(p.depositsUSD)?p.depositsUSD:0,
+    withdrawalsUSD:finite(p.withdrawalsUSD)?p.withdrawalsUSD:0,
+    netContributionsUSD:finite(p.netContributionsUSD)?p.netContributionsUSD:0,
+    realisedUSD:realised,
+    unrealisedUSD:unrealised,
+    totalPnLUSD:totalPnL,
+    totalReturnPct,
+    totalReturnMethod:totalReturnPct==null?null:'modifiedDietz',
+    day:(view&&view.pnlStory&&view.pnlStory.day)||{
+      status:'withheld',
+      date:asOf,
+      priorDate:null,
+      pnlUSD:null,
+      returnPct:null,
+      notice:'Day P&L needs complete marked valuations on consecutive calendar days. Missing marks stay missing — no invented fills.'
+    },
+    notice:(view&&view.pnlStory&&view.pnlStory.notice)||notice
+  };
+ }
+ function signedMoney(value){
+  if(!finite(value))return '—';
+  if(value>0)return '+'+money(value);
+  return money(value);
+ }
+ function signedPct(value){
+  if(!finite(value))return '—';
+  const body=Math.abs(value).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+  if(value>0)return '+'+body;
+  if(value<0)return '−'+body;
+  return body;
+ }
+ function toneClass(value){
+  if(!finite(value)||value===0)return '';
+  return value>0?'up':'down';
+ }
  function renderPortfolio(){
   if(!model||!$('v3-p-summary'))return;const p=model.portfolio;
   const view=model.insights||{};
   if(!view.concentration)view.concentration=concentrationFromHoldings(view,p);
+  if(!view.pnlStory)view.pnlStory=pnlStoryFromAccount(view,p);
   $('v3-p-summary').innerHTML=[['Open cost',money(view.openCostUSD)],['Recorded value',p.complete?money(p.totalValueUSD):'Incomplete marks'],['Realised gain / loss',money(p.realisedUSD)],['Unrealised gain / loss',p.complete?money(p.knownUnrealisedUSD):'Incomplete marks']].map(([k,v])=>'<article class="v3-metric"><span>'+k+'</span><strong>'+v+'</strong></article>').join('');
   $('v3-p-holdings').innerHTML=p.holdings.length?'<div class="v3-table-wrap"><table><caption>Your hypothetical holdings · FIFO cost basis in USD</caption><thead><tr><th>Asset</th><th>Quantity</th><th>Cost basis</th><th>Dated value</th><th>Unrealised gain/loss</th><th>Weight</th><th>Price evidence</th></tr></thead><tbody>'+p.holdings.map(h=>'<tr><th>'+esc(h.symbol)+'</th><td>'+h.quantity+'</td><td>'+money(h.costBasisUSD)+'</td><td>'+money(h.valueUSD)+'</td><td>'+money(h.unrealisedUSD)+'</td><td>'+esc(finite(h.weightPct)?h.weightPct.toFixed(1)+'%':'Unavailable')+'</td><td>'+(h.mark?'<details><summary>'+esc(h.mark.date+' · '+h.mark.currency)+(h.staleMark?' · old':'')+'</summary><p>'+esc(h.mark.source)+'</p>'+(h.mark.fxSource?'<p>FX: '+esc(h.mark.fxSource)+'</p>':'')+'<p>'+esc((view.holdings||[]).find(row=>row.symbol===h.symbol)?.priceNote||'')+'</p></details>':'No saved price. Left out of the total.')+'</td></tr>').join('')+'</tbody></table></div><p class="v3-note">'+esc(p.notice)+'</p>':'<div class="v3-empty"><h2>No open holdings.</h2><p>Record hypothetical starting cash before your first trade. If cash is already saved above, you are ready to practise. No demonstration trades are inserted into your ledger.</p></div>';
   $('v3-p-ledger').innerHTML='<table><thead><tr><th>Date / type</th><th>Asset / amount</th><th>Evidence</th><th>Correction</th></tr></thead><tbody>'+state.ledger.slice().reverse().map(e=>'<tr><td>'+esc(e.date)+'<br>'+esc(e.kind)+'</td><td>'+esc(e.symbol||'USD')+' · '+esc(e.quantity??e.amount??e.ratio)+(e.price?' @ '+money(e.price,e.currency):'')+'</td><td>'+esc(e.source)+(e.fxSource?'<br>FX '+esc(e.fx)+' · '+esc(e.fxSource):'')+'</td><td><button type="button" class="link-btn" data-v3-remove-ledger="'+esc(e.id)+'">Remove & revalidate</button></td></tr>').join('')+'</tbody></table>';
@@ -167,9 +220,16 @@ const V3=(()=>{
     const compare=view.comparison||{};
     const spy=compare.status==='ok'?(Number.isFinite(compare.modifiedDietzPct)?compare.modifiedDietzPct.toFixed(2)+'% after cash flows':'')+' · SPY '+(Number.isFinite(compare.benchmarkPriceChangePct)?compare.benchmarkPriceChangePct.toFixed(2)+'%':'not available on both dates'):'';
     const shock=view.concentration||concentrationFromHoldings(view,p);
+    const story=view.pnlStory&&view.pnlStory.status!=null?view.pnlStory:pnlStoryFromAccount(view,p);
     const demo=Boolean(typeof E!=='undefined'&&(E.demoMode||E.demo)||window.MarketDeskHost?.demoMode||model?.demoMode);
     const honesty=demo?'DEMO DATA':'HYPOTHETICAL';
     const honestyCls=demo?'is-demo':'is-recorded';
+    const day=story.day||{};
+    const dayTone=toneClass(day.pnlUSD);
+    const totalTone=toneClass(story.totalPnLUSD);
+    const unrealTone=toneClass(story.unrealisedUSD);
+    const realTone=toneClass(story.realisedUSD);
+    const pnlHtml='<section class="v3-card" id="v3-p-pnl"><p class="desk-eyebrow">P&amp;L STORY / PRACTICE</p><h2>Day vs total.</h2><p class="desk-eyebrow"><span class="news-mode-badge '+honestyCls+'">'+esc(honesty)+'</span> · <span class="news-mode-badge is-recorded">HYPOTHETICAL</span></p><p>Deposits stay separate from gains. Percent returns appear only when marked history supports them.</p><div class="v3-metrics p46-pnl-metrics"><article class="v3-metric"><span>Day P&amp;L</span><strong class="'+dayTone+'">'+esc(signedMoney(day.pnlUSD))+'</strong><small>'+esc(day.date?('As of '+day.date):'Marked day')+'</small></article><article class="v3-metric"><span>Day return</span><strong class="'+toneClass(day.returnPct)+'">'+esc(signedPct(day.returnPct))+'</strong><small>'+esc(day.status==='ok'?'Prior marked day':'Withheld')+'</small></article><article class="v3-metric"><span>Total P&amp;L</span><strong class="'+totalTone+'">'+esc(signedMoney(story.totalPnLUSD))+'</strong><small>After recorded cash flows</small></article><article class="v3-metric"><span>Total return</span><strong class="'+toneClass(story.totalReturnPct)+'">'+esc(signedPct(story.totalReturnPct))+'</strong><small>'+esc(story.totalReturnMethod==='modifiedDietz'?'Modified Dietz':'Marked history needed')+'</small></article></div><div class="v3-metrics p46-pnl-breakdown"><article class="v3-metric"><span>Deposits</span><strong>'+money(story.depositsUSD)+'</strong><small>Recorded cash in</small></article><article class="v3-metric"><span>Realised gains</span><strong class="'+realTone+'">'+esc(signedMoney(story.realisedUSD))+'</strong><small>Closed lots</small></article><article class="v3-metric"><span>Unrealised gains</span><strong class="'+unrealTone+'">'+esc(story.unrealisedUSD==null?'—':signedMoney(story.unrealisedUSD))+'</strong><small>'+esc(story.unrealisedUSD==null?'Incomplete marks':'Open holdings')+'</small></article><article class="v3-metric"><span>Net contributions</span><strong>'+money(story.netContributionsUSD)+'</strong><small>Deposits − withdrawals</small></article></div><p class="v3-note">'+esc(story.notice||'')+'</p><p class="v3-note">'+esc(day.notice||'')+'</p></section>';
     let shockHtml='<p class="v3-note">'+esc(shock.notice||'Concentration scenario unavailable.')+'</p>';
     if(shock.status==='ok'||shock.status==='partial'){
       const impactPct=Number.isFinite(shock.portfolioImpactPct)?((shock.portfolioImpactPct>0?'+':'')+shock.portfolioImpactPct.toFixed(2)+'%'):'Withheld';
@@ -178,7 +238,7 @@ const V3=(()=>{
     }else{
       shockHtml='<div class="p46-shock is-withheld"><p class="desk-eyebrow"><span class="news-mode-badge '+honestyCls+'">'+esc(honesty)+'</span> · <span class="news-mode-badge is-recorded">HYPOTHETICAL</span></p><h3>Largest-holding −10% scenario</h3><p class="v3-note">'+esc(shock.notice||'')+'</p></div>';
     }
-    box.innerHTML='<section class="v3-card" id="v3-p-concentration"><p class="desk-eyebrow">CONCENTRATION / WEIGHT BARS</p><h2>Portfolio concentration.</h2><p>'+esc(view.notice||'')+'</p>'+shockHtml+'<div class="v3-two"><div><h3>'+(view.shareBasis==='value'?'By company · % of recorded portfolio value':'By company · % of open cost')+'</h3>'+bars(view.companies||[])+'</div><div><h3>By sector</h3>'+bars(view.sectors||[])+'</div></div><ul>'+lines+'</ul></section><section class="v3-card"><h2>SPY comparison</h2><p>'+esc(spy||compare.notice||'')+'</p><p>'+esc(compare.explanation||compare.spyNote||'')+'</p><p>'+esc(compare.spyNote||'')+'</p></section>';
+    box.innerHTML=pnlHtml+'<section class="v3-card" id="v3-p-concentration"><p class="desk-eyebrow">CONCENTRATION / WEIGHT BARS</p><h2>Portfolio concentration.</h2><p>'+esc(view.notice||'')+'</p>'+shockHtml+'<div class="v3-two"><div><h3>'+(view.shareBasis==='value'?'By company · % of recorded portfolio value':'By company · % of open cost')+'</h3>'+bars(view.companies||[])+'</div><div><h3>By sector</h3>'+bars(view.sectors||[])+'</div></div><ul>'+lines+'</ul></section><section class="v3-card"><h2>SPY comparison</h2><p>'+esc(spy||compare.notice||'')+'</p><p>'+esc(compare.explanation||compare.spyNote||'')+'</p><p>'+esc(compare.spyNote||'')+'</p></section>';
   }
   const f=model.performance;$('v3-benchmark').elements.symbol.value=state.benchmark;
   $('v3-performance').innerHTML=f.status==='ok'?'<div class="v3-metrics"><article class="v3-metric"><span>Modified Dietz · portfolio approximation</span><strong>'+f.modifiedDietzPct.toFixed(2)+'%</strong></article><article class="v3-metric"><span>'+esc(state.benchmark)+' · price-only reference</span><strong>'+esc(finite(f.benchmarkPriceChangePct)?f.benchmarkPriceChangePct.toFixed(2)+'%':'Matching dates needed')+'</strong></article></div><p>'+esc(f.start.date)+' to '+esc(f.end.date)+'</p><p class="v3-note">'+esc(f.notice)+'</p>':'<p class="v3-note">'+esc(f.notice)+'</p>';

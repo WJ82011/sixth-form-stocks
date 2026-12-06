@@ -375,6 +375,7 @@ assert.ok(hostMode.includes("params.get('demo') === 'local'"), 'loopback ?demo=l
 assert.ok(cloud.includes('v3Calc'), 'cloud host uses precomputed demo portfolio calc');
 assert.ok(cloud.includes('concentrationFromInsights'), 'cloud host enriches demo concentration without inventing marks');
 assert.ok(cloud.includes('enrichInsights'), 'cloud host attaches concentration to seeded insights');
+assert.ok(cloud.includes('pnlStoryFromPortfolio'), 'cloud host enriches demo P&L story without inventing marks');
 assert.ok(
   fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8').includes('Portfolio concentration'),
   'practice portfolio UI shows concentration view'
@@ -386,6 +387,15 @@ assert.ok(
 assert.ok(
   fs.readFileSync(path.join(root, 'insights46.py'), 'utf8').includes('concentration_shock'),
   'insights46 computes labelled largest-holding shock'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8').includes('v3-p-pnl') &&
+    fs.readFileSync(path.join(root, 'site/v3.js'), 'utf8').includes('Day vs total'),
+  'practice portfolio UI shows day vs total P&L story'
+);
+assert.ok(
+  fs.readFileSync(path.join(root, 'insights46.py'), 'utf8').includes('def pnl_story'),
+  'insights46 builds day vs total P&L story from marked history only'
 );
 assert.ok(cloud.includes('workspace?.v3') || cloud.includes('workspace.v3'), 'cloud host serves seeded V3 workspace');
 assert.ok(cloud.includes('buildCompare52'), 'cloud host builds compare52 from bundled closes');
