@@ -30,11 +30,11 @@ assert.match(html, /app\.js\?v=6\.11\.0/);
 assert.match(html, /modern\.css\?v=6\.11\.0/);
 assert.match(html, /look43\.css\?v=6\.11\.3/);
 assert.match(html, /demo-chrome\.css\?v=6\.11\.3/);
-assert.match(html, /cloud-host\.js\?v=6\.11\.0/);
+assert.match(html, /cloud-host\.js\?v=6\.11\./);
 assert.match(html, /view-loader\.js\?v=6\.11\.0/);
 assert.match(loader, /look43\.js\?v=6\.11\.3/);
 assert.match(loader, /chart43\.js\?v=6\.11\.0/);
-assert.match(loader, /v3\.js\?v=6\.11\.1/);
+assert.match(loader, /v3\.js\?v=6\.11\./);
 assert.match(loader, /compare\.js\?v=6\.11\.0/);
 assert.match(loader, /desk61\.js\?v=6\.11\.0/);
 

@@ -29,6 +29,159 @@ def _groups(rows, key):
     return groups
 
 
+def _prior_calendar_day(day):
+    return (portfolio3.date(day) - dt.timedelta(days=1)).isoformat()
+
+
+def _net_external_flows(ledger, day):
+    """Deposits minus withdrawals on one calendar day. Buys/sells stay inside P&L."""
+    net = 0.0
+    for row in ledger:
+        if row.get('date') != day:
+            continue
+        kind = row.get('kind')
+        amount = row.get('amount')
+        if kind == 'DEPOSIT' and isinstance(amount, (int, float)) and not isinstance(amount, bool):
+            net += float(amount)
+        elif kind == 'WITHDRAW' and isinstance(amount, (int, float)) and not isinstance(amount, bool):
+            net -= float(amount)
+    return net
+
+
+def pnl_story(account, ledger, marks, comparison=None):
+    """Day vs total practice P&L from existing ledger + dated marks only.
+
+    Percent returns appear only when marked history supports them; otherwise None (UI shows —).
+    Never invents prices or fills. Practice ledger stays labelled HYPOTHETICAL.
+    """
+    comparison = comparison or {}
+    base = {
+        'status': 'empty',
+        'label': 'HYPOTHETICAL',
+        'asOf': account.get('asOf'),
+        'depositsUSD': account.get('depositsUSD') or 0,
+        'withdrawalsUSD': account.get('withdrawalsUSD') or 0,
+        'netContributionsUSD': account.get('netContributionsUSD') or 0,
+        'realisedUSD': account.get('realisedUSD') or 0,
+        'unrealisedUSD': None,
+        'totalPnLUSD': None,
+        'totalReturnPct': None,
+        'totalReturnMethod': None,
+        'day': {
+            'status': 'withheld',
+            'date': account.get('asOf'),
+            'priorDate': None,
+            'pnlUSD': None,
+            'returnPct': None,
+            'notice': 'Add a practice record and dated marks before day P&L can be shown.',
+        },
+        'notice': 'Hypothetical practice ledger only · not a brokerage statement and not tax advice. Missing marks stay missing.',
+    }
+    try:
+        clean = portfolio3.events(ledger)
+    except portfolio3.LedgerError as error:
+        base['status'] = 'withheld'
+        base['notice'] = str(error)
+        base['day']['notice'] = str(error)
+        return base
+    if not clean:
+        return base
+
+    complete = bool(account.get('complete'))
+    realised = account.get('realisedUSD') or 0
+    unrealised = account.get('knownUnrealisedUSD') if complete else None
+    total_pnl = account.get('gainAfterCashFlowsUSD') if complete else None
+    if total_pnl is None and complete and unrealised is not None:
+        total_pnl = realised + unrealised
+
+    total_return_pct = None
+    total_return_method = None
+    if comparison.get('status') == 'ok' and isinstance(comparison.get('modifiedDietzPct'), (int, float)) and not isinstance(comparison.get('modifiedDietzPct'), bool):
+        total_return_pct = float(comparison['modifiedDietzPct'])
+        total_return_method = 'modifiedDietz'
+
+    as_of = account.get('asOf')
+    prior = _prior_calendar_day(as_of) if as_of else None
+    day = {
+        'status': 'withheld',
+        'date': as_of,
+        'priorDate': prior,
+        'pnlUSD': None,
+        'returnPct': None,
+        'notice': 'Day P&L needs a complete marked valuation on both ' + (prior or 'the prior day') + ' and ' + (as_of or 'today') + '. Missing marks stay missing — no invented fills.',
+    }
+    if prior and as_of:
+        try:
+            prior_account = portfolio3.calculate(clean, marks, prior)
+        except portfolio3.LedgerError as error:
+            day['notice'] = str(error) + ' Day P&L is withheld.'
+            prior_account = None
+        if prior_account and prior_account.get('complete') and complete:
+            prior_total = prior_account.get('totalValueUSD')
+            current_total = account.get('totalValueUSD')
+            if (
+                isinstance(prior_total, (int, float)) and not isinstance(prior_total, bool)
+                and isinstance(current_total, (int, float)) and not isinstance(current_total, bool)
+                and prior_total > 0
+            ):
+                flows = _net_external_flows(clean, as_of)
+                pnl = current_total - prior_total - flows
+                day = {
+                    'status': 'ok',
+                    'date': as_of,
+                    'priorDate': prior,
+                    'pnlUSD': pnl,
+                    'returnPct': (pnl / prior_total) * 100,
+                    'netExternalFlowsUSD': flows,
+                    'priorValueUSD': prior_total,
+                    'notice': (
+                        'Day change uses complete marked portfolio value on '
+                        + prior
+                        + ' and '
+                        + as_of
+                        + ', after removing same-day deposits and withdrawals. '
+                        'Buys, sells, fees and dividends stay inside the day figure. Missing marks are never filled in.'
+                    ),
+                }
+            else:
+                day['notice'] = 'Day P&L is withheld until both valuation days have a positive complete marked total.'
+        elif prior_account and not prior_account.get('complete'):
+            day['notice'] = (
+                'Prior day '
+                + prior
+                + ' is incomplete (missing or stale marks). Day P&L and day % stay withheld.'
+            )
+        elif not complete:
+            day['notice'] = 'Current valuation is incomplete. Day P&L and day % stay withheld until every open holding has a usable mark.'
+
+    status = 'ok' if complete else 'partial'
+    notice = (
+        'Hypothetical practice P&L · deposits are cash you recorded, not investment return. '
+        'Realised comes from closed lots; unrealised uses dated marks within seven days. '
+        'Total % uses Modified Dietz only when marked history supports the start and end valuations; otherwise it stays —.'
+    )
+    if not complete:
+        notice += ' Unrealised and total P&L stay withheld while any open holding lacks a usable mark.'
+    if total_return_pct is None:
+        notice += ' Total return % is unavailable until two supported marked valuations exist (or comparison status is ok).'
+
+    return {
+        'status': status,
+        'label': 'HYPOTHETICAL',
+        'asOf': as_of,
+        'depositsUSD': account.get('depositsUSD') or 0,
+        'withdrawalsUSD': account.get('withdrawalsUSD') or 0,
+        'netContributionsUSD': account.get('netContributionsUSD') or 0,
+        'realisedUSD': realised,
+        'unrealisedUSD': unrealised,
+        'totalPnLUSD': total_pnl,
+        'totalReturnPct': total_return_pct,
+        'totalReturnMethod': total_return_method,
+        'day': day,
+        'notice': notice,
+    }
+
+
 def concentration_shock(account, rows, shock_pct=-10):
     """Labelled hypothetical: apply a % move to the largest marked holding only.
 
@@ -141,6 +294,7 @@ def build(ledger, marks, sectors=None, spy=None, as_of=None):
             'priceNote': _note(holding),
         })
     rows.sort(key=lambda row: (-(row['sharePct'] or 0), row['symbol']))
+    compare = comparison(ledger, marks, spy, account['asOf'])
     return {
         'openCostUSD': cost,
         'recordedValueUSD': account['totalValueUSD'],
@@ -153,8 +307,9 @@ def build(ledger, marks, sectors=None, spy=None, as_of=None):
         'companies': _groups(rows, 'symbol'),
         'sectors': _groups(rows, 'sector'),
         'concentration': concentration_shock(account, rows, -10),
+        'pnlStory': pnl_story(account, ledger, marks, compare),
         'closed': account.get('closedRealised') or [],
         'unpriced': account['unpriced'],
-        'comparison': comparison(ledger, marks, spy, account['asOf']),
+        'comparison': compare,
         'notice': 'Allocation uses current recorded value when every holding has a price from the last seven days. Otherwise the bars show share of open cost and are labelled as cost, not value. A holding of 25% or more is marked as a large exposure. The labelled −10% scenario uses only that largest marked holding; cash and missing marks stay as recorded. Sector names come from the saved company directory. A symbol that is not listed there stays “Sector not recorded”.',
     }
