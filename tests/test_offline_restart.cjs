@@ -2,7 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',classList:{toggle(){},add(){},remove(){}}});return nodes.get(id)};
 const C=require('../site/chart-research.js'),now=Date.now(),DAY=86400000;
-const ctx=vm.createContext({document:{getElementById:el,readyState:'loading',addEventListener(){},querySelectorAll(){return []}},console,URL,ChartResearch:C});
+const chartWrap={textContent:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},dataset:{}};
+const ctx=vm.createContext({window:{},document:{getElementById:el,readyState:'loading',body:{dataset:{}},addEventListener(){},querySelector(sel){return String(sel).includes('chart-wrap')?chartWrap:null},querySelectorAll(){return []}},console,URL,ChartResearch:C});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../site/app.js'),'utf8'),ctx);ctx.$=el;ctx.drawChart=()=>{};ctx.renderOverview=()=>{};
 const run=s=>vm.runInContext(s,ctx);
 globalThis.offlineRestartTestResult=(async()=>{

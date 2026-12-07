@@ -16,8 +16,8 @@ assert.match(indexSrc, /id="tutor-prompt"/);
 assert.match(indexSrc, /id="tutor-back"[^>]*>Back</);
 assert.match(indexSrc, /id="tutor-next"/);
 assert.match(indexSrc, /id="tutor-exit"[^>]*>Exit walkthrough</);
-assert.match(indexSrc, /app\.js\?v=6\.11\.0-tutor1/);
-assert.match(indexSrc, /styles\.css\?v=6\.11\.0-tutor1/);
+assert.match(indexSrc, /app\.js\?v=6\.11\./);
+assert.match(indexSrc, /styles\.css\?v=6\.11\./);
 
 assert.match(appSrc, /const tutorSteps = \[/);
 assert.match(appSrc, /view:'overview'/);

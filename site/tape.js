@@ -850,7 +850,8 @@ function tapeRenderQuoteHero(){
   const stale=Boolean(day?.stale)||/STALE/i.test(badge.text);
   const demoish=/SNAPSHOT|DEMO/i.test(badge.text);
   const mode=stale?'stale':liveish?'live-cached':demoish?'demo':day?'quote':'empty';
-  el.dataset.mode=mode;
+  if(el.dataset)el.dataset.mode=mode;
+  else el.setAttribute?.('data-mode',mode);
   el.classList.toggle('is-stale',stale);
   const kicker=$('tape-quote-hero-kicker');
   if(kicker){

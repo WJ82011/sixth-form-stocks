@@ -31,14 +31,15 @@ class ResearchV17Tests(unittest.TestCase):
   self.assertEqual(len(clean['reports']),1)
   self.assertEqual(clean['reports'][0]['status'],'Draft')
  def test_static_assets_allowed_and_selftest_checks(self):
-  source=(ROOT/'server.py').read_text()
   for asset in ['compare.js','reports.js','research-v17.css']:
    self.assertTrue((ROOT/'site'/asset).exists())
-   self.assertIn("'/"+asset+"':'"+asset+"'",source)
-   self.assertIn("'"+asset+"'",source)
+   resolved=s.resolve_site_asset('/'+asset)
+   self.assertIsNotNone(resolved,asset)
+   self.assertTrue(resolved[0].is_file(),asset)
+  self.assertIsNone(s.resolve_site_asset('/../server.py'))
  def test_version_and_nav(self):
   html=(ROOT/'site/index.html').read_text()
-  self.assertIn('6.8.0',html)
+  self.assertIn('6.11.0',html)
   for view in ['comparison','reports']:
    self.assertIn('data-view="'+view+'"',html)
    self.assertIn('id="view-'+view+'"',html)

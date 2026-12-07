@@ -63,9 +63,22 @@
       styles: ['/tape.css?v=5.4.1'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
+    home: {
+      scripts: ['/briefing33.js?v=6.11.0-phase1'],
+      styles: ['/briefing33.css?v=6.11.0-phase1'],
+    },
     intelligence: {
-      scripts: ['/intelligence.js?v=6.9.14', '/ai-research.js', '/ask48.js?v=6.9.2'],
-      styles: ['/intelligence.css?v=6.9.14', '/ai-research.css'],
+      scripts: [
+        '/analyst34.js?v=6.11.0-phase1',
+        '/intelligence.js?v=6.9.14',
+        '/ai-research.js',
+        '/ask48.js?v=6.9.2',
+      ],
+      styles: [
+        '/analyst34.css?v=6.11.0-phase1',
+        '/intelligence.css?v=6.9.14',
+        '/ai-research.css',
+      ],
       after: () => {
         if (typeof MDI !== 'undefined' && typeof MDI.setup === 'function') MDI.setup();
         if (window.Ask48 && typeof Ask48.setup === 'function') Ask48.setup();
@@ -108,6 +121,7 @@
     },
     research: {
       scripts: [
+        '/analyst34.js?v=6.11.0-phase1',
         '/projects32.js?v=3.2.1',
         '/research35.js?v=4.0.0',
         '/truth36.js?v=4.0.0',
@@ -121,6 +135,7 @@
         '/tracker65.js?v=6.5.0',
       ],
       styles: [
+        '/analyst34.css?v=6.11.0-phase1',
         '/projects32.css?v=3.2.1',
         '/research35.css?v=4.0.0',
         '/truth36.css?v=4.0.0',
@@ -141,7 +156,7 @@
   };
 
   const VIEW_BUNDLES = {
-    home: [],
+    home: ['home'],
     calendar: [],
     sources: [],
     overview: [],

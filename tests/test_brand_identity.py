@@ -23,15 +23,21 @@ class IdentityTests(unittest.TestCase):
         self.assertIn('<link rel="icon" type="image/svg+xml" href="/favicon.svg">',html)
         self.assertIn('href="/apple-touch-icon.png"',html)
         self.assertNotIn('class="brand-slash"',html)
-        self.assertIn('SIGNAL / PRO <span class="brand-version">6.8.0',html)
+        self.assertIn('SIGNAL / PRO <span class="brand-version">6.11.0',html)
         self.assertIn('data-md-version',html)
         self.assertNotIn('Market Desk<span>4.3</span>',html)
         self.assertTrue((SITE/'release.js').exists())
     def test_local_server_serves_icons_safely(self):
-        server=(ROOT/'server.py').read_text()
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('marketdesk_server_brand',ROOT/'server.py')
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
         for file,ctype in [('brand-mark.svg','image/svg+xml'),('favicon.svg','image/svg+xml'),('apple-touch-icon.png','image/png')]:
-            self.assertIn("'/"+file+"':'"+file+"'",server)
-            self.assertIn("'"+file+"':'"+ctype+"'",server)
+            resolved=module.resolve_site_asset('/'+file)
+            self.assertIsNotNone(resolved,file)
+            self.assertEqual(resolved[1],ctype)
+            self.assertTrue(resolved[0].is_file())
+        self.assertIsNone(module.resolve_site_asset('/../server.py'))
     def test_style_removes_old_tile_and_scales_with_edition(self):
         css=(SITE/'terminal.css').read_text()
         self.assertIn('background:none!important',css)

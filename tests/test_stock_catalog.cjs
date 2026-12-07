@@ -1,6 +1,6 @@
 const assert=require('assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
-const els=new Map();const document={readyState:'loading',addEventListener(){},getElementById(id){if(!els.has(id))els.set(id,{textContent:'',innerHTML:'',classList:{add(){},remove(){}}});return els.get(id)}};
-const ctx={document,console,URL,Date,Map,Set,JSON,Math,Number,String,Object,Array,Promise,setTimeout,clearTimeout};vm.createContext(ctx);
+const els=new Map();const document={readyState:'loading',addEventListener(){},querySelector(){return null},querySelectorAll(){return []},getElementById(id){if(!els.has(id))els.set(id,{textContent:'',innerHTML:'',dataset:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){}});return els.get(id)}};
+const window={};const ctx={window,document,console,URL,Date,Map,Set,JSON,Math,Number,String,Object,Array,Promise,setTimeout,clearTimeout};vm.createContext(ctx);
 for(const name of ['app.js','tape.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../site/'+name),'utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 assert(run("DEFAULT_STOCKS.includes('TTWO')"));

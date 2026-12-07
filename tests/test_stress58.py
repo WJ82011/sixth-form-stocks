@@ -15,6 +15,14 @@ def holding(symbol, value, sector, asset='stock', currency='USD'):
             'sector': sector, 'asset': asset, 'quantity': 1}
 
 
+def _fresh_days(buy_offset=3, mark_offset=1):
+    """Keep user marks inside portfolio3's 7-day freshness window (stale marks withhold valueUSD)."""
+    today = dt.datetime.now(dt.timezone.utc).date()
+    buy = (today - dt.timedelta(days=buy_offset)).isoformat()
+    mark = (today - dt.timedelta(days=mark_offset)).isoformat()
+    return buy, mark
+
+
 class StressTests(unittest.TestCase):
     setUp = fixture.V3APITests.setUp
 
@@ -105,12 +113,13 @@ class StressTests(unittest.TestCase):
         self.assertEqual(crypto['holdings'][0]['history']['observations'][1]['date'], '2026-01-10')
 
     def test_saved_stress_reopens_without_rewriting_the_ledger(self):
+        buy_day, mark_day = _fresh_days()
         ledger = [
-            {'id': 'd', 'kind': 'DEPOSIT', 'date': '2026-11-10', 'source': 'Hand-worked example', 'amount': 1000},
-            {'id': 'b', 'kind': 'BUY', 'date': '2026-11-10', 'source': 'Hand-worked example', 'symbol': 'AAA',
+            {'id': 'd', 'kind': 'DEPOSIT', 'date': buy_day, 'source': 'Hand-worked example', 'amount': 1000},
+            {'id': 'b', 'kind': 'BUY', 'date': buy_day, 'source': 'Hand-worked example', 'symbol': 'AAA',
              'quantity': 10, 'price': 10, 'currency': 'USD', 'fx': 1, 'assetType': 'stock'},
         ]
-        marks = [{'symbol': 'AAA', 'date': '2026-11-13', 'price': 20, 'currency': 'USD', 'fx': 1, 'source': 'Hand-worked price'}]
+        marks = [{'symbol': 'AAA', 'date': mark_day, 'price': 20, 'currency': 'USD', 'fx': 1, 'source': 'Hand-worked price'}]
         s.write_workspace({'watch': ['AAA'], 'v3': w.normalise({'ledger': ledger, 'marks': marks})})
         before = s.read_workspace()['snapshot']['v3']['ledger']
         saved = stress58.save(vars(s), {'action': 'run', 'scope': 'all', 'percent': 10}, 20)

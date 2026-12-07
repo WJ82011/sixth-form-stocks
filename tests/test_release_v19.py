@@ -8,13 +8,15 @@ ROOT=Path(__file__).resolve().parents[1]
 class Release19(unittest.TestCase):
  def test_app_navigation_and_version(self):
   html=(s.SITE/'index.html').read_text()
-  self.assertEqual(s.VERSION,'6.8.0')
+  self.assertEqual(s.VERSION,'6.11.0')
   for name in ('indicators','valuation','portfolio'):
    self.assertIn('data-view="'+name+'"',html)
    self.assertIn('id="view-'+name+'"',html)
   for asset in ('v19.js','v19.css','v19-models.js'):
    self.assertTrue((s.SITE/asset).is_file())
-   self.assertIn("'/"+asset+"':'"+asset+"'",(ROOT/'server.py').read_text())
+   resolved=s.resolve_site_asset('/'+asset)
+   self.assertIsNotNone(resolved,asset)
+   self.assertTrue(resolved[0].is_file(),asset)
  def test_portfolio_backup_only_clean_bounded_fields(self):
   portfolio={'capital':10000,'trades':[{'symbol':'AAPL','side':'BUY','qty':2,'price':100,'date':'2026-11-02','apikey':'PRIVATE-DO-NOT-SAVE'}, {'symbol':'../../','side':'BUY','qty':1,'price':20},{'symbol':'NVDA','side':'SELL','qty':1,'price':float('inf')}], 'token':'NOT STORED'}
   clean=s.normalise_workspace({'portfolio':portfolio})
