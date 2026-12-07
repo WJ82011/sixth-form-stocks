@@ -440,29 +440,67 @@
     } catch {}
     window.MarketDeskShowcase?.markGuidedSeen?.();
     document.getElementById('demo-first-run-cta')?.remove();
+    syncTutorEntry();
   }
 
-  function openGuidedDemoFromCta() {
+  /** One clear next action: hide the global tutor start while the Overview CTA is present. */
+  function syncTutorEntry() {
+    if (!isDemo()) return;
+    const start = document.getElementById('tutor-start');
+    const wrap = document.querySelector('.tutor-walkthrough');
+    const guide = document.getElementById('tutor-guide');
+    const cta = document.getElementById('demo-first-run-cta');
+    const tourActive = Boolean(guide && !guide.hidden);
+    if (start) {
+      window.MarketDeskTutor?.syncLabel?.();
+      if (cta && !tourActive) {
+        start.hidden = true;
+        start.setAttribute('aria-hidden', 'true');
+        start.tabIndex = -1;
+      } else if (!tourActive) {
+        start.hidden = false;
+        start.removeAttribute('aria-hidden');
+        start.tabIndex = 0;
+        start.textContent = guidedSeen() ? 'Restart guided demo' : 'Start guided demo';
+        start.setAttribute('aria-label', start.textContent);
+        // After CTA dismiss / tour exit, keep Restart tappable below sticky look43 search.
+        queueMicrotask(() => window.MarketDeskTutor?.revealStart?.());
+      }
+    }
+    if (wrap) wrap.classList.toggle('demo-has-first-run-cta', Boolean(cta) && !tourActive);
+  }
+
+  function startAdmissionsWalkthrough() {
     markGuidedSeen();
-    if (typeof changeView === 'function') changeView('settings');
-    else document.querySelector('.nav-btn[data-view="settings"]')?.click();
     let tries = 0;
     const tick = () => {
       tries += 1;
-      if (window.MarketDeskShowcase?.beginGuidedDemo?.()) return;
-      const btn = document.getElementById('showcase61-demo');
-      if (btn) {
-        btn.click();
-        document.getElementById('showcase61')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (typeof window.MarketDeskTutor?.start === 'function') {
+        window.MarketDeskTutor.start();
+        syncTutorEntry();
         return;
       }
+      if (typeof openTutorStep === 'function') {
+        openTutorStep(0);
+        syncTutorEntry();
+        return;
+      }
+      // Settings remains a restart entry if the tutor shell is still booting.
+      if (window.MarketDeskShowcase?.beginGuidedDemo?.()) return;
       if (tries < 50) setTimeout(tick, 100);
     };
-    setTimeout(tick, 200);
+    setTimeout(tick, 0);
+  }
+
+  function openGuidedDemoFromCta() {
+    startAdmissionsWalkthrough();
   }
 
   function firstRunCta() {
-    if (!isDemo() || guidedSeen() || document.getElementById('demo-first-run-cta')) return;
+    if (!isDemo() || guidedSeen() || document.getElementById('demo-first-run-cta')) {
+      syncTutorEntry();
+      return;
+    }
     // Mount inside Overview scroll content so the fixed look43 header cannot intercept clicks.
     const overview = document.getElementById('view-overview');
     if (!overview) return;
@@ -480,7 +518,7 @@
         ? 'LIVE QUOTES (CACHED) on this public portfolio — still labelled, never a fake tick feed. '
         : 'SNAPSHOT / DEMO DATA — labelled sample figures unless live quotes upgrade the chrome. ') +
       '</span>' +
-      'Open Settings for the guided demo (Overview → Heatmap → Stock Browser → Forecast Lab).</p>' +
+      'Next: start the guided demo — Overview → Heatmap → Stock Browser → Forecast Lab. You can stop and restart any time (Settings keeps a restart entry).</p>' +
       '</div>' +
       '<div class="demo-first-run-actions">' +
       '<button type="button" class="primary-btn" id="demo-first-run-start">Start guided demo</button>' +
@@ -489,9 +527,11 @@
     overview.insertBefore(cue, overview.firstChild);
     document.getElementById('demo-first-run-start')?.addEventListener('click', openGuidedDemoFromCta);
     document.getElementById('demo-first-run-dismiss')?.addEventListener('click', markGuidedSeen);
+    syncTutorEntry();
   }
 
   function settingsTour() {
+    // Settings keeps a restart entry; do not toast a second competing banner.
     try {
       if (localStorage.getItem('md-demo-settings-hint') === '1') return;
     } catch {
@@ -507,7 +547,6 @@
       const showcase = document.getElementById('showcase61');
       showcase?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       window.MarketDeskDemoPolish?.refresh();
-      toast('Sixth-form walkthrough: use Start guided demo, then explore Overview and Heatmap.');
     });
     for (const view of document.querySelectorAll('.view')) {
       observer.observe(view, { attributes: true, attributeFilter: ['class'] });
@@ -573,6 +612,8 @@
     syncHonestyRibbon,
     firstRunCta,
     markGuidedSeen,
+    syncTutorEntry,
+    startAdmissionsWalkthrough,
     FIRST_RUN_KEY,
   };
   // Legacy alias — cloud-host markQuoteSource / applyChrome after live-quotes probe.

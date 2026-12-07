@@ -539,38 +539,103 @@ function syncOverviewChartLabel(){
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',(sym?`${name} (${sym}) past-price chart, ${range}, ${price}`:'Past-price chart for the selected stock')+(E.demoMode?(window.MarketDeskHost?.quoteSource==='live'?' · LIVE QUOTES (CACHED)':' · SNAPSHOT · DEMO DATA'):''));
 }
-const tutorSteps = [
+const tutorStepsMac = [
   {view:'overview', title:'Overview', prompt:'Pick a stock and check the chart’s source and the quote’s recorded time.'},
   {view:'tape', title:'Live Tape', prompt:'Read the feed badge to see what the tape is showing. Check the timestamp on any available activity.'},
   {view:'comparison', title:'Compare', prompt:'Choose companies to compare. Check the source and reporting period for a figure, and look for gaps.'},
   {view:'sources', title:'Sources', prompt:'Review the data providers and what the desk shows when a feed is unavailable.'}
 ];
+const tutorStepsAdmissions = [
+  {view:'overview', title:'Overview', prompt:'Pick a stock and check the chart’s source badge and the quote’s recorded time. LIVE · CACHED and SNAPSHOT / DEMO DATA stay labelled — never treat them as a live tick tape.'},
+  {view:'heatmap', title:'Heatmap', prompt:'Scan the Market Heatmap for breadth. Tile colours follow verified moves; missing tiles stay blank rather than inventing a print.'},
+  {view:'markets', title:'Stock Browser', prompt:'Open Stock Browser, pick a company, and note the source on any event or quote you read.'},
+  {view:'forecast', title:'Forecast Lab', prompt:'Forecast Lab withholds a purple path when verified daily closes are too thin or the learned path does not beat an unchanged price on later tests. That is honesty — the desk never invents a forecast. This step opens AMD as a labelled withheld example.'}
+];
+function activeTutorSteps(){
+  return E.demoMode ? tutorStepsAdmissions : tutorStepsMac;
+}
 let tutorStep = -1;
 let tutorRequest = null;
+
+function syncTutorStartLabel(){
+  const btn=$('tutor-start');
+  if(!btn)return;
+  if(E.demoMode){
+    btn.textContent=tutorStep===-1?'Start guided demo':'Restart guided demo';
+    btn.setAttribute('aria-label', btn.textContent);
+  }else{
+    btn.textContent='Start tutor walkthrough';
+    btn.setAttribute('aria-label','Start tutor walkthrough');
+  }
+}
+
+function revealDemoTutorStart(opts={}){
+  const start=$('tutor-start');
+  if(!start || start.hidden || start.getAttribute('aria-hidden')==='true') return false;
+  if(E.demoMode && document.body?.classList?.contains?.('look43-on')){
+    const top=document.getElementById('look43-top');
+    const cover=top ? top.getBoundingClientRect().bottom : 0;
+    const clearance=Math.max(148, Math.ceil(cover + 8));
+    start.style.scrollMarginTop=clearance+'px';
+    start.scrollIntoView({block:'start', inline:'nearest'});
+    const box=start.getBoundingClientRect();
+    if(box.top < cover + 4){
+      const scroller=$('main-content');
+      if(scroller) scroller.scrollTop += (cover + 8 - box.top);
+    }
+  }
+  if(opts.focus){
+    start.focus({preventScroll:true});
+  }
+  return true;
+}
 
 function closeTutorWalkthrough(restoreFocus = false){
   tutorRequest = null;
   tutorStep = -1;
   $('tutor-guide').hidden = true;
   $('tutor-start').hidden = false;
-  if(restoreFocus) $('tutor-start').focus();
+  syncTutorStartLabel();
+  window.MarketDeskDemo?.syncTutorEntry?.();
+  if(restoreFocus){
+    revealDemoTutorStart({focus:true});
+  }
+}
+
+async function prepareTutorForecastStep(){
+  if(!E.demoMode)return;
+  const pick=$('forecast-select');
+  const pane=$('forecast-content');
+  if(pick && [...pick.options].some(o=>o.value==='AMD')){
+    pick.value='AMD';
+  }
+  if(pane){
+    delete pane.dataset.demoHydrated;
+    await hydrateDemoForecast('AMD');
+  }
 }
 
 function showTutorStep(index){
-  const step = tutorSteps[index];
+  const steps = activeTutorSteps();
+  const step = steps[index];
   tutorStep = index;
   $('tutor-start').hidden = true;
   $('tutor-guide').hidden = false;
-  $('tutor-step').textContent = `Step ${index + 1} of ${tutorSteps.length} · ${step.title}`;
+  syncTutorStartLabel();
+  $('tutor-step').textContent = `Step ${index + 1} of ${steps.length} · ${step.title}`;
   $('tutor-prompt').textContent = step.prompt;
   $('tutor-back').disabled = index === 0;
-  $('tutor-next').textContent = tutorSteps[index + 1] ? `Next · ${tutorSteps[index + 1].title}` : 'Finish walkthrough';
+  $('tutor-next').textContent = steps[index + 1] ? `Next · ${steps[index + 1].title}` : 'Finish walkthrough';
   $('main-content').scrollTop = 0;
   $('tutor-step').focus({preventScroll:true});
+  if(step.view==='forecast'){
+    Promise.resolve(prepareTutorForecastStep()).catch(()=>{});
+  }
+  window.MarketDeskDemo?.syncTutorEntry?.();
 }
 
 async function openTutorStep(index){
-  const step = tutorSteps[index];
+  const step = activeTutorSteps()[index];
   if(!step || tutorRequest) return;
   const request = {index};
   tutorRequest = request;
@@ -586,7 +651,7 @@ async function openTutorStep(index){
 async function changeView(view, request){
   if(!request){
     tutorRequest = null;
-    if(tutorStep !== -1 && view !== tutorSteps[tutorStep].view) closeTutorWalkthrough();
+    if(tutorStep !== -1 && view !== activeTutorSteps()[tutorStep]?.view) closeTutorWalkthrough();
   }
   if(window.MarketDeskViews) await MarketDeskViews.ensureView(view);
   const commit = () => {
@@ -595,7 +660,7 @@ async function changeView(view, request){
     if(request){
       tutorRequest = null;
       showTutorStep(request.index);
-    }else if(tutorStep !== -1 && view !== tutorSteps[tutorStep].view){
+    }else if(tutorStep !== -1 && view !== activeTutorSteps()[tutorStep]?.view){
       closeTutorWalkthrough();
     }
   };
@@ -1951,11 +2016,15 @@ async function runForecast(){
     if(id!==forecastRunId||sym!==$('forecast-select').value)return;
     if(packet.error)throw new Error(packet.error);
     const cards=(packet.horizons||[]).map(row=>`<div class="forecast-validation-card"><span>${row.horizon}-SESSION</span><strong>${escapeHtml(row.status)}</strong><p>${row.modelErrorPP!=null?`Model ${row.modelErrorPP.toFixed(2)} pp · unchanged ${row.baselineErrorPP.toFixed(2)} pp · ${row.testCases} later tests`:'Not enough separate later tests.'}</p></div>`).join('');
-    const path=(packet.rows||[]).filter(row=>row.day>0).map(row=>`<div class="forecast-tile"><small>+${row.day} SESSIONS · EVALUATED</small><strong>${fmtUnit(sym,row.price)}</strong><p>Band ${fmtUnit(sym,row.low)} – ${fmtUnit(sym,row.high)}</p></div>`).join('')||'<div class="forecast-tile"><small>LEARNED PATH</small><strong>Withheld</strong><p>No horizon beat an unchanged price on the later tests.</p></div>';
+    const learnedRows=packet.status==='learned'?(packet.rows||[]).filter(row=>row.day>0):[];
+    const path=learnedRows.length
+      ?learnedRows.map(row=>`<div class="forecast-tile"><small>+${row.day} SESSIONS · EVALUATED</small><strong>${fmtUnit(sym,row.price)}</strong><p>Band ${fmtUnit(sym,row.low)} – ${fmtUnit(sym,row.high)}</p></div>`).join('')
+      :`<div class="forecast-tile"><small>LEARNED PATH</small><strong>Withheld</strong><p>${escapeHtml(packet.notice||'No horizon beat an unchanged price on later tests — no invented path is shown.')}</p></div>`;
     const linkCopy=forecastHeadlinePathLink(newsPacket,packet.status);
     pane.innerHTML=`<div class="forecast-story-grid">
       <div class="forecast-story-main">
         <div class="section-heading"><div><div class="section-tag">${escapeHtml(packet.method||'')} / ${escapeHtml(sym)}${E.demoMode?' · DEMO DATA':''}</div><h2>${packet.status==='learned'?'Evaluated forecast path':'Learned path withheld'}</h2></div></div>
+        ${packet.status==='learned'?'':`<p class="forecast-withheld-reason" role="status">No purple forecast is drawn for ${escapeHtml(sym)}. ${escapeHtml(packet.notice||'Verified daily closes are too thin, or the learned path did not beat an unchanged price on later tests.')} Missing evidence stays missing — the desk never invents a path.</p>`}
         ${forecastPathBridgeHtml(newsPacket,packet.status)}
         <div class="forecast-tiles">${path}</div>
         <div class="forecast-validation-grid">${cards}</div>
@@ -1972,11 +2041,12 @@ async function runForecast(){
       :`<div class="empty-state"><span>⌁</span><h3>No forecast available</h3><p>${escapeHtml(e.message)}</p><p>Missing past prices are not made up. Check your Massive plan and request limit in Settings.</p></div>`;
   }
 }
-async function hydrateDemoForecast(){
+async function hydrateDemoForecast(preferSym){
   if(!E.demoMode||!$('forecast-content'))return;
   const pick=$('forecast-select');
   if(pick){
-    const prefer=['TTWO','AMD','AAPL'].find(sym=>[...pick.options].some(o=>o.value===sym));
+    const order=[preferSym,'TTWO','AMD','AAPL'].filter(Boolean);
+    const prefer=order.find(sym=>[...pick.options].some(o=>o.value===sym));
     if(prefer){
       pick.value=prefer;
       if(safeSymbol(prefer)&&prefer!==E.selected){
@@ -2040,10 +2110,20 @@ function attachEvents(){
 $('tutor-start').addEventListener('click', () => openTutorStep(0));
 $('tutor-back').addEventListener('click', () => openTutorStep(tutorStep - 1));
 $('tutor-next').addEventListener('click', () => {
-  if(tutorStep === tutorSteps.length - 1) closeTutorWalkthrough(true);
+  if(tutorStep === activeTutorSteps().length - 1) closeTutorWalkthrough(true);
   else openTutorStep(tutorStep + 1);
 });
 $('tutor-exit').addEventListener('click', () => closeTutorWalkthrough(true));
+syncTutorStartLabel();
+window.MarketDeskTutor={
+  start:()=>openTutorStep(0),
+  restart:()=>openTutorStep(0),
+  close:(restoreFocus)=>closeTutorWalkthrough(Boolean(restoreFocus)),
+  isActive:()=>tutorStep!==-1,
+  steps:()=>activeTutorSteps().map(step=>({view:step.view,title:step.title})),
+  syncLabel:syncTutorStartLabel,
+  revealStart:(opts)=>revealDemoTutorStart(opts||{}),
+};
 document.addEventListener('keydown',event=>{
   if(event.defaultPrevented)return;
   const tag=(event.target&&event.target.tagName||'').toLowerCase();

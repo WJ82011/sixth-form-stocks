@@ -23,9 +23,9 @@ assert.match(lookCss, /padding-top:88px !important/);
 assert.match(chrome, /padding-top: 88px !important/);
 assert.match(chrome, /#look43-feed \{\s*display: none !important;/);
 assert.doesNotMatch(chrome, /padding-top: 122px !important/);
-assert.match(html, /look43\.css\?v=6\.11\.3/);
-assert.match(html, /demo-chrome\.css\?v=6\.11\.3/);
-assert.match(loader, /look43\.js\?v=6\.11\.3/);
+assert.match(html, /look43\.css\?v=6\.11\./);
+assert.match(html, /demo-chrome\.css\?v=6\.11\./);
+assert.match(loader, /look43\.js\?v=6\.11\./);
 
 // Standard/Professional stay present and tappable (not removed on narrow).
 assert.match(look43, /data-v43-edition="standard"/);

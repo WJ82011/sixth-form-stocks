@@ -447,7 +447,12 @@ assert.ok(!showcase.includes('openSettingsForDemo'), 'no auto-hijack to Settings
 assert.ok(showcase.includes('Withheld on bundled sample'), 'pre-seeded tester task sample');
 assert.ok(wiring.includes('firstRunCta'), 'demo wiring mounts soft first-run CTA');
 assert.ok(wiring.includes('demo-first-run-cta'), 'soft CTA element id');
+assert.ok(wiring.includes('startAdmissionsWalkthrough'), 'Overview CTA starts admissions walkthrough directly');
+assert.ok(!wiring.includes('Open Settings for the guided demo'), 'CTA no longer routes visitors through Settings first');
+assert.ok(wiring.includes('syncTutorEntry'), 'one next-action consolidates tutor start vs first-run CTA');
 assert.ok(fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('demo-first-run-cta'));
+assert.ok(fs.readFileSync(path.join(root, 'site/demo-chrome.css'), 'utf8').includes('demo-has-first-run-cta'));
+assert.ok(showcase.includes('MarketDeskTutor'), 'Settings restart entry launches shared tutor walkthrough');
 assert.ok(fs.existsSync(path.join(root, 'tools/export-demo-snapshot.py')));
 assert.ok(
   fs.readFileSync(path.join(root, 'tools/export-demo-snapshot.py'), 'utf8').includes('v3Calc'),
