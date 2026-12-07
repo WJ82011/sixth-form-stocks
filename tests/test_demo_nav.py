@@ -59,8 +59,10 @@ def run_demo_nav():
     errors = []
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage'])
+            browser = pw.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),
+                                         args=['--no-sandbox', '--disable-dev-shm-usage'])
             page = browser.new_page(viewport={'width': 1400, 'height': 900})
+            page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(BARE) else route.abort())
             page.on('pageerror', lambda e: errors.append(str(e)))
 
             # Bare local static / must NOT auto-enable (Mac-shaped shell until ?demo=1).
@@ -81,6 +83,12 @@ def run_demo_nav():
                 '() => document.querySelector(".view.active")?.id === "view-overview"',
                 timeout=15000,
             )
+            tape = page.evaluate("""async () => (await fetch('/api/tape?symbol=AAPL')).json()""")
+            assert tape['demoMode'] is True
+            assert tape['complete_market_tape'] is False
+            assert 'DEMO REPLAY' in tape['coverage']['source']
+            assert 'not a live Finnhub socket' in tape['notice']
+            assert tape['events'], 'bundled AAPL replay should have recorded sample events'
             page.evaluate('() => localStorage.removeItem("md-guided-demo-seen")')
             page.reload(wait_until='networkidle', timeout=60000)
             page.wait_for_function(

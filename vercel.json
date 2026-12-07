@@ -5,12 +5,12 @@
     "api/quote.js": {
       "memory": 256,
       "maxDuration": 10,
-      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json,site/market-hours.js"
+      "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json,site/market-hours.js}"
     },
     "api/quotes.js": {
       "memory": 256,
       "maxDuration": 10,
-      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json,site/market-hours.js"
+      "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json,site/market-hours.js}"
     },
     "api/news.js": {
       "memory": 256,
@@ -30,32 +30,32 @@
     "api/crypto-quote.js": {
       "memory": 256,
       "maxDuration": 10,
-      "includeFiles": "site/demo/snapshot.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/crypto-catalog.json}"
     },
     "api/crypto-chart.js": {
       "memory": 256,
       "maxDuration": 15,
-      "includeFiles": "site/demo/snapshot.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/crypto-catalog.json}"
     },
     "api/crypto-board.js": {
       "memory": 256,
       "maxDuration": 15,
-      "includeFiles": "site/demo/snapshot.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/crypto-catalog.json}"
     },
     "api/candles.js": {
       "memory": 256,
       "maxDuration": 15,
-      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json}"
     },
     "api/saved-daily.js": {
       "memory": 256,
       "maxDuration": 10,
-      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json}"
     },
     "api/movers.js": {
       "memory": 512,
       "maxDuration": 20,
-      "includeFiles": "site/demo/snapshot.json,lib/demo-quotes-fallback.json"
+      "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json}"
     }
   },
   "rewrites": [

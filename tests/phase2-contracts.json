@@ -1,0 +1,18 @@
+{
+  "symbols": {
+    " aapl ": "AAPL",
+    "NASDAQ:BRK.B_1-X": "NASDAQ:BRK.B_1-X",
+    "A12345678901234567890123": "A12345678901234567890123",
+    "A123456789012345678901234": "",
+    "": "",
+    ".AAPL": "",
+    "AAPL/US": "",
+    "AA PL": ""
+  },
+  "resolutions": {
+    "public": ["D", "W", "M"],
+    "mac": ["D", "W", "M", "1", "5", "15", "30", "60"]
+  },
+  "quoteLimits": {"public": 16, "mac": 12},
+  "ask": {"question": "Should I buy Apple now?", "kind": "advice", "supported": false}
+}

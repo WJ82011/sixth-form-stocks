@@ -148,6 +148,17 @@ jobs:
           fallback = root / 'lib' / 'demo-quotes-fallback.json'
           if not fallback.is_file():
               sys.exit('missing lib/demo-quotes-fallback.json')
+          catalog = root / 'lib' / 'crypto-catalog.json'
+          if not catalog.is_file():
+              sys.exit('missing lib/crypto-catalog.json')
+
+          vercel_functions = vercel.get('functions') or {}
+          for entry in ('api/crypto-quote.js', 'api/crypto-chart.js', 'api/crypto-board.js'):
+              include = (vercel_functions.get(entry) or {}).get('includeFiles') or ''
+              if 'lib/crypto-catalog.json' not in include or 'site/demo/snapshot.json' not in include:
+                  sys.exit(f'{entry} includeFiles must name snapshot + crypto catalog')
+              if include.count(',') and not include.strip().startswith('{'):
+                  sys.exit(f'{entry} includeFiles should use brace-glob {{a,b}} (not bare commas)')
 
           print('production static package OK')
           PY
