@@ -43,7 +43,7 @@
   function mount(){
     if(document.getElementById('showcase61')||!document.getElementById('view-settings'))return;
     const intro=cloudDemo()
-      ?'Sixth-form portfolio demo — DEMO DATA · sample figures only. Path: Overview → Heatmap → Stock Browser → Forecast Lab → this walkthrough. Your Mac workspace is unchanged.'
+      ?'Sixth-form portfolio demo — DEMO DATA · sample figures only. Restart the same guided path here: Overview → Heatmap → Stock Browser → Forecast Lab. Your Mac workspace is unchanged.'
       :'The demo uses bundled sample figures. Your saved prices and notes stay where they are.';
     const panel=document.createElement('section');
     panel.className='surface desk61'; panel.id='showcase61';
@@ -98,6 +98,14 @@
     }
     startGuidedDemo=function(){
       markGuidedSeen();
+      // Public admissions path uses the shared tutor shell (navigates real views).
+      if(cloudDemo() && typeof window.MarketDeskTutor?.start==='function'){
+        const progress=document.getElementById('showcase61-progress');
+        if(progress)progress.hidden=true;
+        document.getElementById('showcase61-stage').innerHTML='<p class="desk61-note">Guided demo open on Overview → Heatmap → Stock Browser → Forecast Lab. Use Next / Exit in the walkthrough bar, or Leave demo here to stop.</p>';
+        window.MarketDeskTutor.start();
+        return;
+      }
       step=0;
       showStep();
       document.getElementById('showcase61-stage')?.scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -106,6 +114,9 @@
     document.getElementById('showcase61-exit').onclick=()=>{
       const progress=document.getElementById('showcase61-progress');
       if(progress)progress.hidden=true;
+      if(cloudDemo() && typeof window.MarketDeskTutor?.close==='function'){
+        window.MarketDeskTutor.close(true);
+      }
       document.getElementById('showcase61-stage').innerHTML='<p class="desk61-note">'+exitCopy+'</p>';
     };
     document.getElementById('showcase61-add').onclick=()=>{
@@ -126,6 +137,11 @@
   }
 
   function beginGuidedDemo(){
+    if(cloudDemo() && typeof window.MarketDeskTutor?.start==='function'){
+      markGuidedSeen();
+      window.MarketDeskTutor.start();
+      return true;
+    }
     if(!document.getElementById('showcase61')) mount();
     if(typeof startGuidedDemo==='function'){
       startGuidedDemo();

@@ -72,3 +72,9 @@ body.chart-modal-open{overflow:hidden}
 #tutor-guide h2 { font-size: 1rem; margin: 0; }
 #tutor-guide p { margin: 6px 0 12px; }
 #tutor-guide .page-actions { flex-wrap: wrap; justify-content: flex-start; }
+.forecast-withheld-reason {
+  margin: 0 0 14px;
+  max-width: 46rem;
+  color: var(--muted, #8e9baa);
+  font: 500 13px/1.55 var(--font);
+}

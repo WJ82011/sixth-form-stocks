@@ -18,8 +18,8 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 ## Open
 
 - [x] **Overhaul Phase 1** — execute Active Task in root `HANDOFF.md` (symbol parity, honesty fixes, view-loader wiring, offline runner trust, inventory). Do not start Phase 2 until Phase 1 is accepted.
-- [ ] **Overhaul Phase 2** — backend contracts / cache map / shared crypto catalog (`HANDOFF.md`). Do not start Phase 3 until Phase 2 is accepted.
-- [ ] Keep admissions demo path sharp: Overview → Heatmap → Stock Browser → Forecast Lab (withholding) → guided demo — without new paid APIs.
+- [x] **Overhaul Phase 2 (shipped scope)** — merged PR #106 (`ec47204`): shared crypto catalog + Node symbol helpers, brace-glob Vercel `includeFiles`, `docs/PHASE2-ROUTE-CACHE-MAP.md`, `/api/news` fresh/stale/missing offline tests, JS runner awaits exported promises. **Deferred / not complete:** `cloud-host` route extraction, `server.py`/`lab3` registry split, release-driven cache-bust unification, snapshot packaging split, hosted preview smoke beyond local bundles.
+- [ ] **Overhaul Phase 3** — admissions walkthrough / chrome calm-down (`HANDOFF.md`). Slice 1: public guided demo launches Overview → Heatmap → Stock Browser → Forecast Lab directly (no Settings detour); stop/restart; Forecast Lab withholding copy. Do not start Phase 4 until Phase 3 is accepted.
 - [ ] Prefer honesty / live-wiring / accessibility fixes over unrelated side projects.
 - [ ] When adding UI that uses a framework, CSS toolkit, or chart library, query Context7 first; verify pages/charts with Playwright MCP when practical.
 

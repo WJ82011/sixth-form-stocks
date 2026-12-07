@@ -171,6 +171,20 @@ html[data-demo-mode='true'] .demo-first-run-actions {
   gap: 8px;
 }
 
+html[data-demo-mode='true'] .demo-first-run-actions .primary-btn:focus-visible,
+html[data-demo-mode='true'] .demo-first-run-actions .ghost-btn:focus-visible,
+html[data-demo-mode='true'] #tutor-guide .primary-btn:focus-visible,
+html[data-demo-mode='true'] #tutor-guide .ghost-btn:focus-visible,
+html[data-demo-mode='true'] #tutor-start:focus-visible {
+  outline: 2px solid var(--demo-accent, #d5fa6a);
+  outline-offset: 3px;
+}
+
+/* Avoid two competing start controls while the Overview CTA is the next action. */
+html[data-demo-mode='true'] .tutor-walkthrough.demo-has-first-run-cta #tutor-start {
+  display: none;
+}
+
 @media (max-width: 720px) {
   html[data-demo-mode='true'] .demo-first-run-cta {
     margin-bottom: 12px;

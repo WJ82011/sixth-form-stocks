@@ -1,6 +1,6 @@
 # Market Desk — Overhaul Handoff
 
-**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 2)** slices below.
+**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 3)** slices below.
 
 **Repo:** `wj82011/sixth-form-stocks` · stack is vanilla `site/` + Python `server.py` + Vercel `api/`/`lib/` (no npm / no TypeScript bundler).
 
@@ -257,7 +257,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 |-------|--------|
 | Audit + roadmap (this file) | **Written by Lead** · refreshed after frontend + backend audits |
 | Phase 1 | **Merged and deployed** via PR #105 at `a424f67` |
-| Phase 2 | Active — slice 1 applied; slice 2 (cache map + news fresh/stale/missing) in local review |
+| Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
+| Phase 3 | **Active** — slice 1: public admissions walkthrough |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -442,4 +443,71 @@ node tests/run_javascript.cjs   # EXIT 0 · 76 files
 PLAYWRIGHT=0 python3 tests/run_all.py   # EXIT 0 · 691 tests · 2 skipped
 ```
 
-Still local only — no push / deploy / Phase 3.
+### Phase 2 shipped (PR #106 · `ec47204`) — accepted on main
+
+**Shipped**
+
+- Shared `lib/crypto-catalog.json` + `lib/market-symbol.js`; Node validators centralized; Python/Node catalog parity tests
+- Brace-glob Vercel `includeFiles` + CI package gate for crypto snapshot/catalog
+- `docs/PHASE2-ROUTE-CACHE-MAP.md` (incl. dual-layer Cache-Control skew notes)
+- Offline `/api/news` fresh / stale / missing tests; browser `cloud-host` fallback **kept**
+- `tests/run_javascript.cjs` awaits exported module promises + regression file
+
+**Explicitly not complete (deferred)**
+
+- Slimming `cloud-host.js` by extracting more public routes
+- Splitting `server.py` / replacing `lab3` `globals()` with a route registry
+- Single cache-bust strategy driven only by `release.js` / `VERSION`
+- Snapshot packaging / lambda payload split
+- Hosted Vercel preview smoke as a substitute for local-only bundle checks (preview still needs human/agent smoke after deploy)
+
+---
+
+## Active Phase 3 task — admissions walkthrough, slice 1
+
+Base: `origin/main` @ `ec47204` (PR #106). Branch: `cursor/overhaul-phase3-slice1-e9c8`.
+
+### Goal
+
+Public admissions walkthrough launches **directly from Overview** (not via Settings): Overview → Heatmap → Stock Browser → Forecast Lab. Keep Settings as a restart entry. Stop / restart. One clear next action (no competing first-run + tutor banners). Forecast Lab explains withholding — never invent a forecast. Preserve Signal/Pro, colours, honesty labels, Mac workstation tutor path. No API / cache / provider / snapshot changes.
+
+### Implementation handback — Phase 3 slice 1 (local)
+
+**Confirmed base:** `ec47204` is tip of `origin/main` (PR #106 merged + deployed).
+
+**Product changes**
+
+| Area | Change |
+|------|--------|
+| Overview CTA | `site/demo-wiring.js` starts `MarketDeskTutor` directly (no Settings detour) |
+| Path | Public demo tutor steps: Overview → Heatmap → Stock Browser → Forecast Lab |
+| Mac workstation | Existing tutor path Overview → Live Tape → Compare → Sources **unchanged** |
+| One next action | First-run CTA hides `#tutor-start` (CSS + `syncTutorEntry`); Settings toast removed |
+| Stop / restart | Tutor Exit; restart via `#tutor-start` after dismiss, or Settings `showcase61-demo` |
+| Forecast Lab | Withheld reason copy; no purple path tiles unless `status==='learned'`; walkthrough opens AMD |
+| Cache-bust | Bumped `demo-wiring` / `demo-chrome` / `app` / `styles` / `showcase61` / `view-loader` pins |
+
+**Browser evidence** (`/opt/cursor/artifacts/phase3-slice1/`)
+
+- Before: competing “Start tutor walkthrough” + Settings-routed CTA
+- After desktop/mobile first-run, steps 1–4, returning visitor, Forecast Lab withheld AMD
+- Keyboard: Start / Next / Exit; focus to `#tutor-step`; Exit returns focus to `#tutor-start`
+- Hidden CTA controls absent from returning-visitor tab order; `:focus-visible` on new controls
+- `python3 tests/test_demo_nav.py` **PASS** (316 tiles, 0 page errors)
+
+**Commands / results**
+
+```bash
+node tests/run_javascript.cjs          # EXIT 0 · 77 files
+PLAYWRIGHT=0 python3 tests/run_all.py  # EXIT 0 · 691 tests · 2 skipped
+python3 tests/test_demo_nav.py         # EXIT 0 · 1 passed
+node --check api/*.js lib/*.js site/cloud-host.js site/view-loader.js site/demo-wiring.js site/showcase61.js
+python3 -m py_compile server.py
+```
+
+**Remaining / out of scope**
+
+- Phase 3 chrome calm-down beyond this walkthrough slice
+- Phase 2 deferred backend items (route extraction, lab3 registry, release-only cache-bust, snapshot split)
+- Phase 4 not started
+- **Local only** — no push / merge / deploy from this handback

@@ -184,9 +184,15 @@ def run_demo_nav():
                     timeout=8000,
                 )
             page.locator('#showcase61-demo').click(timeout=8000)
-            page.locator('#showcase61-stage button.primary-btn').first.click(timeout=5000)
-            stage = page.locator('#showcase61-stage').inner_text()
-            assert 'Step' in stage, 'guided demo step'
+            page.wait_for_function(
+                '() => document.getElementById("tutor-guide") && !document.getElementById("tutor-guide").hidden',
+                timeout=8000,
+            )
+            prompt = page.locator('#tutor-prompt').inner_text()
+            assert 'chart' in prompt.lower() or 'overview' in page.locator('#tutor-step').inner_text().lower(), (
+                f'Settings restart should open admissions walkthrough ({prompt!r})'
+            )
+            assert page.evaluate('() => document.querySelector(".view.active")?.id') == 'view-overview'
             tiles = page.locator('#heat-grid .heat-tile, #heat-grid .heat-group-tiles button').count()
             assert tiles > 50, f'heatmap tiles ({tiles})'
             page.evaluate('() => changeView("overview")')

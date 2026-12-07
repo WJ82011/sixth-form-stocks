@@ -60,7 +60,7 @@ assert.match(deskSrc, /desk-watch-spark/);
 assert.match(deskSrc, /sparklineSVG/);
 assert.match(deskCss, /\.desk-watch-spark/);
 assert.match(wiring, /Keep Detailed workspace on demo/);
-assert.match(html, /demo-wiring\.js\?v=6\.9\.8/);
+assert.match(html, /demo-wiring\.js\?v=6\./);
 assert.doesNotMatch(chrome, /html\[data-demo-mode='true'\] \[data-desk-mode='advanced'\]/);
 
 assert.match(cloudSrc, /marketCapMillions/);

@@ -142,7 +142,7 @@
       ],
     },
     settings: {
-      scripts: ['/showcase61.js?v=6.1.0c'],
+      scripts: ['/showcase61.js?v=6.11.4-p3'],
       styles: ['/desk61.css?v=6.0.0e'],
     },
     markets: {
