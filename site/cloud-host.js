@@ -39,13 +39,24 @@
 
   let snapshot = null;
   let listingsIndex = null;
-  const listingsReady = fetch('/listings-index.json', { credentials: 'same-origin', cache: 'force-cache' })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      listingsIndex = data;
-      return data;
-    })
-    .catch(() => null);
+  let listingsReady = null;
+  // Lazy: ~445 KB listings index is not needed for cold Overview — load on first search / V3 listings.
+  function ensureListingsIndex() {
+    if (listingsIndex) return Promise.resolve(listingsIndex);
+    if (!listingsReady) {
+      listingsReady = fetch('/listings-index.json', { credentials: 'same-origin', cache: 'force-cache' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          listingsIndex = data;
+          return data;
+        })
+        .catch(() => {
+          listingsReady = null;
+          return null;
+        });
+    }
+    return listingsReady;
+  }
   const snapshotReady = fetch('/demo/snapshot.json', { credentials: 'same-origin' })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
@@ -2558,7 +2569,7 @@
     }
 
     await snapshotReady;
-    if (pathOnly === '/api/search') await listingsReady;
+    if (pathOnly === '/api/search') await ensureListingsIndex();
     const payload = route(pathname, options);
     if (pathOnly === '/api/quotes' || pathOnly === '/api/quote') {
       markQuoteSource({ ...payload, demoMode: true, live: false });
@@ -2637,6 +2648,7 @@
     label: 'Public portfolio · SNAPSHOT · DEMO DATA',
     snapshotReady: false,
     whenSnapshotReady: () => snapshotReady,
+    ensureListingsIndex,
     isCloud: () => true,
     getWorkspaceSeed: () => clone(snapshot?.workspace || null),
   };

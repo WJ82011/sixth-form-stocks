@@ -59,10 +59,17 @@ def main():
     print("view-loader boot styles:", len(boot_styles), boot_css, "bytes")
     print("app.js deferred:", app_js, "bytes")
     print("demo snapshot (async, not in sync boot path):", snapshot, "bytes")
-    print("stock directory (parallel fetch):", directory, "bytes")
+    print("stock directory (deferred until Search / Stock Browser):", directory, "bytes")
+    listings = file_bytes("/listings-index.json")
+    print("listings index (deferred until public search / V3 listings):", listings, "bytes")
     print("Estimated first-paint JS:", html_js + boot_js + app_js, "bytes")
     print("Estimated first-paint CSS:", html_css + boot_css, "bytes")
     print("Estimated blocking head CSS only:", html_css, "bytes")
+    preload = (SITE / "index.html").read_text()
+    print(
+        "index preload stock-directory:",
+        "yes" if re.search(r'rel="preload"[^>]*href="/stock-directory\.json"', preload) else "no",
+    )
 
 
 if __name__ == "__main__":

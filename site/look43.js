@@ -286,7 +286,22 @@ const Look43=window.Look43=(()=>{
         if(!suggest||!queryInput)return;
         const q=String(query||'').trim();
         if(q.length<1){hideSuggest();return}
-        const rows=searchDirectory(q).slice(0,8);
+        // Kick the shared directory fetch once; keep suggesting from known names meanwhile.
+        if(typeof loadStockDirectory==='function'&&!(STOCK_DIRECTORY&&STOCK_DIRECTORY.length)){
+          loadStockDirectory().then(()=>{
+            if(String(queryInput.value||'').trim()!==q)return;
+            paintSuggest(q);
+          }).catch(()=>{});
+        }
+        let rows=searchDirectory(q).slice(0,8);
+        if(!rows.length&&typeof localStockMatches==='function'){
+          rows=localStockMatches(q).slice(0,8).map(hit=>({
+            symbol:hit.symbol,
+            name:hit.description||hit.symbol,
+            category:'Known company',
+            exchange:'US',
+          }));
+        }
         queryInput.setAttribute('aria-expanded','true');
         suggest.classList.remove('hidden');
         if(!rows.length){

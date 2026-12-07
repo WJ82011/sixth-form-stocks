@@ -279,7 +279,14 @@ const V3=(()=>{
  function renderListingRows(rows){$('v3-listing-results').innerHTML='<table><thead><tr><th>Symbol</th><th>Company</th><th>Your workspace</th></tr></thead><tbody>'+rows.map(r=>'<tr><th>'+esc(r.symbol)+'</th><td>'+esc(r.name)+'</td><td><button type="button" class="ghost-btn" data-v3-add-stock="'+esc(r.symbol)+'" data-name="'+esc(r.name)+'">'+(E.watch.includes(r.symbol)?'Open company':'Add to watchlist')+'</button></td></tr>').join('')+'</tbody></table>'}
  async function listingIndexData(){
   if(listingIndex)return listingIndex;
-  if(!listingIndexPromise)listingIndexPromise=fetch('/listings-index.json',{cache:'force-cache'}).then(r=>r.json()).then(d=>{listingIndex=d;return d}).catch(()=>null);
+  // Share the public-host in-flight fetch so Search and Stock Browser / V3 don't download twice.
+  if(!listingIndexPromise){
+   if(window.MarketDeskHost&&typeof window.MarketDeskHost.ensureListingsIndex==='function'){
+    listingIndexPromise=window.MarketDeskHost.ensureListingsIndex().then(d=>{listingIndex=d;return d});
+   }else{
+    listingIndexPromise=fetch('/listings-index.json',{cache:'force-cache'}).then(r=>r.json()).then(d=>{listingIndex=d;return d}).catch(()=>null);
+   }
+  }
   return listingIndexPromise;
  }
  function staticListingSearch(query,limit=100){

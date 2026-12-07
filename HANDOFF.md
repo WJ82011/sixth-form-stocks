@@ -259,7 +259,7 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 1 | **Merged and deployed** via PR #105 at `a424f67` |
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
-| Phase 4 | **Active** — slice 1: reduce startup weight |
+| Phase 4 | **Active** — slice 2: defer stock-directory / listings-index |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -599,9 +599,67 @@ Returning browsers that still held #107’s exact URLs (`replay43.js?v=6.7.0`, `
 - `node tests/run_javascript.cjs` · 78 files
 - `PLAYWRIGHT=0 python3 tests/run_all.py` · 693 OK (4 skipped; warm-cache skipped under `PLAYWRIGHT=0`)
 
+**Unverified / later (at end of slice 1)**
+
+- Snapshot.json / stock-directory preload strategy → **done in slice 2 below** (snapshot preload unchanged)
+- `/api/movers` double request
+- Remaining Phase 3 chrome calm-down
+- Phase 5 not started
+
+---
+
+## Active Phase 4 task — directory deferral, slice 2
+
+Base: `origin/main` @ `d4f00d6` (#108). Branch: `cursor/overhaul-phase4-slice2-e9c8`.
+
+### Goal
+
+Defer `stock-directory.json` (~74 KB) and `listings-index.json` (~445 KB) until the first feature that needs them. Keep `demo/snapshot.json` preload + fetch unchanged. Share in-flight requests; search typed before directory ready must still return results; failed directory load must be retryable.
+
+### Trace (before change)
+
+| Asset | Cold Overview? | First consumer |
+|-------|----------------|----------------|
+| `stock-directory.json` | Preloaded in `index.html` + `await loadStockDirectory()` in `init()` — **blocked Overview** | Stock Browser explore, look43 / markets search locals, fmtUnit helpers |
+| `listings-index.json` | Eager `fetch` in `cloud-host.js` when `demoMode` | Public `/api/search`; V3 `listings()` fallback on Mac when `/api/v3/listings` fails |
+| `demo/snapshot.json` | Preload + `cloud-host` fetch | Unchanged this slice |
+
+Cold Overview only needs `DEFAULT_STOCKS` / `STOCK_NAMES` for the watch strip — not the curated 316 or the Nasdaq index.
+
+### Implementation handback — Phase 4 slice 2 (local)
+
+**Code**
+
+- Remove `stock-directory.json` `<link rel="preload">` (keep snapshot preload)
+- `init()` no longer awaits directory; `loadStockDirectory()` starts on look43 search, markets search, or Explore tab (shared `stockDirectoryReady`)
+- Search paints `localStockMatches` immediately; refreshes when directory arrives; listings still via `/api/search`
+- Directory status + **Retry** on Explore (`#directory-status`)
+- `cloud-host.ensureListingsIndex()` lazy; exported on `MarketDeskHost`; `v3.listingIndexData()` reuses it on public host
+- Cache bust: `app.js` / `cloud-host.js` / `look43.js` / `v3.js` / `view-loader.js` → `?v=6.11.5-p4d`
+
+**Browser cold-load (Chromium, same readiness; desktop 1400×900 · phone 390×844 @ 1.6Mbps + 150ms + 4× CPU)**
+
+| | Desktop | Phone throttled |
+|--|--|--|
+| Before usable | 603 ms · 61 req · dir=1 · listings=1 · snap=1 | 7657 ms · 32 req · dir=1 · listings=0 · snap=0* |
+| After usable | 628 ms · 63 req · dir=0 · listings=0 · snap=1 | 6614 ms · 32 req · dir=0 · listings=0 · snap=0* |
+| First search (look43) | 31 → 36 ms (NVDA still suggests) | 46 → 143 ms (known-name hit before dir finishes on slow net) |
+
+\*Phone “usable” samples often before snapshot finishes under throttle — same criterion before/after. Search/browse not worse enough to keep eager load.
+
+**Verify**
+
+- Cold Overview: no `stock-directory` / `listings-index` network request; snapshot still loads
+- First look43 search + Stock Browser Explore: directory once; public markets search: listings once
+- Full guided path Overview → Heatmap → Stock Browser → Forecast; public `?demo=1` + Mac `:8765`
+- `node tests/run_javascript.cjs` · 79 files; `PLAYWRIGHT=0 python3 tests/run_all.py` · 694 OK (5 skipped)
+- `tests/test_phase4_directory_defer.cjs` + `tests/test_phase4_directory_defer.py`
+
+**Artifacts:** `/opt/cursor/artifacts/phase4-slice2/` (baseline/after browser JSON, comparison, browser-verify, measure txt, patch)
+
 **Unverified / later**
 
-- Snapshot.json / stock-directory preload strategy (next Phase 4 slice)
+- Snapshot preload strategy (still preloaded — next slice if desired)
 - `/api/movers` double request
 - Remaining Phase 3 chrome calm-down
 - Phase 5 not started · **local only — no push / merge / deploy**
