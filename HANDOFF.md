@@ -1,6 +1,6 @@
 # Market Desk — Overhaul Handoff
 
-**Role split:** Project Lead writes this file. Codex implements only the **Active Task (Phase 1)** below. Do not start Phase 2+ until Phase 1 is reviewed and accepted.
+**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 2)** slices below.
 
 **Repo:** `wj82011/sixth-form-stocks` · stack is vanilla `site/` + Python `server.py` + Vercel `api/`/`lib/` (no npm / no TypeScript bundler).
 
@@ -107,7 +107,7 @@ Honesty/regression locks already strong in places (`tests/test_cloud_demo.cjs`, 
 
 Execute **one phase per Codex handoff**. Each phase ends with green offline tests + Lead review against this file.
 
-### Phase 1 — Core cleanup & bug fixes *(ACTIVE)*
+### Phase 1 — Core cleanup & bug fixes *(complete)*
 
 **Intent:** Safe correctness, honesty, inventory, and trustworthy offline runners. No feature deletion, no CSS redesign, no module renames, no API surface removal, no `server.py` split yet.
 
@@ -163,7 +163,7 @@ Execute **one phase per Codex handoff**. Each phase ends with green offline test
 
 ---
 
-## 3. Active Task — Phase 1 Only (Codex execute now)
+## 3. Archived Phase 1 task
 
 ### Goal
 
@@ -256,8 +256,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase | Status |
 |-------|--------|
 | Audit + roadmap (this file) | **Written by Lead** · refreshed after frontend + backend audits |
-| Phase 1 Active Task | **Implemented locally — awaiting Lead review** (suites green; not pushed) |
-| Phase 2+ | Blocked until Phase 1 accepted |
+| Phase 1 | **Merged and deployed** via PR #105 at `a424f67` |
+| Phase 2 | Active — slice 1 applied; slice 2 (cache map + news fresh/stale/missing) in local review |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -347,3 +347,85 @@ are daily/weekly/monthly, and Mac also accepts minute intervals.
   `PLAYWRIGHT=0 python3 tests/run_all.py` ran 687 tests, with the two browser
   cases skipped in that offline run. Syntax checks passed.
 - Local review only. Nothing pushed, merged, or deployed.
+
+
+## Active Phase 2 task — backend contracts, slice 1
+
+PR #105 merged at `a424f67e08700869fbda5d82911709b28dbf7e90`. The handoff from William’s thread confirms Vercel deployed that exact commit and authorizes Phase 2.
+
+1. Capture offline contracts at existing entry points. Cover symbol boundaries, Mac 12 vs public 16 quote caps, accepted candle resolutions, local recorded tape vs public DEMO REPLAY, and Ask48 / Intelligence kinds and provenance.
+2. Centralize identical Node validation and the identical Python/Node crypto products and ranges. Preserve runtime-specific input normalization, provider behavior, package contents and route ownership.
+3. Run both offline suites, syntax and representative browser/packaging checks. Record observed differences explicitly. Acceptance requires deterministic fixtures, unchanged caps and resolutions, and no UI, router, snapshot packaging or provider changes.
+
+Next slice after review: document cache ownership and trace candidate Mac/public route contracts before extracting routes or replacing any browser fallback.
+
+### Slice 1 implementation handback
+
+Local branch `cursor/overhaul-phase2-contracts` from `a424f67`. The shared fixture `tests/phase2-contracts.json` drives `tests/test_phase2_contracts.cjs` and `tests/test_phase2_contracts.py`. Mac rejects requests over 12 symbols, while the public implementation truncates to 16 after prioritization. Mac passes D/W/M and 1/5/15/30/60 through to eligible providers. The public boundary accepts D/W/M and rejects minute resolutions. The paired Ask48 advice fixture verifies the same refusal kind and support flag. Mac identifies saved/offline inputs, while public packets carry DEMO or SNAPSHOT provenance. Intelligence retains its local-observation vs public-snapshot distinction. Browser replay and local tape are exercised separately.
+
+Changes: `lib/market-symbol.js` centralizes identical Node validators in `lib/quotes-api.js`, `lib/news-api.js` and `lib/intelligence-api.js`. `crypto38.py` and `lib/crypto-api.js` load the same `lib/crypto-catalog.json` with the pre-existing product names and range values; `vercel.json` includes the catalog in all three crypto functions. The dedicated browser test in `tests/test_demo_nav.py` asserts replay provenance, accepts a local Chromium executable and blocks external requests.
+
+- `node tests/run_javascript.cjs`: 74 files passed.
+- `PLAYWRIGHT=0 python3 tests/run_all.py`: 690 tests, 688 passed, 2 browser cases skipped, zero failures.
+- `CHROMIUM_EXECUTABLE=/tmp/chromium python3 tests/test_demo_nav.py`: 1 passed, 316 tiles, zero page errors; public browser replay endpoint passed.
+- All `api/*.js`, `lib/*.js`, `site/cloud-host.js` and `site/view-loader.js` passed individual `node --check`; `python3 -m py_compile server.py crypto38.py` and `git diff --check` passed.
+- Mac entry point `server.main()` in background mode started with a temporary workspace and blocked provider traffic; loopback status and recorded-tape HTTP responses passed. Node required all three crypto Vercel entry modules and checked explicit include files and the absence of a public tape route.
+
+Native macOS launcher behavior, provider credentials and hosted Vercel function tracing were not exercised. Next slice: characterize cache TTL and fallback ownership per route, then select one public route for extraction only after contract review.
+
+### Slice 2 — cache map, packaging verification, `/api/news` freshness (local)
+
+**Branch:** `cursor/overhaul-phase2-slice1-e9c8` from `origin/main` @ `a424f67` (PR #105). Applied `market-desk-phase2-slice1.patch` (`b908882`) cleanly, then built slice 2 on top. **No push / merge / deploy / Phase 3.**
+
+#### Packaging verification (crypto snapshot + catalog)
+
+| Check | Result |
+|-------|--------|
+| Vercel `includeFiles` glob rules | Bare comma-separated lists are **not** reliable node-glob multi-file patterns. Updated crypto (and other multi-file) entries to brace form `{site/demo/snapshot.json,lib/crypto-catalog.json}` (and equivalents). |
+| On-disk includes | Offline tests expand brace-globs and assert each path exists under the repo root. |
+| Handler load | `require('api/crypto-{quote,chart,board}')` + `require('lib/crypto-catalog.json')` succeed; catalog product keys match helper `PRODUCTS`. |
+| Mac distribution | `Start Market Desk.command` runs `python3 server.py` from repo root; `crypto38.py` loads `lib/crypto-catalog.json`; unittest asserts PRODUCTS/RANGES parity. |
+| Hosted Vercel bundle FS | **Unverified** — no production function filesystem dump in this environment. File tracing should also pick up the static `require('./crypto-catalog.json')`; snapshot still needs `includeFiles` because it is read via `fs` path candidates. |
+| CI package gate | `.github/workflows/ci.yml` now requires `lib/crypto-catalog.json` and brace-style crypto `includeFiles`. |
+
+#### Cache / fallback / label map
+
+Added `docs/PHASE2-ROUTE-CACHE-MAP.md` covering public TTLs, HTTP Cache-Control, live vs fallback owners, honesty labels, Mac surfaces, and retained `cloud-host.js` DEMO REPLAY / snapshot fallback. Quote caps 12/16 and candle resolutions unchanged. No UI, router split, paid APIs, or snapshot repackaging.
+
+#### Offline tests — public `/api/news` candidate
+
+`tests/test_phase2_news_cache.cjs` covers:
+
+- **Missing key** → labelled `DEMO DATA` snapshot headlines (no provider call)
+- **Fresh live** → `LIVE`, uncached, then **within TTL** → `cached: true` without re-fetch
+- **Stale** (past 600s TTL) → re-fetch
+- **Provider error** → snapshot `fallback: 'snapshot'` / `DEMO DATA`
+
+Browser `cloud-host.js` `/api/news` fallback **kept**.
+
+#### Commands / results
+
+```bash
+node tests/run_javascript.cjs
+PLAYWRIGHT=0 python3 tests/run_all.py
+node --check api/*.js lib/*.js site/cloud-host.js site/view-loader.js
+python3 -m py_compile server.py crypto38.py
+node tests/test_phase2_contracts.cjs
+node tests/test_phase2_news_cache.cjs
+```
+
+| Runner | Result |
+|--------|--------|
+| `node tests/run_javascript.cjs` | **EXIT 0** · **75** files passed · 0 failed |
+| `PLAYWRIGHT=0 python3 tests/run_all.py` | **EXIT 0** · **691** tests · **2** skipped · 0 failed |
+| Syntax / py_compile | **EXIT 0** |
+| Packaging + news cache focused | **PASS** |
+
+**Skips:** `test_demo_nav` (Playwright missing); `test_smoke_v431` (Chrome gate). Focused Chromium nav not re-run here (no Playwright).
+
+#### Open / unverified
+
+- Hosted Vercel function bundle contents after deploy
+- Native macOS launcher beyond repo-root `Start Market Desk.command` text + catalog path
+- Chromium `test_demo_nav` when Playwright is absent (`PLAYWRIGHT=0`)
+- Phase 3 not started; route extraction deferred until Lead accepts cache map + news parity fixtures
