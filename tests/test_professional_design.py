@@ -53,7 +53,9 @@ class ProfessionalDesignTests(unittest.TestCase):
         self.assertNotIn('WebSocket(',content)
         self.assertIn('E.quotes.get(sym)',content)
         self.assertIn('E.trades.get(sym)',content)
-        self.assertIn('T.events.filter(',content)
+        # Pro metrics use the shared tapeVisible() window/filter (min-size lives in tape.js).
+        self.assertIn('tapeVisible()',content)
+        self.assertIn('T.events',content)
     def test_source_integrity_rules_still_present(self):
         app=(SITE/'app.js').read_text()
         tape=(SITE/'tape.js').read_text()
@@ -61,4 +63,5 @@ class ProfessionalDesignTests(unittest.TestCase):
         self.assertIn('STALE FINNHUB QUOTE',app)
         self.assertIn('trade.v>0',tape)
         self.assertIn("'/api/tape?symbol='",tape)
+        self.assertIn('e.v>=T.minSize',tape)
 if __name__=='__main__':unittest.main()

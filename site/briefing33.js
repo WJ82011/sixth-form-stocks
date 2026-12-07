@@ -57,5 +57,7 @@ const Briefing33=(()=>{
   window.addEventListener('marketdesk:v3-saved',()=>{if(!busy&&E.view==='home')load();});window.addEventListener('marketdesk:workspace-restored',async()=>{await V3.whenReady();load();});
  }
  async function setup(){mount();bind();if(!E.initialised)await new Promise(resolve=>window.addEventListener('marketdesk:ready',resolve,{once:true}));await V3.whenReady();ready=true;load();}
- document.addEventListener('DOMContentLoaded',setup,{once:true});return {open:view=>{if(view==='home')load();}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
+ else setup();
+ return {open:view=>{if(view==='home')load();}};
 })();

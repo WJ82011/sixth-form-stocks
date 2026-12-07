@@ -30,6 +30,9 @@ async function main() {
 
   assert.equal(validSymbol('aapl'), 'AAPL');
   assert.equal(validSymbol('../x'), '');
+  assert.equal(validSymbol('ABCDEFGHIJKL'), 'ABCDEFGHIJKL');
+  assert.equal(validSymbol('ABCDEFGHIJKLMNOPQRSTUVWXY'), '');
+
   assert.ok(CACHE_TTL_MS >= 300_000, 'news cache must be aggressive for free tier');
   assert.ok(MAX_ITEMS >= 20);
 

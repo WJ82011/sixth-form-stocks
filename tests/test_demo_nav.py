@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Admission-path navigation for public demo (?demo=1 + production-host resolve)."""
+import os
 import subprocess
 import sys
 import time
+import unittest
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover - optional for offline run_all
+    sync_playwright = None
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
@@ -38,7 +44,11 @@ def assert_public_host_resolve(page):
     assert result.get('ok'), f'public host resolve ({result})'
 
 
-def main():
+def run_demo_nav():
+    if sync_playwright is None:
+        raise unittest.SkipTest('Playwright not installed; install playwright to run Chromium nav')
+    if os.environ.get('PLAYWRIGHT') == '0':
+        raise unittest.SkipTest('PLAYWRIGHT=0')
     server = subprocess.Popen(
         [sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'],
         cwd=SITE,
@@ -278,5 +288,12 @@ def main():
         server.wait(timeout=5)
 
 
+@unittest.skipUnless(sync_playwright is not None, 'Playwright not installed; install playwright to run Chromium nav')
+@unittest.skipIf(os.environ.get('PLAYWRIGHT') == '0', 'PLAYWRIGHT=0')
+class DemoNavTests(unittest.TestCase):
+    def test_demo_navigation(self):
+        run_demo_nav()
+
+
 if __name__ == '__main__':
-    main()
+    unittest.main()

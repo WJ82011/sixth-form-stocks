@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const dirname=path.resolve(__dirname,'../site'),elements=new Map();
 const cls=()=>{let set=new Set();return {add(k){set.add(k)},remove(k){set.delete(k)},toggle(k,force){if(force===true)set.add(k);else if(force===false)set.delete(k);else set.has(k)?set.delete(k):set.add(k);return set.has(k)},contains(k){return set.has(k)}}};
-function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',classList:cls(),events:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,fn){this.events[k]=fn},querySelector(){return null},querySelectorAll(){return []},scrollIntoView(){},blur(){},getBoundingClientRect(){return {width:100,height:100}},getContext(){return {setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}}}});return elements.get(id)}
+function dom(id){if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',innerHTML:'',style:{},className:'',dataset:{},classList:cls(),events:{},setAttribute(k,v){this[k]=v;if(String(k).startsWith('data-')){const key=String(k).slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase());this.dataset[key]=v}},removeAttribute(k){delete this[k]},getAttribute(k){return this[k]},addEventListener(k,fn){this.events[k]=fn},querySelector(){return null},querySelectorAll(){return []},scrollIntoView(){},blur(){},getBoundingClientRect(){return {width:100,height:100}},getContext(){return {setTransform(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},fillRect(){},fill(){},save(){},restore(){},closePath(){},arc(){},setLineDash(){},createLinearGradient(){return {addColorStop(){}}}}}});return elements.get(id)}
 let timers=new Map(),nextTimer=0;
 const fakeStorage=new Map();
 const context={Date,Math,Number,JSON,Object,Array,Set,Map,RegExp,String,Promise,Intl,console,
@@ -25,7 +25,7 @@ assert.equal(input['aria-expanded'],'true');
 assert.equal(input['aria-autocomplete'],undefined); // The HTML carries the combobox attributes.
 assert.equal(ev('T.searchResults.length'),1);
 
-(async()=>{
+globalThis.autocompleteTestResult=(async()=>{
   // Only accept genuine provider responses; validate symbols and escape descriptions.
   ev(`api=async function(path){return {result:[
     {symbol:'TEST',description:'TestCo Holdings',type:'Common Stock'},
@@ -42,7 +42,8 @@ assert.equal(ev('T.searchResults.length'),1);
   assert(!pane.innerHTML.includes('<img src=x'), 'Provider text is escaped');
   assert(pane.innerHTML.includes('&lt;img'), 'Escaped text appears as text');
   assert(!ev('T.searchLoading'));
-  assert(pane.innerHTML.includes('+ ADD & OPEN'),'Results explain one-click add and open');
+  // Current chrome: watched → ON WATCHLIST; openable → OPEN TAPE; else + FOLLOW & OPEN.
+  assert(pane.innerHTML.includes('+ FOLLOW & OPEN')||pane.innerHTML.includes('OPEN TAPE'),'Results explain one-click follow/open');
   assert.equal(ev('T.searchResults.filter(x=>x.sym===\'TSLA\').length'),1,'Remote and watched duplicates merged');
 
   // Arrow-key navigation and keyboard selection must use highlighted choice.
@@ -72,7 +73,7 @@ assert.equal(ev('T.searchResults.length'),1);
   // No token: watchlist still suggests, and explains why remote search is not available.
   ev('E.configured=false');input.value='nvid';ev('tapeSearchSchedule()');
   assert(pane.innerHTML.includes('NVIDIA'));
-  assert(pane.innerHTML.includes('Connect a Finnhub token'));
+  assert(pane.innerHTML.includes('Add a Finnhub API key in Settings')||pane.innerHTML.includes('Connect a Finnhub token'),'Explains why remote search is unavailable without a key');
 
   // Escape/click-away cancels requests so they cannot reopen the panel.
   const id=ev('T.searchRequest');
@@ -94,4 +95,4 @@ assert.equal(ev('T.searchResults.length'),1);
   assert(html.includes('role="combobox"'));
   assert(html.includes('role="listbox"'));
   console.log('Live Tape autocomplete: 24 matching, provider, keyboard, race, security and accessibility assertions passed');
-})().catch(err=>{console.error(err);process.exitCode=1});
+})();

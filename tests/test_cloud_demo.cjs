@@ -250,6 +250,11 @@ assert.ok(
   'serverless candles can fetch Massive Stocks Basic EOD when Finnhub candle is denied'
 );
 assert.ok(!cloud.includes('0.996 + progress'), 'cloud-host no longer invents sine-wave intraday paths');
+assert.ok(!cloud.includes('96.5'), 'cloud-host must not invent a 96.5 missing-symbol quote');
+assert.ok(
+  cloud.includes("return null") || cloud.includes('status: \'unavailable\'') || cloud.includes('status: "unavailable"'),
+  'cloud-host missing quotes stay unavailable'
+);
 assert.ok(cloud.includes('demo_tape') || cloud.includes('demo_daily'), 'history prefers tape/daily DEMO sources');
 assert.ok(cloud.includes('/api/desk/refresh'), 'public desk refresh route exists');
 assert.ok(cloud.includes('deskNewsPacket'), 'desk payloads include news packets');

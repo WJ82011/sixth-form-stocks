@@ -88,8 +88,8 @@
     if (screener && Number.isFinite(screener.price) && Number.isFinite(screener.previousClose) && screener.previousClose > 0) {
       return { c: screener.price, pc: screener.previousClose };
     }
-    // Unchanged fallback — never invent a flat +1% book move.
-    return { c: 96.5, pc: 96.5 };
+    // Missing from bundle — never invent a constant print.
+    return null;
   }
 
   function quoteItems(symbols) {
@@ -97,12 +97,26 @@
       .filter(Boolean)
       .map((sym) => {
         const q = quote(sym);
+        if (!q) {
+          return {
+            symbol: sym,
+            quote: null,
+            source: 'Portfolio demo bundle',
+            status: 'unavailable',
+            cached: true,
+            demoMode: true,
+            error: 'Symbol not in bundled snapshot.',
+          };
+        }
+        // Close-only when only c/pc are known — no decorative OHLC range.
         return {
           symbol: sym,
-          quote: { c: q.c, t: sec, pc: q.pc, o: q.c - 0.3, h: q.c + 1.5, l: q.c - 1.6, dp: ((q.c - q.pc) / q.pc) * 100 },
+          quote: { c: q.c, t: sec, pc: q.pc, o: q.c, h: q.c, l: q.c, dp: ((q.c - q.pc) / q.pc) * 100 },
           source: 'Portfolio demo bundle',
           status: 'ok',
           cached: true,
+          demoMode: true,
+          syntheticOhlc: true,
         };
       });
   }
@@ -932,23 +946,26 @@
   function deskRows(symbols) {
     const catalog = catalogNames();
     const live = window.MarketDeskHost?.liveMarks || {};
-    return symbols.map((sym) => {
-      const mark = live[sym];
-      const q =
-        mark && Number.isFinite(mark.c) && Number.isFinite(mark.pc) && mark.pc > 0
-          ? { c: mark.c, pc: mark.pc }
-          : quote(sym);
-      return {
-        symbol: sym,
-        name: catalog[sym] || sym,
-        price: q.c,
-        previousClose: q.pc,
-        listingCurrency: 'USD',
-        quoteTime: mark?.t ? mark.t * 1000 : snapshot?.heatmap?.asOf || start,
-        quoteFetchedAt: start,
-        changePct: +(((q.c - q.pc) / q.pc) * 100).toFixed(2),
-      };
-    });
+    return symbols
+      .map((sym) => {
+        const mark = live[sym];
+        const q =
+          mark && Number.isFinite(mark.c) && Number.isFinite(mark.pc) && mark.pc > 0
+            ? { c: mark.c, pc: mark.pc }
+            : quote(sym);
+        if (!q) return null;
+        return {
+          symbol: sym,
+          name: catalog[sym] || sym,
+          price: q.c,
+          previousClose: q.pc,
+          listingCurrency: 'USD',
+          quoteTime: mark?.t ? mark.t * 1000 : snapshot?.heatmap?.asOf || start,
+          quoteFetchedAt: start,
+          changePct: +(((q.c - q.pc) / q.pc) * 100).toFixed(2),
+        };
+      })
+      .filter(Boolean);
   }
 
   function changeForHeat(sym) {
@@ -1031,6 +1048,7 @@
     }
     if (unique.length >= 2) return unique;
     const q = quote(sym);
+    if (!q) return unique;
     return [
       { t: Math.max(floor, start - 86400000), p: q.pc, source: 'demo_fixture' },
       { t: start - 60000, p: q.c, source: 'demo_fixture' },
@@ -1053,9 +1071,10 @@
     // Remap against wall-clock now on every request so a long-lived tab does not
     // leave the default 1H window empty while quotes stay fresh.
     const now = Date.now();
-    let events = saved?.events || [
-      { t: now - 3000, p: quote(sym).c, v: 12, receivedAt: now - 3000, id: 1, s: sym },
-    ];
+    const seedQ = quote(sym);
+    let events = saved?.events || (seedQ
+      ? [{ t: now - 3000, p: seedQ.c, v: 12, receivedAt: now - 3000, id: 1, s: sym }]
+      : []);
     // Bundled trades keep absolute export stamps. Remap whenever the last tick
     // is older than a minute so the default 1H follow window is never empty on
     // same-day / few-hour-old snapshots (previously only remapped after 7 days).
@@ -1188,6 +1207,21 @@
       };
     }
     const q = quote(sym);
+    if (!q) {
+      return {
+        status: 'unavailable',
+        source: 'Portfolio demo bundle',
+        provider: 'demo',
+        cached: true,
+        candles: { s: 'no_data', t: [], c: [], o: [], h: [], l: [] },
+        demoMode: true,
+        live: false,
+        mode: 'snapshot',
+        label: 'SNAPSHOT · DEMO DATA',
+        notice: 'Symbol not in bundled snapshot.',
+        cloudDemo: true,
+      };
+    }
     // Two honest session points only — do not invent a flat multi-month path.
     return {
       status: 'ok',

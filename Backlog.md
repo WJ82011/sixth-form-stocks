@@ -17,6 +17,7 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 
 ## Open
 
+- [x] **Overhaul Phase 1** — execute Active Task in root `HANDOFF.md` (symbol parity, honesty fixes, view-loader wiring, offline runner trust, inventory). Do not start Phase 2 until Phase 1 is accepted.
 - [ ] Keep admissions demo path sharp: Overview → Heatmap → Stock Browser → Forecast Lab (withholding) → guided demo — without new paid APIs.
 - [ ] Prefer honesty / live-wiring / accessibility fixes over unrelated side projects.
 - [ ] When adding UI that uses a framework, CSS toolkit, or chart library, query Context7 first; verify pages/charts with Playwright MCP when practical.

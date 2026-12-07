@@ -3,7 +3,8 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),asse
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',value:'',classList:{toggle(){},add(){},remove(){}}});return nodes.get(id)};
 const storage=new Map([['md-reborn-notes','["original"]'],['unrelated','keep']]);let failAt=0,writes=0;
 const localStorage={getItem:k=>storage.get(k)??null,setItem(k,v){writes++;if(writes===failAt)throw Error('Synthetic quota');storage.set(k,v)},removeItem:k=>storage.delete(k)};
-const ctx=vm.createContext({document:{readyState:'loading',getElementById:node,addEventListener(){},querySelectorAll(){return []}},localStorage,URL,console,ChartResearch:require('../site/chart-research.js')});
+const chartWrap={textContent:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},dataset:{}};
+const ctx=vm.createContext({window:{},document:{readyState:'loading',body:{dataset:{}},getElementById:node,addEventListener(){},querySelector(sel){return String(sel).includes('chart-wrap')?chartWrap:null},querySelectorAll(){return []}},localStorage,URL,console,ChartResearch:require('../site/chart-research.js')});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../site/app.js'),'utf8'),ctx);ctx.renderOverview=()=>{};ctx.drawChart=()=>{};
 const run=s=>vm.runInContext(s,ctx);ctx.originalApi=run('api');
 globalThis.failureUiTestResult=(async()=>{

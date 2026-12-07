@@ -256,6 +256,74 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase | Status |
 |-------|--------|
 | Audit + roadmap (this file) | **Written by Lead** · refreshed after frontend + backend audits |
-| Phase 1 Active Task | **Ready for Codex** (B1, B7, B8, B9, B10, B11 + inventory/B12 docs) |
+| Phase 1 Active Task | **Implemented locally — awaiting Lead review** (suites green; not pushed) |
 | Phase 2+ | Blocked until Phase 1 accepted |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
+
+---
+
+## Implementation handback — Phase 1 suite green (local only)
+
+**Branch:** `cursor/overhaul-phase1-suite-e9c8` (from `origin/main` @ `9038f7f`).  
+**Patch:** `market-desk-phase1-final.patch` was **not** present on this VM; Phase 1 product fixes were applied from §3, then remaining suite failures were fixed without resetting anyone’s work. **No push / merge / deploy** (per run instruction).
+
+### Product / honesty changes (Phase 1 §3)
+
+| Area | Change |
+|------|--------|
+| B1 | `lib/quotes-api.js`, `lib/news-api.js` symbol body `{0,23}` |
+| B9 | Snapshot quotes use close-only OHLC (`o=h=l=c` / no decorative range) |
+| B7 | `site/cloud-host.js` no invented `96.5` missing-symbol print; null/unavailable + honest OHLC |
+| B8 | `site/view-loader.js` wires `briefing33` (home) + `analyst34` (intelligence/research) |
+| Crypto provenance | `lib/crypto-api.js` snapshot fallback overwrites source to `Bundled DEMO DATA…` (not live Coinbase string) |
+| B10 | `tests/run_javascript.cjs` traps `process.exit`, try/catch per file, hard-fail |
+| B11 | `tests/test_demo_nav.py` unittest + skip without Playwright |
+| Docs | `docs/OVERHAUL-INVENTORY.md`, `QA-REPORT.txt`, `Backlog.md` Phase 1 checked |
+
+### Suite failure fixes (stale test vs product)
+
+| Failure | Verdict | Fix |
+|---------|---------|-----|
+| Incomplete DOM mocks (`browse37`, `design`, `failure_ui`, `offline_restart`, `release_v211`, `stock_catalog`) | Stale mocks | Enriched fixtures (`setAttribute`, `querySelector`, `before`/`append`, `window`, timers, `document.body.dataset`) |
+| Stale JS cache-bust pins (`graph_historical`, `paid_desk_gap`, `tutor_walkthrough`, `visual_polish`, …) | Stale tests | Assert `?v=6.11.` presence (keep behaviour/honesty asserts) |
+| Stale Python release/asset maps (`brand_identity`, `release_v18/v19`, `research_v17`, `signal_design`) | Stale tests | Version → `6.11.0`; whitelist → `resolve_site_asset` / `SITE_CONTENT_TYPES` |
+| Tape filter assert (`test_professional_design`) | Stale test | Pro uses `tapeVisible()`; lock `e.v>=T.minSize` in `tape.js` |
+| Autocomplete copy (`+ ADD & OPEN` / “Connect a Finnhub token”) | Stale test | Match `+ FOLLOW & OPEN` / `OPEN TAPE` and “Add a Finnhub API key in Settings”; register async on `globalThis` |
+| Design cancel-commit assert | Stale test | `page()` commits immediately; keep Reduce Motion coverage |
+| Stress fixture (`test_stress58`) | Stale fixture | Marks older than 7 days withhold `valueUSD`; use relative fresh dates |
+| Crypto DEMO source | Product bug | Already fixed in `lib/crypto-api.js` |
+
+### Commands
+
+```bash
+node tests/run_javascript.cjs
+python3 tests/run_all.py
+node --check api/*.js lib/*.js site/cloud-host.js site/view-loader.js
+python3 -m py_compile server.py
+```
+
+### Results (Europe/London timestamps ≈ machine UTC on this run)
+
+| Runner | Result |
+|--------|--------|
+| `node tests/run_javascript.cjs` | **EXIT 0** · **73** files passed · **0** failed |
+| `python3 tests/run_all.py` | **EXIT 0** · **687** tests · **0** failed · **2** skipped |
+| Syntax checks | **EXIT 0** |
+
+**Skips**
+
+1. `test_demo_nav.DemoNavTests.test_demo_navigation` — Playwright not installed (Chromium nav **unverified** on this VM).
+2. `test_smoke_v431.HomeSmokeTest.test_homepage_buttons_modes_and_late_company_reply` — Google Chrome not installed (per test gate).
+
+### Modified / added files (this handback)
+
+- Product: `lib/quotes-api.js`, `lib/news-api.js`, `lib/crypto-api.js`, `site/cloud-host.js`, `site/view-loader.js`, `site/briefing33.js`, `site/tape.js`
+- Docs: `docs/OVERHAUL-INVENTORY.md`, `QA-REPORT.txt`, `Backlog.md`, `HANDOFF.md`
+- Runners/tests: `tests/run_javascript.cjs`, `tests/test_demo_nav.py`, `tests/test_release_sync.cjs`, `tests/test_view_loader_wiring.cjs`, plus DOM/version/stress/autocomplete/design/professional_design/Python release-identity tests listed in `git status`
+
+### Open issues / unverified
+
+- Chromium `test_demo_nav` not run (no Playwright).
+- Smoke v431 Chrome harness skipped.
+- Phase 1 **not pushed**; Lead should review local commit / patch before accept → Phase 2.
+- Public vs Mac batch caps intentionally unchanged (B12 docs only).

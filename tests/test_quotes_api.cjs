@@ -39,6 +39,11 @@ async function main() {
 
   assert.equal(validSymbol('aapl'), 'AAPL');
   assert.equal(validSymbol('../../etc'), '');
+  assert.equal(validSymbol('BRK.B'), 'BRK.B');
+  assert.equal(validSymbol('ABCDEFGHIJKL'), 'ABCDEFGHIJKL'); // 12 chars — public must match Mac {0,23}
+  assert.equal(validSymbol('ABCDEFGHIJKLMNOPQRSTUVWX'), 'ABCDEFGHIJKLMNOPQRSTUVWX'); // 24 total ok
+  assert.equal(validSymbol('ABCDEFGHIJKLMNOPQRSTUVWXY'), ''); // 25 total rejected
+
   assert.ok(CACHE_TTL_MS >= 30_000);
   assert.equal(MAX_SYMBOLS, 16);
   assert.equal(LIVE_FETCH_CAP, 16);
@@ -364,6 +369,28 @@ async function main() {
   assert.ok(embedded.quotes?.TTWO?.c > 0, 'fallback includes TTWO');
   assert.ok(embedded.quotes?.AAPL?.c > 0, 'fallback includes AAPL');
 
+  // B9 — snapshot path must not invent decorative OHLC ranges.
+  {
+    const src = fs.readFileSync(path.join(root, 'lib/quotes-api.js'), 'utf8');
+    assert.ok(!src.includes('o: c - 0.3'), 'snapshotQuoteItem must not invent o = c-0.3');
+    assert.ok(!src.includes('h: c + 1.5'), 'snapshotQuoteItem must not invent h = c+1.5');
+    assert.ok(!src.includes('l: c - 1.6'), 'snapshotQuoteItem must not invent l = c-1.6');
+    const aapl = await handleQuotesRequest({
+      mode: 'quote',
+      query: { symbol: 'AAPL' },
+      env: {},
+      cwd: root,
+      cache: new Map(),
+      now: 1_700_000_000_000,
+    });
+    const q = aapl.body?.items?.[0]?.quote || aapl.body?.quote;
+    if (q && Number.isFinite(q.c)) {
+      assert.equal(q.o, q.c);
+      assert.equal(q.h, q.c);
+      assert.equal(q.l, q.c);
+    }
+  }
+
   console.log('quotes API tests OK · no real keys used');
 }
 
@@ -372,3 +399,4 @@ globalThis.quotesApiTestResult = main().catch((err) => {
   process.exitCode = 1;
   throw err;
 });
+

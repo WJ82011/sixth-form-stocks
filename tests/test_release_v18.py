@@ -10,7 +10,7 @@ import server as s
 class Release18Tests(unittest.TestCase):
  def test_version_and_navigation(self):
   doc=(s.SITE/'index.html').read_text()
-  self.assertEqual(s.VERSION,'6.8.0')
+  self.assertEqual(s.VERSION,'6.11.0')
   for target in ('macro','accuracy'):
    self.assertIn('data-view="'+target+'"',doc)
    self.assertIn('id="view-'+target+'"',doc)
@@ -65,10 +65,13 @@ class Release18Tests(unittest.TestCase):
    self.assertEqual(s.handle_api('/api/macro',{})['status'],'unavailable')
    request.assert_called_once_with(refresh=False)
  def test_css_js_are_whitelisted_and_correct_type(self):
-  servertext=(s.ROOT/'server.py').read_text()
-  self.assertIn("'/macro.js':'macro.js'",servertext)
-  self.assertIn("'macro.js':'text/javascript",servertext)
-  self.assertIn("'research-v18.css':'text/css",servertext)
+  for path,suffix in [('/macro.js','.js'),('/research-v18.css','.css')]:
+   resolved=s.resolve_site_asset(path)
+   self.assertIsNotNone(resolved,path)
+   self.assertTrue(resolved[0].is_file(),path)
+   self.assertTrue(resolved[1].startswith('text/'))
+   self.assertIn(suffix, {resolved[0].suffix})
+  self.assertIsNone(s.resolve_site_asset('/../server.py'))
 
 if __name__=='__main__':unittest.main()
 

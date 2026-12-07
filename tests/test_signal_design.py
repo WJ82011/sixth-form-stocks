@@ -40,7 +40,9 @@ class SignalDesignTests(unittest.TestCase):
         server=(ROOT/'server.py').read_text()
         self.assertIn('.marketdesk-reborn',server)
         self.assertIn('finnhub_key',server)
-        self.assertIn("'/signal.css':'signal.css'",server)
-        self.assertIn("'/signal.js':'signal.js'",server)
+        self.assertIn('resolve_site_asset',server)
+        self.assertIn('SITE_CONTENT_TYPES',server)
+        self.assertTrue((ROOT/'site'/'signal.css').is_file())
+        self.assertTrue((ROOT/'site'/'signal.js').is_file())
 
 if __name__=='__main__':unittest.main()

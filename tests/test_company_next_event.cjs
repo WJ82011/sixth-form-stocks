@@ -31,8 +31,12 @@ assert.match(cloud, /honesty: 'DEMO'/);
 assert.match(py, /def next_event\(/);
 assert.match(py, /'honesty': 'SNAPSHOT'/);
 assert.match(py, /'honesty': 'LIVE · CACHED'/);
+assert.match(loader, /events42\.js\?v=/);
+assert.match(loader, /shell43\.js\?v=/);
+assert.match(index, /shell43\.css\?v=/);
+assert.match(index, /cloud-host\.js\?v=/);
+// Keep the earn1 shell/events cache tag when present; do not pin unrelated cloud-host bust strings.
 assert.match(loader, /events42\.js\?v=6\.11\.1-earn1/);
 assert.match(loader, /shell43\.js\?v=6\.11\.1-earn1/);
 assert.match(index, /shell43\.css\?v=6\.11\.1-earn1/);
-assert.match(index, /cloud-host\.js\?v=6\.11\.1-earn1/);
 assert.ok(!events.includes('yahoo.com/scrape') && !cloud.includes('finance.yahoo.com/calendar'));
