@@ -576,6 +576,29 @@ Trace notes: before had **duplicate `/ta-desk.css`** (index `?v=6.11.0` vs boot 
 
 **Artifacts:** `/opt/cursor/artifacts/phase4-slice1/` (traces, comparison.json, browser-verify.json)
 
+### Follow-up — warm-cache remount fix (local, on `d177a33`)
+
+Returning browsers that still held #107’s exact URLs (`replay43.js?v=6.7.0`, `practice67.js?v=6.7.0`, `overview60.js?v=6.0.0b`, `events42.js?v=6.11.1-earn1`) could load **DOMContentLoaded-only** copies after the Phase 4 lazy path ran past `DOMContentLoaded`, so Replay/Practice failed to mount.
+
+**Fix**
+
+- Bump deferred loader tags to `?v=6.11.5-p4` for `replay43` / `practice67` / `overview60` / `events42`
+- Bust `view-loader.js` itself to `?v=6.11.5-p4b` in `index.html`
+- Fixture server `tests/test_phase4_warm_cache_mount.py` + `tests/fixtures/phase4-warm-cache-pr107/` (#107 bytes **only** on those old exact URLs)
+
+**Warm-cache regression proves**
+
+- Cold Overview: four deferred assets absent
+- First Tape / Heatmap / Company: mount with new tags; each loads once
+- Probe of old exact URLs still returns #107 (no `ready()`, DOMContentLoaded-only)
+- Loader never requests the old URLs
+
+**Re-verification**
+
+- `python3 tests/test_phase4_warm_cache_mount.py` · OK
+- `node tests/run_javascript.cjs` · 78 files
+- `PLAYWRIGHT=0 python3 tests/run_all.py` · 693 OK (4 skipped; warm-cache skipped under `PLAYWRIGHT=0`)
+
 **Unverified / later**
 
 - Snapshot.json / stock-directory preload strategy (next Phase 4 slice)

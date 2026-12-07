@@ -50,7 +50,9 @@
     },
     // Separate from idle heatmap preload so cold Overview does not pull coverage JS early.
     'heatmap-coverage': {
-      scripts: ['/overview60.js?v=6.0.0b'],
+      // Cache-bust past #107 boot URLs so returning browsers cannot reuse
+      // DOMContentLoaded-only copies after lazy load.
+      scripts: ['/overview60.js?v=6.11.5-p4'],
       styles: [],
       after: () => {
         if (!window.Overview60) return;
@@ -68,7 +70,7 @@
     },
     tape: {
       // replay before practice — Practice67 optionally drives Replay43.
-      scripts: ['/tape.js?v=5.5.1', '/replay43.js?v=6.7.0', '/practice67.js?v=6.7.0'],
+      scripts: ['/tape.js?v=5.5.1', '/replay43.js?v=6.11.5-p4', '/practice67.js?v=6.11.5-p4'],
       styles: ['/tape.css?v=5.4.1'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
@@ -106,7 +108,7 @@
       scripts: [
         '/financial-health.js?v=4.0.0',
         '/earnings62.js?v=6.2.0b',
-        '/events42.js?v=6.11.1-earn1',
+        '/events42.js?v=6.11.5-p4',
       ],
       styles: ['/financial-health.css?v=4.0.0'],
     },

@@ -31,6 +31,16 @@ assert.match(loader, /company:\s*\{[\s\S]*events42\.js/);
 assert.match(loader, /loadBundle\('heatmap'\)/);
 assert.doesNotMatch(loader, /loadBundle\('heatmap-coverage'\)/);
 
+// New cache tags — must not keep #107 boot URLs (warm cache would remount-fail).
+assert.match(loader, /overview60\.js\?v=6\.11\.5-p4/);
+assert.match(loader, /replay43\.js\?v=6\.11\.5-p4/);
+assert.match(loader, /practice67\.js\?v=6\.11\.5-p4/);
+assert.match(loader, /events42\.js\?v=6\.11\.5-p4/);
+assert.doesNotMatch(loader, /overview60\.js\?v=6\.0\.0b/);
+assert.doesNotMatch(loader, /replay43\.js\?v=6\.7\.0/);
+assert.doesNotMatch(loader, /practice67\.js\?v=6\.7\.0/);
+assert.doesNotMatch(loader, /events42\.js\?v=6\.11\.1-earn1/);
+
 assert.match(bootScripts, /look43\.js/);
 assert.match(bootScripts, /chart43\.js/);
 assert.match(bootScripts, /evidence69\.js/);
