@@ -23,7 +23,7 @@
 
 ## 1. High-Level Audit
 
-Evidence from repo inspection (release **6.11.0**). Ranked by risk / cost.
+Evidence from repo inspection (release **6.11.0**), plus follow-up from [Audit frontend structure](bc-00eb53ae-6e48-515f-83e7-026f3ab58eb9) (verified in-tree). Backend architecture audit agent was still running at handoff refresh — fold in when it lands.
 
 ### 1.1 Biggest structural issues
 
@@ -64,17 +64,22 @@ Evidence from repo inspection (release **6.11.0**). Ranked by risk / cost.
 
 - Admissions path is the declared priority (`Backlog.md`): Overview → Heatmap → Stock Browser → Forecast Lab (withholding) → guided demo — still easy to lose in the long sidebar / All tools dialog.
 - Multiple competing headers (focus shell, classic topbar, ribbon, ticker) compete for first-viewport attention on Professional vs Signal.
-- Demo chrome (`demo-chrome.css`, `demo-wiring.js`, `demo-polish.js`) is large and edition-specific; polish debt concentrates there.
+- **Triple navigation** (sidebar + focus top + ⌘K) with duplicated focus maps in `demo-wiring.js` / `design.js`.
+- Demo chrome (`demo-chrome.css`, `demo-wiring.js`, `demo-polish.js`) is large; public copy often fixed by post-hoc phrase substitution (`demo-polish.js`) instead of honest source strings.
+- Default active view is Overview while demo soft-hides Home — tutors must learn the mapping.
 - Cache-bust skew means tutors can see “fixed” builds with old JS after deploy until hard refresh.
 - Accessibility coverage exists (`tests/test_admissions_a11y.cjs`) but is shallow (source greps, not runtime a11y).
+- Overlapping Overview implementations (`look43` / `desk.js` / `pro-dashboard`) increase edition-switch bugs (Phase 3/4, not Phase 1 deletes).
 
 ### 1.4 Bugs / reliability risks found in audit
 
 | ID | Severity | Finding | Where |
 |----|----------|---------|--------|
 | B1 | **High** | Public symbol regex allows only `{0,11}` trailing chars; Mac/client use `{0,23}`. Longer valid symbols can work on Mac / in-browser yet be rejected on Vercel quote/news routes. | `lib/quotes-api.js`, `lib/news-api.js` vs `server.py` `SYMBOL_RE`, `site/app.js` `safeSymbol` |
+| B7 | **High** | Demo/public quote helper returns invented `{ c: 96.5, pc: 96.5 }` when a symbol is missing from snapshot/heatmap/screener — looks like a real flat mark; violates “never invent ticks”. `quoteItems` also synthesises `o`/`h`/`l` offsets from that print. | `site/cloud-host.js` `quote()` / `quoteItems()` |
+| B8 | **High** | `analyst34.js` and `briefing33.js` exist and are called from `app.js` / `research35.js` (`marketdesk:analyst-ready`), but **neither** is listed in `view-loader.js` boot or bundles — Intelligence research desk / Home “What changed?” never mount. Matching CSS unused. | `site/view-loader.js`, `site/analyst34.js`, `site/briefing33.js`, `site/research35.js`, `site/app.js` |
 | B2 | Med | Cache-bust query tags not tied to `MarketDeskRelease.version` — stale asset risk after partial deploys. | `site/index.html`, `site/view-loader.js` |
-| B3 | Med | First-paint weight ~0.9 MB JS + 0.3 MB CSS before lazy views; boot still sequential for 28 scripts. | `site/view-loader.js`, `tools/measure_boot_payload.py` |
+| B3 | Med | First-paint weight ~0.9 MB JS + 0.3 MB CSS before lazy views; boot still sequential for 28 scripts; snapshot/listings JSON on critical path. | `site/view-loader.js`, `tools/measure_boot_payload.py` |
 | B4 | Low | Stale “current release” pointer in `QA-REPORT.txt` (2.9.0). | `QA-REPORT.txt` |
 | B5 | Low | Near-orphan root modules (`login40.py`; `practice67.py` not imported by other root py — JS twin is live). Inventory before any delete. | root `*.py` |
 | B6 | Process | No single MODULE map; deletions would be unsafe. | whole tree |
@@ -92,6 +97,8 @@ Execute **one phase per Codex handoff**. Each phase ends with green offline test
 **Intent:** Safe correctness and inventory. No feature deletion, no CSS redesign, no module renames, no API surface removal.
 
 - Align public symbol validation with Mac/client.
+- Stop inventing demo quotes for missing symbols (B7).
+- Wire already-shipped `analyst34` / `briefing33` into the view loader (B8).
 - Add automated release / asset-existence guards.
 - Produce a machine-checkable live-module inventory (no deletions yet).
 - Point stale QA pointer at current release guidance.
@@ -139,7 +146,7 @@ Execute **one phase per Codex handoff**. Each phase ends with green offline test
 
 ### Goal
 
-Ship a **safe Phase 1 cleanup**: fix public/Mac symbol-length drift, add release and boot-asset guards, publish a live-module inventory, and refresh backlog/QA pointers — **without** removing features, renaming modules, or redesigning UI.
+Ship a **safe Phase 1 cleanup**: fix public/Mac symbol-length drift, stop invented demo quotes for missing symbols, wire already-shipped analyst/briefing modules into the view loader, add release and boot-asset guards, publish a live-module inventory, and refresh backlog/QA pointers — **without** removing features, renaming modules, or redesigning UI.
 
 ### Exact files to touch
 
@@ -147,37 +154,44 @@ Ship a **safe Phase 1 cleanup**: fix public/Mac symbol-length drift, add release
 |------|--------|
 | `lib/quotes-api.js` | Change symbol regex trailing quantifier from `{0,11}` to `{0,23}` to match `server.py` / `site/app.js`. Keep path-like rejection behaviour. |
 | `lib/news-api.js` | Same `{0,11}` → `{0,23}` alignment. |
+| `site/cloud-host.js` | **B7 only:** In `quote()`, when snapshot/heatmap/screener have no usable row, **do not** return `{ c: 96.5, pc: 96.5 }`. Return a missing/unavailable signal that existing UI maps to `—` / skipped items (prefer `null` and make `quoteItems` omit or mark `status` not-ok without fabricating `c`/`pc`/`o`/`h`/`l`). Keep deriving quotes from real snapshot heatmap/screener rows when present. Do not invent sine-wave or random paths. |
+| `site/view-loader.js` | **B8:** Add `briefing33.js` + `briefing33.css` to the **home** bundle (or boot only if home requires it at first paint — prefer lazy `home` / ensure Home view loads them). Add `analyst34.js` + `analyst34.css` to the **intelligence** bundle **before** `research35` consumers need `marketdesk:analyst-ready` (intelligence bundle already loads `intelligence.js` / `ai-research.js` / `ask48.js`; research bundle loads `research35.js` — ensure analyst loads whenever research35 can run: include analyst34 in **both** `intelligence` and `research` bundles, or load it from `research` and have intelligence depend on it; dedupe via loader `loadedScripts`). Do not delete other boot entries in Phase 1. |
 | `tests/test_quotes_api.cjs` | Add/extend assertion that a 12+ character symbol matching `[A-Z0-9][A-Z0-9.\-:_]{0,23}` is accepted by validation (and invalid/path-like still rejected). Prefer testing the exported/valid helper if present; otherwise assert source regex + a small unit path already used in this file. |
 | `tests/test_news_api.cjs` | Same regex parity coverage as quotes (minimal). |
-| `tests/test_release_sync.cjs` **(create)** | Fail if `server.py` `VERSION = '…'` ≠ `site/release.js` `version = '…'`. Fail if any path in `view-loader.js` `BOOT_SCRIPTS` / `BOOT_STYLES` (strip `?v=`) is missing under `site/`. Fail if `index.html` brand/title still hardcodes a version string different from `release.js` *after* noting `release.js` stamps DOM at runtime — at minimum assert `release.js` constant matches `server.py`. |
-| `tests/run_javascript.cjs` | Ensure the new test file is included the same way other `test_*.cjs` files are (follow existing runner pattern; do not invent npm). |
-| `docs/OVERHAUL-INVENTORY.md` **(create)** | Generate from code: list (1) every `BOOT_SCRIPTS` / `BOOT_STYLES` entry, (2) every `BUNDLES` / `VIEW_BUNDLES` entry, (3) root `*.py` imported by `server.py` (direct), (4) `api/*.js` → `lib/*` map. Mark **Do not delete** on all live paths. Note suspects `login40.py` / unimported `practice67.py` as **inventory only**. |
+| `tests/test_cloud_demo.cjs` | Lock B7: assert `cloud-host.js` no longer contains the `96.5` invented fallback (or assert missing-symbol path does not fabricate a flat print). Keep existing honesty locks. |
+| `tests/test_view_loader_wiring.cjs` **(create)** | Assert `view-loader.js` references `/briefing33.js` and `/analyst34.js` (and their CSS) in bundle definitions so B8 cannot regress silently. |
+| `tests/test_release_sync.cjs` **(create)** | Fail if `server.py` `VERSION = '…'` ≠ `site/release.js` `version = '…'`. Fail if any path in `view-loader.js` `BOOT_SCRIPTS` / `BOOT_STYLES` (strip `?v=`) is missing under `site/`. At minimum assert `release.js` constant matches `server.py`. |
+| `tests/run_javascript.cjs` | Ensure new test files are included the same way other `test_*.cjs` files are (follow existing runner pattern; do not invent npm). |
+| `docs/OVERHAUL-INVENTORY.md` **(create)** | Generate from code: list (1) every `BOOT_SCRIPTS` / `BOOT_STYLES` entry, (2) every `BUNDLES` / `VIEW_BUNDLES` entry (including newly wired briefing33/analyst34), (3) root `*.py` imported by `server.py` (direct), (4) `api/*.js` → `lib/*` map. Mark **Do not delete** on all live paths. Note suspects `login40.py` / unimported `practice67.py` as **inventory only**. |
 | `QA-REPORT.txt` | Replace stale “Current release: 2.9.0…” with a short pointer: current product release is whatever `server.py` / `release.js` say (6.11.0 today); historical v2.9 QA remains in `V2.9-QA-REPORT.txt`. Do not rewrite old QA narratives. |
 | `Backlog.md` | Add an Open item for the overhaul pointing at this `HANDOFF.md`; check off Phase 1 when done. Do not remove admissions demo path items. |
 | `HANDOFF.md` | When Phase 1 is complete, add a short **Phase 1 completion notes** subsection under §3 (what changed, test commands run). Lead may edit this after review; Codex should append factual completion notes only. |
 
-**Do not touch in Phase 1:** `site/styles.css` design tokens, view HTML structure, `cloud-host.js` behaviour, forecast withholding logic, demo snapshot contents, module renames, deleting CSS/JS/py files, adding paid APIs, adding `package.json`.
+**Do not touch in Phase 1:** `site/styles.css` design tokens, wholesale view HTML restructuring, forecast withholding logic, demo snapshot **contents**, module renames, deleting CSS/JS/py files, adding paid APIs, adding `package.json`, boot-list performance trim (Phase 4).
 
 ### Step-by-step instructions
 
-1. Branch from latest `main` (Lead/Codex workflow): `cursor/overhaul-phase1-<suffix>`.
+1. Branch from latest `main` (or from merged handoff branch if Lead’s `HANDOFF.md` is not on main yet): `cursor/overhaul-phase1-<suffix>`.
 2. Fix `lib/quotes-api.js` and `lib/news-api.js` symbol regex to `{0,23}`.
-3. Extend offline Node tests for quotes/news validation parity.
-4. Create `tests/test_release_sync.cjs` as specified; wire into `tests/run_javascript.cjs` if the runner does not auto-discover it (match existing style).
-5. Create `docs/OVERHAUL-INVENTORY.md` from the live loader/server/api surfaces (no deletions).
-6. Update `QA-REPORT.txt` pointer and `Backlog.md` overhaul entry.
-7. Run:
+3. Fix B7 in `site/cloud-host.js` — missing symbols must not become `96.5` / fabricated OHLC.
+4. Fix B8 in `site/view-loader.js` — wire `briefing33` (home) and `analyst34` (intelligence/research) with CSS; keep loader dedupe.
+5. Extend/create offline Node tests for quotes/news parity, cloud-host honesty, view-loader wiring, and release sync.
+6. Create `docs/OVERHAUL-INVENTORY.md` from the live loader/server/api surfaces (no deletions).
+7. Update `QA-REPORT.txt` pointer and `Backlog.md` overhaul entry.
+8. Run:
    - `node tests/run_javascript.cjs`
-   - `python3 tests/run_all.py` (must stay green; Phase 1 should not require Python logic changes)
-   - `node --check api/*.js lib/*.js`
+   - `python3 tests/run_all.py` (must stay green; Phase 1 should not require Python logic changes unless a test import forces it)
+   - `node --check api/*.js lib/*.js site/cloud-host.js site/view-loader.js`
    - `python3 -m py_compile server.py`
-8. Append Phase 1 completion notes to this file (commands + results summary).
-9. Commit with a clear message; push; open PR describing Phase 1 only.
+9. Append Phase 1 completion notes to this file (commands + results summary).
+10. Commit with a clear message; push; open PR describing Phase 1 only.
 
 ### Acceptance criteria (“done”)
 
 - [ ] `lib/quotes-api.js` and `lib/news-api.js` use `{0,23}` symbol bodies consistent with `server.py` `SYMBOL_RE`.
-- [ ] New/extended offline tests fail if that drift returns.
+- [ ] `site/cloud-host.js` no longer invents `96.5` (or any constant print) for unknown symbols; UI shows missing/`—` / skips without fake OHLC.
+- [ ] `site/view-loader.js` loads `briefing33` and `analyst34` (with CSS) on the views that need them; `research35` can receive `marketdesk:analyst-ready`.
+- [ ] New/extended offline tests fail if B1/B7/B8 or release/boot drift returns.
 - [ ] `tests/test_release_sync.cjs` fails if `server.py` VERSION and `site/release.js` version diverge, or if a boot asset path is missing on disk.
 - [ ] `docs/OVERHAUL-INVENTORY.md` exists and lists live boot/view/api/py surfaces with **Do not delete** on live paths.
 - [ ] `QA-REPORT.txt` no longer claims 2.9.0 is the current release.
@@ -189,7 +203,7 @@ Ship a **safe Phase 1 cleanup**: fix public/Mac symbol-length drift, add release
 
 ### Out of scope for this Codex run
 
-Phases 2–5, UI redesign, deleting versioned modules, renaming `look43`/`v19`, splitting `app.js`, changing forecast model behaviour, refreshing `site/demo/snapshot.json` provider data, admissions walkthrough UX rewrite.
+Phases 2–5, UI redesign, deleting versioned modules, renaming `look43`/`v19`, splitting `app.js`, changing forecast model behaviour, refreshing `site/demo/snapshot.json` provider data, admissions walkthrough UX rewrite, boot payload slimming beyond wiring the two missing modules.
 
 ---
 
@@ -197,10 +211,12 @@ Phases 2–5, UI redesign, deleting versioned modules, renaming `look43`/`v19`, 
 
 1. `git diff main...HEAD` — only expected files?
 2. Symbol regex parity across `server.py`, `site/app.js`, `lib/quotes-api.js`, `lib/news-api.js`.
-3. Inventory file does not authorize deletes.
-4. Honesty strings untouched unless a test required a trivial adjacent edit (should be none).
-5. Offline JS + Python runners green.
-6. Update this handoff status: Phase 1 **accepted** / **changes requested**.
+3. No invented demo quote constant remains in `cloud-host.js` missing-symbol path.
+4. `view-loader.js` actually references `analyst34` / `briefing33` (and CSS); research35 readiness path intact.
+5. Inventory file does not authorize deletes.
+6. Honesty labels not weakened (DEMO / LIVE · CACHED / DEMO REPLAY still correct).
+7. Offline JS + Python runners green.
+8. Update this handoff status: Phase 1 **accepted** / **changes requested**.
 
 ---
 
@@ -208,6 +224,7 @@ Phases 2–5, UI redesign, deleting versioned modules, renaming `look43`/`v19`, 
 
 | Phase | Status |
 |-------|--------|
-| Audit + roadmap (this file) | **Written by Lead** |
-| Phase 1 Active Task | **Ready for Codex** |
+| Audit + roadmap (this file) | **Written by Lead** · refreshed after frontend audit |
+| Phase 1 Active Task | **Ready for Codex** (includes B1, B7, B8) |
 | Phase 2+ | Blocked until Phase 1 accepted |
+| Backend audit follow-up | Pending [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
