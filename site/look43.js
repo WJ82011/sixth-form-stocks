@@ -272,7 +272,15 @@ const Look43=window.Look43=(()=>{
       const queryInput=top.querySelector('#look43-query');
       const suggest=top.querySelector('#look43-suggest');
       let suggestIndex=-1;
-      const hideSuggest=()=>{if(!suggest)return;suggest.classList.add('hidden');suggest.innerHTML='';suggestIndex=-1;queryInput?.setAttribute('aria-expanded','false');};
+      let suggestOpen=false;
+      const hideSuggest=()=>{
+        if(!suggest)return;
+        suggestOpen=false;
+        suggest.classList.add('hidden');
+        suggest.innerHTML='';
+        suggestIndex=-1;
+        queryInput?.setAttribute('aria-expanded','false');
+      };
       const openSymbol=(symbol)=>{
         if(!symbol)return;
         hideSuggest();
@@ -287,9 +295,11 @@ const Look43=window.Look43=(()=>{
         const q=String(query||'').trim();
         if(q.length<1){hideSuggest();return}
         // Kick the shared directory fetch once; keep suggesting from known names meanwhile.
+        // After Escape/blur, do not reopen when the late load finishes — only refresh if still open.
         if(typeof loadStockDirectory==='function'&&!(STOCK_DIRECTORY&&STOCK_DIRECTORY.length)){
           loadStockDirectory().then(()=>{
             if(String(queryInput.value||'').trim()!==q)return;
+            if(!suggestOpen)return;
             paintSuggest(q);
           }).catch(()=>{});
         }
@@ -302,6 +312,7 @@ const Look43=window.Look43=(()=>{
             exchange:'US',
           }));
         }
+        suggestOpen=true;
         queryInput.setAttribute('aria-expanded','true');
         suggest.classList.remove('hidden');
         if(!rows.length){
@@ -315,11 +326,11 @@ const Look43=window.Look43=(()=>{
       };
       queryInput?.addEventListener('input',()=>{paintSuggest(queryInput.value);});
       queryInput?.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){event.preventDefault();hideSuggest();return}
         if(!suggest||suggest.classList.contains('hidden'))return;
         const items=[...suggest.querySelectorAll('[data-symbol]')];
         if(event.key==='ArrowDown'&&items.length){event.preventDefault();suggestIndex=(suggestIndex+1)%items.length;items.forEach((el,i)=>el.classList.toggle('is-active',i===suggestIndex));return}
         if(event.key==='ArrowUp'&&items.length){event.preventDefault();suggestIndex=(suggestIndex-1+items.length)%items.length;items.forEach((el,i)=>el.classList.toggle('is-active',i===suggestIndex));return}
-        if(event.key==='Escape'){event.preventDefault();hideSuggest();}
       });
       queryInput?.addEventListener('blur',()=>setTimeout(hideSuggest,140));
       top.querySelector('#look43-search').addEventListener('submit',event=>{

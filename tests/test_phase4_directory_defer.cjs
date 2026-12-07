@@ -28,12 +28,18 @@ assert.match(app, /Immediate results from known names/);
 assert.match(app, /const dirP=loadStockDirectory\(\)/);
 assert.match(look, /localStockMatches/);
 assert.match(look, /loadStockDirectory/);
+assert.match(look, /suggestOpen/);
+assert.match(look, /if\(!suggestOpen\)return/);
 
-// listings-index deferred on public host; shared with v3.
+// listings-index deferred on public host; shared with v3; failed promises cleared for retry.
 assert.match(cloud, /function ensureListingsIndex\(/);
 assert.doesNotMatch(cloud, /const listingsReady = fetch\('\/listings-index\.json'/);
 assert.match(cloud, /ensureListingsIndex,/);
 assert.match(cloud, /if \(pathOnly === '\/api\/search'\) await ensureListingsIndex\(\)/);
+assert.match(cloud, /Listings index unavailable/);
+assert.match(cloud, /listingsReady = null/);
 assert.match(v3, /MarketDeskHost\.ensureListingsIndex/);
+assert.match(v3, /listingIndexPromise=null/);
+assert.match(v3, /Listings index unavailable/);
 
 console.log('PASS phase4 directory defer: no cold preload, shared fetches, search-before-ready, retry UI');

@@ -41,12 +41,20 @@
   let listingsIndex = null;
   let listingsReady = null;
   // Lazy: ~445 KB listings index is not needed for cold Overview — load on first search / V3 listings.
+  // Failed responses (e.g. HTTP 503) must clear listingsReady so a later call can retry.
   function ensureListingsIndex() {
     if (listingsIndex) return Promise.resolve(listingsIndex);
     if (!listingsReady) {
       listingsReady = fetch('/listings-index.json', { credentials: 'same-origin', cache: 'force-cache' })
-        .then((res) => (res.ok ? res.json() : null))
+        .then((res) => {
+          if (!res.ok) throw new Error('Listings index unavailable (' + res.status + ')');
+          return res.json();
+        })
         .then((data) => {
+          if (!data) {
+            listingsReady = null;
+            return null;
+          }
           listingsIndex = data;
           return data;
         })

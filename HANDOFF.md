@@ -657,9 +657,16 @@ Cold Overview only needs `DEFAULT_STOCKS` / `STOCK_NAMES` for the watch strip �
 
 **Artifacts:** `/opt/cursor/artifacts/phase4-slice2/` (baseline/after browser JSON, comparison, browser-verify, measure txt, patch)
 
+### Follow-up on #109 — 503 retry + Look43 Escape (pushed, not merged)
+
+- `ensureListingsIndex` / V3 Mac fallback clear failed promises (HTTP 503 → retry; concurrent callers still share one in-flight request)
+- Look43: late `stock-directory` must not reopen suggestions after Escape/blur; still refreshes when the panel stays open
+- Browser regressions: `tests/test_phase4_directory_retry.py`
+- Non-builtin first-search timing: `/opt/cursor/artifacts/phase4-slice2/non-builtin-first-search.json` (SONY + directory-only `ZZYX` probe)
+
 **Unverified / later**
 
 - Snapshot preload strategy (still preloaded — next slice if desired)
 - `/api/movers` double request
 - Remaining Phase 3 chrome calm-down
-- Phase 5 not started · **local only — no push / merge / deploy**
+- Phase 5 not started · **do not merge from this follow-up unless asked**

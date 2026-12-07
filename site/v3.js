@@ -280,11 +280,19 @@ const V3=(()=>{
  async function listingIndexData(){
   if(listingIndex)return listingIndex;
   // Share the public-host in-flight fetch so Search and Stock Browser / V3 don't download twice.
+  // Clear listingIndexPromise on failure (incl. Mac fallback) so a later call can retry after 503.
   if(!listingIndexPromise){
    if(window.MarketDeskHost&&typeof window.MarketDeskHost.ensureListingsIndex==='function'){
-    listingIndexPromise=window.MarketDeskHost.ensureListingsIndex().then(d=>{listingIndex=d;return d});
+    listingIndexPromise=window.MarketDeskHost.ensureListingsIndex().then(d=>{
+     if(d){listingIndex=d;return d;}
+     listingIndexPromise=null;
+     return null;
+    });
    }else{
-    listingIndexPromise=fetch('/listings-index.json',{cache:'force-cache'}).then(r=>r.json()).then(d=>{listingIndex=d;return d}).catch(()=>null);
+    listingIndexPromise=fetch('/listings-index.json',{cache:'force-cache'})
+     .then(r=>{if(!r.ok)throw new Error('Listings index unavailable ('+r.status+')');return r.json();})
+     .then(d=>{if(!d){listingIndexPromise=null;return null;}listingIndex=d;return d;})
+     .catch(()=>{listingIndexPromise=null;return null;});
    }
   }
   return listingIndexPromise;
