@@ -136,7 +136,10 @@ const Events42=window.Events42=(()=>{
     }
   }
   function open(){if(E.view==='company')load(false)}
-  document.addEventListener('DOMContentLoaded',()=>{
+  let bound=false;
+  function bind(){
+    if(bound)return;
+    bound=true;
     ensureNextSlot();
     $('events42-read')?.addEventListener('click',()=>load(false));
     $('events42-refresh')?.addEventListener('click',()=>load(true));
@@ -155,6 +158,8 @@ const Events42=window.Events42=(()=>{
     $('company-select')?.addEventListener('change',()=>{selected=null;if(E.view==='company')load(false)});
     document.querySelectorAll('[data-view="company"]').forEach(button=>button.addEventListener('click',()=>setTimeout(open,0)));
     window.addEventListener('marketdesk:layout',()=>{if(E.view==='company'){ensureNextSlot();if(!packet)open()}});
-  });
-  return {open,load,paintNext};
+  }
+  function ready(fn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fn,{once:true});else fn();}
+  ready(bind);
+  return {open,load,paintNext,bind};
 })();

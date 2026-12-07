@@ -58,7 +58,9 @@ assert.match(index, /pro-dashboard\.css\?v=6\.11\./);
 assert.match(index, /ta-desk\.css\?v=6\.11\./);
 assert.match(loader, /look43\.js\?v=6\.11\./);
 assert.match(loader, /desk\.css\?v=/);
-assert.match(loader, /pro-dashboard\.css\?v=6\.11\./);
+// Phase 4: pro-dashboard/ta-desk CSS stay on index.html only (avoid duplicate cold requests).
+assert.doesNotMatch(loader, /BOOT_STYLES[\s\S]*?pro-dashboard\.css/);
+assert.doesNotMatch(loader, /BOOT_STYLES[\s\S]*?ta-desk\.css/);
 assert.match(loader, /ta-desk\.js\?v=/);
 assert.match(loader, /intelligence\.js\?v=/);
 assert.match(proCss, /grid-template-columns:1fr/);

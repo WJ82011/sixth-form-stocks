@@ -4,6 +4,10 @@
 
   const norm = (url) => String(url).split('?', 1)[0];
 
+  // Phase 4 slice 1: keep shell/chart/walkthrough on the critical path.
+  // View-owned modules (tape replay/practice, heatmap coverage, company events)
+  // load with their VIEW_BUNDLES. CSS already linked from index.html must not be
+  // re-queued here with a different ?v= (that duplicated /ta-desk.css on cold load).
   const BOOT_SCRIPTS = [
     '/navigation.js',
     '/market-hours.js',
@@ -22,15 +26,11 @@
     '/home-market-overview.js?v=1.1.0',
     '/v3.js?v=6.11.0-chart1',
     '/desk50.js?v=6.5.0',
-    '/overview60.js?v=6.0.0b',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.2',
     '/chart43.js?v=6.11.0-chart2',
     '/ta-desk.js?v=6.11.0-chart1',
     '/move44.js?v=4.5.0r',
-    '/replay43.js?v=6.7.0',
-    '/practice67.js?v=6.7.0',
-    '/events42.js?v=6.11.1-earn1',
     '/v43.js?v=6.9.6',
     '/evidence69.js?v=6.11.0-evidence1',
   ];
@@ -40,8 +40,6 @@
     '/design.css?v=4.0.2',
     '/v3.css?v=6.11.0-pnl1',
     '/v43.css?v=6.9.7',
-    '/pro-dashboard.css?v=6.11.0-chart2',
-    '/ta-desk.css?v=6.9.17',
     '/evidence69.css?v=6.11.0-evidence1',
   ];
 
@@ -49,6 +47,16 @@
     heatmap: {
       scripts: ['/heatmap.js?v=4.6.1'],
       styles: ['/heatmap.css?v=4.6.0'],
+    },
+    // Separate from idle heatmap preload so cold Overview does not pull coverage JS early.
+    'heatmap-coverage': {
+      scripts: ['/overview60.js?v=6.0.0b'],
+      styles: [],
+      after: () => {
+        if (!window.Overview60) return;
+        if (typeof Overview60.mount === 'function') Overview60.mount();
+        if (typeof Overview60.load === 'function') Overview60.load();
+      },
     },
     screener: {
       scripts: ['/screener.js'],
@@ -59,7 +67,8 @@
       styles: ['/crypto38.css?v=5.7.1'],
     },
     tape: {
-      scripts: ['/tape.js?v=5.5.1'],
+      // replay before practice — Practice67 optionally drives Replay43.
+      scripts: ['/tape.js?v=5.5.1', '/replay43.js?v=6.7.0', '/practice67.js?v=6.7.0'],
       styles: ['/tape.css?v=5.4.1'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
@@ -94,7 +103,11 @@
       styles: [],
     },
     company: {
-      scripts: ['/financial-health.js?v=4.0.0', '/earnings62.js?v=6.2.0b'],
+      scripts: [
+        '/financial-health.js?v=4.0.0',
+        '/earnings62.js?v=6.2.0b',
+        '/events42.js?v=6.11.1-earn1',
+      ],
       styles: ['/financial-health.css?v=4.0.0'],
     },
     comparison: {
@@ -161,7 +174,7 @@
     sources: [],
     overview: [],
     learning: ['learning'],
-    heatmap: ['heatmap'],
+    heatmap: ['heatmap', 'heatmap-coverage'],
     crypto: ['crypto'],
     screener: ['screener'],
     intelligence: ['intelligence'],

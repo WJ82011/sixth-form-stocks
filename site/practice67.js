@@ -86,6 +86,7 @@ const Practice67=window.Practice67=(()=>{
     if(next!==state.symbol){stopTimer();if(window.Replay43?.active)Replay43.stop();const status=$('practice67-status');if(status)status.textContent='Practice is paused on '+state.symbol+'. This chart was not given those prices.';}
     else post({action:'pause',id:state.id}).then(packet=>{if(typeof changeView==='function')changeView('home');apply(packet)}).catch(()=>{});
   }
-  document.addEventListener('DOMContentLoaded',mount);
-  return {get id(){return state.id},get active(){return Boolean(state.id)},onSymbol};
+  function ready(fn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fn,{once:true});else fn();}
+  ready(mount);
+  return {get id(){return state.id},get active(){return Boolean(state.id)},onSymbol,mount};
 })();
