@@ -9,17 +9,18 @@ async function main() {
   const originalExit = process.exit;
   for (const file of files) {
     const before = new Map(Object.entries(globalThis));
-    let exitTrap = null;
     process.exit = (code) => {
       const err = new Error('process.exit(' + code + ') from ' + file);
       err.exitCode = code == null ? 0 : code;
       throw err;
     };
     try {
-      require(path.join(__dirname, file));
+      const exported = require(path.join(__dirname, file));
       const jobs = Object.entries(globalThis)
         .filter(([k, v]) => v && typeof v.then === 'function' && before.get(k) !== v)
         .map(([, v]) => v);
+      // Also await a Promise returned directly from module.exports (common async IIFE pattern).
+      if (exported && typeof exported.then === 'function') jobs.push(exported);
       await Promise.all(jobs);
       console.log('PASS ' + file);
     } catch (error) {

@@ -429,3 +429,17 @@ node tests/test_phase2_news_cache.cjs
 - Native macOS launcher beyond repo-root `Start Market Desk.command` text + catalog path
 - Chromium `test_demo_nav` when Playwright is absent (`PLAYWRIGHT=0`)
 - Phase 3 not started; route extraction deferred until Lead accepts cache map + news parity fixtures
+
+### Follow-up on `6995f6d` — runner await + cache-map accuracy (local)
+
+- `tests/run_javascript.cjs` now awaits **both** new `globalThis` promises and a Promise returned from `module.exports` / `require()`.
+- `tests/test_run_javascript_await.cjs` regression: delayed exported work finishes before `PASS`; rejected export prints `FAIL <file>` and exits nonzero.
+- `docs/PHASE2-ROUTE-CACHE-MAP.md` corrected for **dual-layer** headers — especially **crypto board/chart** (edge `10/15` vs handler `30/60`) and **movers** (edge `s-maxage=900` vs handler live `21600` / demo `120`). Intelligence edge vs handler skew noted.
+- Independent review already verified local crypto bundles contain snapshot + catalogue and return DEMO offline; map packaging notes updated.
+
+```bash
+node tests/run_javascript.cjs   # EXIT 0 · 76 files
+PLAYWRIGHT=0 python3 tests/run_all.py   # EXIT 0 · 691 tests · 2 skipped
+```
+
+Still local only — no push / deploy / Phase 3.
