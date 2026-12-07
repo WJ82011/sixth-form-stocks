@@ -662,7 +662,14 @@ Cold Overview only needs `DEFAULT_STOCKS` / `STOCK_NAMES` for the watch strip �
 - `ensureListingsIndex` / V3 Mac fallback clear failed promises (HTTP 503 → retry; concurrent callers still share one in-flight request)
 - Look43: late `stock-directory` must not reopen suggestions after Escape/blur; still refreshes when the panel stays open
 - Browser regressions: `tests/test_phase4_directory_retry.py`
-- Non-builtin first-search timing: `/opt/cursor/artifacts/phase4-slice2/non-builtin-first-search.json` (SONY + directory-only `ZZYX` probe)
+- Non-builtin first-search timing: write under `PHASE4_ARTIFACT_DIR` or a tempfile (portable; no `/opt/cursor` hard-code)
+
+### Follow-up on #109 — empty `[]` directory loop + portable artifacts
+
+- `loadStockDirectory`: HTTP 200 with `[]` / non-array → error state (not sticky success); clear `stockDirectoryReady` for Retry
+- Look43 kicks fetch via `stockDirectoryLoaded` / `stockDirectoryError` (not `.length`); Explore does not auto-retry after error
+- Chromium: `test_empty_directory_no_loop_then_retry_loads` — `[]` first, built-in search stays usable, Retry loads valid rows without reload
+- Cache bust: `app.js` / `look43.js` / `view-loader.js` → `?v=6.11.5-p4f` (`cloud-host.js` stays `p4e`)
 
 **Unverified / later**
 

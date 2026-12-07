@@ -26,12 +26,16 @@ function loadStockDirectory() {
     stockDirectoryReady = fetch('/stock-directory.json', { cache: 'force-cache' })
       .then(r => { if (!r.ok) throw new Error('Stock directory could not be loaded.'); return r.json(); })
       .then(rows => {
+        // Empty or non-array must not mark a sticky success that Look43 confuses with "not loaded".
+        if (!Array.isArray(rows)) throw new Error('Stock directory response was malformed.');
+        if (!rows.length) throw new Error('Stock directory was empty.');
         applyStockDirectory(rows);
         refreshStockDirectoryUi();
         return STOCK_DIRECTORY;
       })
       .catch(err => {
         stockDirectoryReady = null;
+        stockDirectoryLoaded = false;
         stockDirectoryError = err;
         refreshStockDirectoryUi();
         throw err;
@@ -362,7 +366,8 @@ function switchMarketsTab(tab,focus=false){
  if(tab==='explore'){
    renderStockDirectory();
    refreshStockDirectoryUi();
-   loadStockDirectory().catch(()=>{});
+   // Do not auto-retry after a failed/empty load — Retry button clears the error.
+   if(!stockDirectoryError)loadStockDirectory().catch(()=>{});
  }else renderMarkets();
 }
 function setupMarketTabs(){
@@ -729,7 +734,7 @@ async function changeView(view, request){
   if(typeof AppDesign !== 'undefined') return AppDesign.page(view, commit);
   return commit();
 }
-function commitView(view){if(!$("view-"+view))return;const previousView=E.view;E.view=view;if(typeof Crypto38!=='undefined'&&previousView!==view){if(previousView==='crypto')Crypto38.close();if(view==='crypto')Crypto38.open();}if(previousView!==view&&(['overview','tape'].includes(previousView)||['overview','tape'].includes(view)))resubscribe();document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('breadcrumb-current').textContent=({home:'Home',calendar:'Company calendar',sources:'Sources & health',heatmap:'Market Heatmap',learning:'Learning & offline',crypto:'Crypto',screener:'Stock Screener',intelligence:'Market Desk Intelligence',alerts:'Price Alerts',overview:'Overview',markets:'Stock Browser',company:'Company Overview',forecast:'Price Forecasts',news:'Market News',research:'Research projects',comparison:'Compare Companies',reports:'Research Reports',macro:'Economy Overview',accuracy:'Forecast Results',settings:'Settings & Checks',tape:'Live Tape',indicators:'Chart Indicators',valuation:'Company Valuation',portfolio:'Practice Portfolio'})[view];$('sidebar').classList.remove('open');if(view==='learning'&&typeof Workbench40!=='undefined')Workbench40.open();if(view==='heatmap')Heatmap.open();if(view==='screener')Screener.open();if(view==='alerts')PriceAlerts.open();if(view==='intelligence')MDI.open();if(view==='markets'){renderMarkets();if(marketTab==='explore')loadStockDirectory().catch(()=>{});}if(view==='comparison'&&typeof compareOnView==='function')compareOnView();if(['indicators','valuation','portfolio'].includes(view)&&typeof v19OnView==='function')v19OnView(view);if(view==='reports'&&typeof reportsOnView==='function')reportsOnView();if(view==='macro'&&typeof macroOnView==='function')macroOnView();if(view==='accuracy'&&typeof accuracyOnView==='function')accuracyOnView();if(view==='tape' && typeof tapeOnView==='function')tapeOnView();if(view==='company'){if(typeof FinancialHealth!=='undefined')FinancialHealth.open();else loadCompany()}if(view==='news')loadNews();if(view==='research')renderNotes();if(view==='settings'){runDiagnostics();runLocalAudit()}if(view==='overview'){if(typeof window.Desk!=='undefined')window.Desk.open();setTimeout(drawChart,80);}if(view==='forecast'&&E.demoMode)hydrateDemoForecast();if(view==='home'){loadChart(false);window.Look43?.refresh?.();setTimeout(drawChart,80);}if(typeof V3!=='undefined')V3.open(view);if(typeof Projects32!=='undefined')Projects32.open(view);if(typeof Briefing33!=='undefined')Briefing33.open(view);if(typeof Analyst34!=='undefined')Analyst34.open(view);window.scrollTo(0,0);moveFocusAfterViewChange()}
+function commitView(view){if(!$("view-"+view))return;const previousView=E.view;E.view=view;if(typeof Crypto38!=='undefined'&&previousView!==view){if(previousView==='crypto')Crypto38.close();if(view==='crypto')Crypto38.open();}if(previousView!==view&&(['overview','tape'].includes(previousView)||['overview','tape'].includes(view)))resubscribe();document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('breadcrumb-current').textContent=({home:'Home',calendar:'Company calendar',sources:'Sources & health',heatmap:'Market Heatmap',learning:'Learning & offline',crypto:'Crypto',screener:'Stock Screener',intelligence:'Market Desk Intelligence',alerts:'Price Alerts',overview:'Overview',markets:'Stock Browser',company:'Company Overview',forecast:'Price Forecasts',news:'Market News',research:'Research projects',comparison:'Compare Companies',reports:'Research Reports',macro:'Economy Overview',accuracy:'Forecast Results',settings:'Settings & Checks',tape:'Live Tape',indicators:'Chart Indicators',valuation:'Company Valuation',portfolio:'Practice Portfolio'})[view];$('sidebar').classList.remove('open');if(view==='learning'&&typeof Workbench40!=='undefined')Workbench40.open();if(view==='heatmap')Heatmap.open();if(view==='screener')Screener.open();if(view==='alerts')PriceAlerts.open();if(view==='intelligence')MDI.open();if(view==='markets'){renderMarkets();if(marketTab==='explore'&&!stockDirectoryError)loadStockDirectory().catch(()=>{});}if(view==='comparison'&&typeof compareOnView==='function')compareOnView();if(['indicators','valuation','portfolio'].includes(view)&&typeof v19OnView==='function')v19OnView(view);if(view==='reports'&&typeof reportsOnView==='function')reportsOnView();if(view==='macro'&&typeof macroOnView==='function')macroOnView();if(view==='accuracy'&&typeof accuracyOnView==='function')accuracyOnView();if(view==='tape' && typeof tapeOnView==='function')tapeOnView();if(view==='company'){if(typeof FinancialHealth!=='undefined')FinancialHealth.open();else loadCompany()}if(view==='news')loadNews();if(view==='research')renderNotes();if(view==='settings'){runDiagnostics();runLocalAudit()}if(view==='overview'){if(typeof window.Desk!=='undefined')window.Desk.open();setTimeout(drawChart,80);}if(view==='forecast'&&E.demoMode)hydrateDemoForecast();if(view==='home'){loadChart(false);window.Look43?.refresh?.();setTimeout(drawChart,80);}if(typeof V3!=='undefined')V3.open(view);if(typeof Projects32!=='undefined')Projects32.open(view);if(typeof Briefing33!=='undefined')Briefing33.open(view);if(typeof Analyst34!=='undefined')Analyst34.open(view);window.scrollTo(0,0);moveFocusAfterViewChange()}
 function toggleExpandedChart(force){
   const pane=$('main-chart-panel');
   const expanded=typeof force==='boolean'?force:!pane.classList.contains('is-expanded');

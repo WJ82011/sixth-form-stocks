@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Phase 4 slice 2 follow-ups: listings 503 retry + Look43 Escape/blur after late directory."""
+"""Phase 4 slice 2 follow-ups: listings 503 retry, Look43 Escape, empty-directory loop."""
 from __future__ import annotations
 
 import json
 import os
+import tempfile
 import threading
 import time
 import unittest
@@ -36,16 +37,23 @@ DIRECTORY_WITH_PROBE = json.dumps(
     ]
 ).encode('utf-8')
 DIRECTORY = DIRECTORY_WITH_PROBE
-PORT = 0  # ephemeral — avoid Address already in use across tests
+EMPTY_DIRECTORY = b'[]'
+# Portable timing output — no /opt/cursor hard-code.
+ARTIFACT_DIR = Path(
+    os.environ['PHASE4_ARTIFACT_DIR']
+    if os.environ.get('PHASE4_ARTIFACT_DIR')
+    else tempfile.mkdtemp(prefix='phase4-directory-')
+)
 
 
 class RetryProbeHandler(SimpleHTTPRequestHandler):
-    """Serve site/; optional 503 then 200 for listings; optional delay for stock-directory."""
+    """Serve site/; optional 503 for listings; delay / empty[] for stock-directory."""
 
     listings_hits = 0
     listings_fail_left = 0
     directory_delay_ms = 0
     directory_hits = 0
+    directory_empty_left = 0
     lock = threading.Lock()
 
     def __init__(self, *args, **kwargs):
@@ -82,14 +90,18 @@ class RetryProbeHandler(SimpleHTTPRequestHandler):
             with self.lock:
                 type(self).directory_hits += 1
                 delay = type(self).directory_delay_ms
+                empty = type(self).directory_empty_left > 0
+                if empty:
+                    type(self).directory_empty_left -= 1
             if delay:
                 time.sleep(delay / 1000.0)
+            body = EMPTY_DIRECTORY if empty else DIRECTORY
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
-            self.send_header('Content-Length', str(len(DIRECTORY)))
+            self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            self.wfile.write(DIRECTORY)
+            self.wfile.write(body)
             return
         return super().do_GET()
 
@@ -109,12 +121,14 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
             raise unittest.SkipTest('Playwright not installed')
         if os.environ.get('PLAYWRIGHT') == '0':
             raise unittest.SkipTest('PLAYWRIGHT=0')
+        ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
     def setUp(self):
         RetryProbeHandler.listings_hits = 0
         RetryProbeHandler.listings_fail_left = 0
         RetryProbeHandler.directory_delay_ms = 0
         RetryProbeHandler.directory_hits = 0
+        RetryProbeHandler.directory_empty_left = 0
         self.httpd = ThreadingHTTPServer(('127.0.0.1', 0), RetryProbeHandler)
         self.httpd.allow_reuse_address = True
         self.httpd.daemon_threads = True
@@ -154,7 +168,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
         with sync_playwright() as pw:
             browser = _launch(pw)
             page = self._open(browser)
-            # Cold Overview must not have touched listings yet.
             self.assertEqual(RetryProbeHandler.listings_hits, 0)
 
             result = page.evaluate(
@@ -173,7 +186,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
             self.assertTrue(result['raNull'] and result['rbNull'])
             self.assertEqual(RetryProbeHandler.listings_hits, 1, '503 should consume one request')
 
-            # After failure, next call must issue a new request and succeed.
             recovered = page.evaluate(
                 '''async () => {
                   const data = await MarketDeskHost.ensureListingsIndex();
@@ -187,10 +199,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
             self.assertGreater(recovered['rows'], 1000)
             self.assertTrue(recovered['sameObject'], 'successful load must cache the payload')
             self.assertEqual(RetryProbeHandler.listings_hits, 2, 'retry after 503 then cache')
-
-            # V3 Mac-style path also clears on failure when Host is bypassed:
-            # force a fresh V3 listingIndexPromise by evaluating listingIndexData after reset.
-            # Public host uses ensureListingsIndex — already verified above.
             browser.close()
 
     def test_v3_mac_fallback_clears_failed_promise(self):
@@ -206,11 +214,9 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
                 if route.request.url.startswith(origin)
                 else route.abort(),
             )
-            # Non-demo so cloud-host exits early; load v3 listing helper via page script.
             page.goto(origin, wait_until='domcontentloaded', timeout=120000)
             page.wait_for_function('() => typeof changeView === "function"', timeout=90000)
             page.wait_for_timeout(500)
-            # Inject a Mac-style loader mirroring v3.listingIndexData fallback.
             outcome = page.evaluate(
                 '''async () => {
                   let listingIndex = null;
@@ -250,7 +256,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
         with sync_playwright() as pw:
             browser = _launch(pw)
             page = self._open(browser)
-            # NVDA is built-in — suggestions appear before directory arrives.
             page.fill('#look43-query', 'NVDA')
             page.wait_for_function(
                 '''() => {
@@ -264,7 +269,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
                 '''() => document.getElementById('look43-suggest')?.classList.contains('hidden')''',
                 timeout=5000,
             )
-            # Wait out the delayed directory response — must stay closed.
             page.wait_for_timeout(1200)
             self.assertGreaterEqual(RetryProbeHandler.directory_hits, 1)
             closed = page.evaluate(
@@ -288,7 +292,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
         with sync_playwright() as pw:
             browser = _launch(pw)
             page = self._open(browser)
-            # ZZYX exists only in the delayed directory bytes — must wait for load + refresh.
             t0 = time.perf_counter()
             page.fill('#look43-query', PROBE_SYMBOL)
             page.wait_for_function(
@@ -314,7 +317,6 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
             self.assertGreaterEqual(RetryProbeHandler.directory_hits, 1)
             browser.close()
 
-            # Separate cold page: first-search timing for SONY (not in STOCK_NAMES built-in list).
             RetryProbeHandler.directory_delay_ms = 0
             RetryProbeHandler.directory_hits = 0
             browser2 = _launch(pw)
@@ -326,9 +328,7 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
                 timeout=15000,
             )
             sony_ms = int((time.perf_counter() - t_sony) * 1000)
-            out = Path('/opt/cursor/artifacts/phase4-slice2')
-            out.mkdir(parents=True, exist_ok=True)
-            (out / 'non-builtin-first-search.json').write_text(
+            (ARTIFACT_DIR / 'non-builtin-first-search.json').write_text(
                 json.dumps(
                     {
                         'sony': {
@@ -343,11 +343,72 @@ class Phase4DirectoryRetryTests(unittest.TestCase):
                             'in_stock_names': False,
                             'requires_directory': True,
                         },
+                        'artifact_dir': str(ARTIFACT_DIR),
                     },
                     indent=2,
                 )
             )
             browser2.close()
+
+    def test_empty_directory_no_loop_then_retry_loads(self):
+        """HTTP 200 + [] must not loop Look43; Retry then valid bytes without reload."""
+        RetryProbeHandler.directory_empty_left = 1
+        with sync_playwright() as pw:
+            browser = _launch(pw)
+            page = self._open(browser)
+            page.fill('#look43-query', 'NVDA')
+            page.wait_for_function(
+                '''() => document.querySelector('#look43-suggest [data-symbol="NVDA"]')''',
+                timeout=10000,
+            )
+            # Wait for empty directory response to settle; page must stay responsive.
+            page.wait_for_function(
+                '''() => Boolean(stockDirectoryError) || Boolean(document.getElementById('directory-retry'))''',
+                timeout=10000,
+            )
+            page.wait_for_timeout(400)
+            hits_after_empty = RetryProbeHandler.directory_hits
+            self.assertEqual(hits_after_empty, 1, 'empty [] must not re-fetch in a loop')
+            # Built-in search still works.
+            still = page.evaluate(
+                '''() => Boolean(document.querySelector('#look43-suggest [data-symbol="NVDA"]'))'''
+            )
+            self.assertTrue(still)
+            # Type again — must not spam directory fetches.
+            page.fill('#look43-query', 'AAPL')
+            page.wait_for_function(
+                '''() => document.querySelector('#look43-suggest [data-symbol="AAPL"]')''',
+                timeout=5000,
+            )
+            page.wait_for_timeout(300)
+            self.assertEqual(RetryProbeHandler.directory_hits, hits_after_empty)
+
+            # Explore Retry → valid directory without reload.
+            page.evaluate('() => changeView("markets")')
+            page.wait_for_function(
+                '() => document.querySelector(".view.active")?.id === "view-markets"',
+                timeout=15000,
+            )
+            page.evaluate('() => switchMarketsTab("explore")')
+            page.wait_for_function(
+                '''() => document.getElementById('directory-retry')''',
+                timeout=10000,
+            )
+            page.click('#directory-retry')
+            page.wait_for_function(
+                '''() => {
+                  const count = document.getElementById('directory-count')?.textContent || '';
+                  const m = count.match(/(\\d+) in the directory/);
+                  return m && Number(m[1]) >= 300;
+                }''',
+                timeout=15000,
+            )
+            self.assertEqual(RetryProbeHandler.directory_hits, hits_after_empty + 1)
+            # Same document — no navigation/reload.
+            self.assertTrue(
+                page.evaluate('() => location.search.includes("demo=1") && !performance.navigation?.type')
+            )
+            browser.close()
 
     def test_cold_overview_still_skips_both_json(self):
         with sync_playwright() as pw:

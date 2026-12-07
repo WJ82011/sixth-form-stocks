@@ -294,9 +294,10 @@ const Look43=window.Look43=(()=>{
         if(!suggest||!queryInput)return;
         const q=String(query||'').trim();
         if(q.length<1){hideSuggest();return}
-        // Kick the shared directory fetch once; keep suggesting from known names meanwhile.
+        // Kick the shared directory fetch once using explicit load state (not .length — [] would loop).
         // After Escape/blur, do not reopen when the late load finishes — only refresh if still open.
-        if(typeof loadStockDirectory==='function'&&!(STOCK_DIRECTORY&&STOCK_DIRECTORY.length)){
+        // Skip auto-retry when stockDirectoryError is set; Explore Retry / loadStockDirectory clears it.
+        if(typeof loadStockDirectory==='function'&&typeof stockDirectoryLoaded!=='undefined'&&!stockDirectoryLoaded&&!stockDirectoryError){
           loadStockDirectory().then(()=>{
             if(String(queryInput.value||'').trim()!==q)return;
             if(!suggestOpen)return;

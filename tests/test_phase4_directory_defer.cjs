@@ -30,6 +30,10 @@ assert.match(look, /localStockMatches/);
 assert.match(look, /loadStockDirectory/);
 assert.match(look, /suggestOpen/);
 assert.match(look, /if\(!suggestOpen\)return/);
+assert.match(look, /stockDirectoryLoaded/);
+assert.match(look, /stockDirectoryError/);
+assert.match(app, /Stock directory was empty/);
+assert.match(app, /Stock directory response was malformed/);
 
 // listings-index deferred on public host; shared with v3; failed promises cleared for retry.
 assert.match(cloud, /function ensureListingsIndex\(/);
