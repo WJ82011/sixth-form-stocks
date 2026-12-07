@@ -38,6 +38,20 @@ const Overview60=(()=>{
     if(button.dataset.overviewAction==='compare'&&window.changeView)changeView('comparison');
     else if(window.changeView)changeView('home');
   });
-  document.addEventListener('DOMContentLoaded',()=>{mount();const previous=window.changeView;if(typeof previous==='function')window.changeView=function(view){const result=previous.apply(this,arguments);if(view==='heatmap')load();return result;};});
-  return window.Overview60={mount,load};
+  function wireViewHook(){
+    mount();
+    const previous=window.changeView;
+    if(typeof previous==='function' && !previous.__overview60){
+      const wrapped=function(view){
+        const result=previous.apply(this,arguments);
+        if(view==='heatmap')load();
+        return result;
+      };
+      wrapped.__overview60=true;
+      window.changeView=wrapped;
+    }
+  }
+  function ready(fn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fn,{once:true});else fn();}
+  ready(wireViewHook);
+  return window.Overview60={mount,load,wireViewHook};
 })();

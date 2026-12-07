@@ -1,6 +1,6 @@
 # Market Desk — Overhaul Handoff
 
-**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 3)** slices below.
+**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 4)** slices below.
 
 **Repo:** `wj82011/sixth-form-stocks` · stack is vanilla `site/` + Python `server.py` + Vercel `api/`/`lib/` (no npm / no TypeScript bundler).
 
@@ -258,7 +258,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Audit + roadmap (this file) | **Written by Lead** · refreshed after frontend + backend audits |
 | Phase 1 | **Merged and deployed** via PR #105 at `a424f67` |
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
-| Phase 3 | **Active** — slice 1: public admissions walkthrough |
+| Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
+| Phase 4 | **Active** — slice 1: reduce startup weight |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -524,9 +525,83 @@ PLAYWRIGHT=0 python3 tests/run_all.py         # skips browser cases
 
 Mac tutor path and site-wide nav padding unchanged. Still **no push / deploy / Phase 4**.
 
-**Remaining / out of scope**
+### Phase 3 shipped (PR #107 · `84ee5e0`)
 
-- Phase 3 chrome calm-down beyond this walkthrough slice
-- Phase 2 deferred backend items (route extraction, lab3 registry, release-only cache-bust, snapshot split)
-- Phase 4 not started
-- **Local only** — no push / merge / deploy from this handback
+Walkthrough slice merged (includes mobile Restart fix `bd433cb`). Remaining Phase 3 polish (competing headers / ribbon calm-down beyond the guided demo) stays **open**.
+
+---
+
+## Active Phase 4 task — startup weight, slice 1
+
+Base: `origin/main` @ `84ee5e0`. Branch: `cursor/overhaul-phase4-slice1-e9c8`.
+
+### Goal
+
+Reduce cold Overview JS/CSS without removing features. Move proven non-startup scripts/styles into view bundles; fix duplicate cold CSS; keep chart/shell/walkthrough on the critical path. Snapshot + directory deferral = later slice. No data/provider/label/route/UI redesign.
+
+### Implementation handback — Phase 4 slice 1 (local)
+
+**Declared (`tools/measure_boot_payload.py`)**
+
+| Metric | Before | After |
+|--------|--------|-------|
+| Boot scripts | 28 / 442,710 B | 24 / 410,225 B |
+| Boot styles | 7 / 87,766 B | 5 / 69,516 B |
+| Est. first-paint JS | 942,030 B | 910,204 B |
+| Est. first-paint CSS | 302,342 B | 284,092 B |
+
+**Browser cold-load (Chromium, `?demo=1`, like-for-like)**
+
+| | Desktop 1400×900 | Phone 390×844 (1.6Mbps + 150ms + 4× CPU) |
+|--|--|--|
+| Before usable | 453 ms · 61 req · JS 774,406 · CSS 286,352 | 16,601 ms · 64 req · JS 793,655 · CSS 303,398 |
+| After usable | 422 ms · 56 req · JS 742,656 · CSS 284,092 | 16,355 ms · 59 req · JS 761,905 · CSS 301,138 |
+| Δ | −31 ms · −5 req · −31,750 JS · −2,260 CSS | −246 ms · −5 req · −31,750 JS · −2,260 CSS |
+
+Trace notes: before had **duplicate `/ta-desk.css`** (index `?v=6.11.0` vs boot `?v=6.9.17`). After: single ta-desk + pro-dashboard; cold Overview no longer requests `practice67` / `replay43` / `overview60` / `events42`. `/api/movers` still double-fetches (unchanged; not this slice).
+
+**Code moves**
+
+- `replay43` + `practice67` → tape bundle (ordered); late-ready mount
+- `overview60` → `heatmap-coverage` bundle (not idle-preloaded with heatmap tiles)
+- `events42` → company bundle; late-ready bind
+- Drop `pro-dashboard.css` / `ta-desk.css` from `BOOT_STYLES` (already in `index.html`)
+- Kept on boot: look43/shell43/chart43/annotate60/evidence69/move44/walkthrough deps
+
+**Verification**
+
+- Chromium: cold Overview; first visit heatmap/tape/company (init once); Signal↔Professional; full guided demo + Forecast withhold; mobile Exit→Restart 320 & 390
+- Mac `server.py --background` served updated `view-loader.js` on :8765
+- `node tests/run_javascript.cjs` · 78 files; `PLAYWRIGHT=0 python3 tests/run_all.py` · 692 OK (3 skipped)
+
+**Artifacts:** `/opt/cursor/artifacts/phase4-slice1/` (traces, comparison.json, browser-verify.json)
+
+### Follow-up — warm-cache remount fix (local, on `d177a33`)
+
+Returning browsers that still held #107’s exact URLs (`replay43.js?v=6.7.0`, `practice67.js?v=6.7.0`, `overview60.js?v=6.0.0b`, `events42.js?v=6.11.1-earn1`) could load **DOMContentLoaded-only** copies after the Phase 4 lazy path ran past `DOMContentLoaded`, so Replay/Practice failed to mount.
+
+**Fix**
+
+- Bump deferred loader tags to `?v=6.11.5-p4` for `replay43` / `practice67` / `overview60` / `events42`
+- Bust `view-loader.js` itself to `?v=6.11.5-p4b` in `index.html`
+- Fixture server `tests/test_phase4_warm_cache_mount.py` + `tests/fixtures/phase4-warm-cache-pr107/` (#107 bytes **only** on those old exact URLs)
+
+**Warm-cache regression proves**
+
+- Cold Overview: four deferred assets absent
+- First Tape / Heatmap / Company: mount with new tags; each loads once
+- Probe of old exact URLs still returns #107 (no `ready()`, DOMContentLoaded-only)
+- Loader never requests the old URLs
+
+**Re-verification**
+
+- `python3 tests/test_phase4_warm_cache_mount.py` · OK
+- `node tests/run_javascript.cjs` · 78 files
+- `PLAYWRIGHT=0 python3 tests/run_all.py` · 693 OK (4 skipped; warm-cache skipped under `PLAYWRIGHT=0`)
+
+**Unverified / later**
+
+- Snapshot.json / stock-directory preload strategy (next Phase 4 slice)
+- `/api/movers` double request
+- Remaining Phase 3 chrome calm-down
+- Phase 5 not started · **local only — no push / merge / deploy**

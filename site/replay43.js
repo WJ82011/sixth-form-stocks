@@ -106,6 +106,7 @@ const Replay43=window.Replay43=(()=>{
     panel.querySelector('#replay43-step').onclick=step;
     panel.querySelector('#replay43-speed').onchange=event=>{state.speed=Number(event.target.value)||60};
   }
-  document.addEventListener('DOMContentLoaded',mount);
+  function ready(fn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fn,{once:true});else fn();}
+  ready(mount);
   return {get active(){return state.active},get cursor(){return state.cursor},prices,frame:current,follow,stop,show,get symbol(){return state.symbol}};
 })();
