@@ -187,6 +187,10 @@ def run_demo_nav():
             assert any(ch.isdigit() for ch in price), f'overview price ({price!r})'
             page.evaluate('() => changeView("home")')
             page.wait_for_timeout(2000)
+            page.wait_for_function(
+                '() => document.querySelector("#b33-status")?.textContent.includes("requires the Mac workstation")',
+                timeout=8000,
+            )
             plotted = page.locator('#chart-observed-summary').inner_text(timeout=5000)
             assert 'No prices plotted' not in plotted, f'home chart ({plotted!r})'
             page.evaluate('() => changeView("tape")')

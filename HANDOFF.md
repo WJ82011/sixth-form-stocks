@@ -327,3 +327,23 @@ python3 -m py_compile server.py
 - Smoke v431 Chrome harness skipped.
 - Phase 1 **not pushed**; Lead should review local commit / patch before accept → Phase 2.
 - Public vs Mac batch caps intentionally unchanged (B12 docs only).
+
+### Independent Phase 1 browser verification (7 Dec 2026)
+
+Reviewed Grok's `93d0cbc` patch against `9038f7f`. Verified B12 against
+the implementation: public quotes still cap at 16, Mac at 12; public candles
+are daily/weekly/monthly, and Mac also accepts minute intervals.
+
+- Original patch: public demo navigation assertions passed (316 heatmap tiles),
+  but Chromium reported three uncaught Briefing errors (`a is not iterable`).
+- Follow-up: `site/briefing33.js` labels saved Briefing as Mac-only in the
+  public demo and rejects incomplete local payloads before rendering.
+  `tests/test_demo_nav.py` now checks the Mac-only notice on the demo Home view.
+- After the fix, Chromium demo navigation passed with 316 tiles and zero page
+  errors. The Home smoke's same 11 assertions passed in Linux Chromium via
+  Playwright; the native Google Chrome `--dump-dom` invocation did not finish
+  in this environment, so macOS-specific execution was not verified.
+- Offline rerun: `node tests/run_javascript.cjs` passed all 73 test files;
+  `PLAYWRIGHT=0 python3 tests/run_all.py` ran 687 tests, with the two browser
+  cases skipped in that offline run. Syntax checks passed.
+- Local review only. Nothing pushed, merged, or deployed.
