@@ -569,6 +569,27 @@ function syncTutorStartLabel(){
   }
 }
 
+function revealDemoTutorStart(opts={}){
+  const start=$('tutor-start');
+  if(!start || start.hidden || start.getAttribute('aria-hidden')==='true') return false;
+  if(E.demoMode && document.body?.classList?.contains?.('look43-on')){
+    const top=document.getElementById('look43-top');
+    const cover=top ? top.getBoundingClientRect().bottom : 0;
+    const clearance=Math.max(148, Math.ceil(cover + 8));
+    start.style.scrollMarginTop=clearance+'px';
+    start.scrollIntoView({block:'start', inline:'nearest'});
+    const box=start.getBoundingClientRect();
+    if(box.top < cover + 4){
+      const scroller=$('main-content');
+      if(scroller) scroller.scrollTop += (cover + 8 - box.top);
+    }
+  }
+  if(opts.focus){
+    start.focus({preventScroll:true});
+  }
+  return true;
+}
+
 function closeTutorWalkthrough(restoreFocus = false){
   tutorRequest = null;
   tutorStep = -1;
@@ -577,8 +598,7 @@ function closeTutorWalkthrough(restoreFocus = false){
   syncTutorStartLabel();
   window.MarketDeskDemo?.syncTutorEntry?.();
   if(restoreFocus){
-    const start=$('tutor-start');
-    if(start && !start.hidden && start.getAttribute('aria-hidden')!=='true') start.focus();
+    revealDemoTutorStart({focus:true});
   }
 }
 
@@ -2102,6 +2122,7 @@ window.MarketDeskTutor={
   isActive:()=>tutorStep!==-1,
   steps:()=>activeTutorSteps().map(step=>({view:step.view,title:step.title})),
   syncLabel:syncTutorStartLabel,
+  revealStart:(opts)=>revealDemoTutorStart(opts||{}),
 };
 document.addEventListener('keydown',event=>{
   if(event.defaultPrevented)return;

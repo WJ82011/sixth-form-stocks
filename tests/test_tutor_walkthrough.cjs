@@ -114,7 +114,7 @@ const context = {
       return [];
     },
     addEventListener() {},
-    body: { classList: { toggle() {} } }
+    body: { classList: { toggle() {}, contains() { return false; }, add() {}, remove() {} } }
   },
   localStorage: { getItem() { return null; }, setInterval() {}, setItem() {} },
   setTimeout() { return 1; },

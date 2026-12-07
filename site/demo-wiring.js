@@ -463,6 +463,8 @@
         start.tabIndex = 0;
         start.textContent = guidedSeen() ? 'Restart guided demo' : 'Start guided demo';
         start.setAttribute('aria-label', start.textContent);
+        // After CTA dismiss / tour exit, keep Restart tappable below sticky look43 search.
+        queueMicrotask(() => window.MarketDeskTutor?.revealStart?.());
       }
     }
     if (wrap) wrap.classList.toggle('demo-has-first-run-cta', Boolean(cta) && !tourActive);

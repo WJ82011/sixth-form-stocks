@@ -15,8 +15,11 @@ assert.doesNotMatch(wiring, /changeView\('settings'\)/);
 assert.match(wiring, /Next: start the guided demo/);
 assert.match(wiring, /Settings keeps a restart entry/);
 assert.match(wiring, /syncTutorEntry/);
+assert.match(wiring, /revealStart/);
 assert.match(chrome, /demo-has-first-run-cta/);
 assert.match(chrome, /:focus-visible/);
+assert.match(chrome, /scroll-margin-top:\s*148px/);
+assert.match(chrome, /#tutor-start:not\(\[hidden\]\)/);
 
 assert.match(app, /tutorStepsAdmissions/);
 assert.match(app, /view:'heatmap'/);
@@ -26,6 +29,8 @@ assert.match(app, /never invents a forecast/);
 assert.match(app, /forecast-withheld-reason/);
 assert.match(app, /hydrateDemoForecast\('AMD'\)/);
 assert.match(app, /packet\.status==='learned'\?\(packet\.rows/);
+assert.match(app, /function revealDemoTutorStart/);
+assert.match(app, /revealStart:/);
 
 assert.match(showcase, /MarketDeskTutor\?\.start/);
 assert.match(showcase, /MarketDeskTutor\?\.close/);

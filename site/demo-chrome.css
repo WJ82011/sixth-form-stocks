@@ -185,6 +185,19 @@ html[data-demo-mode='true'] .tutor-walkthrough.demo-has-first-run-cta #tutor-sta
   display: none;
 }
 
+/*
+ * Public mobile walkthrough only: sticky #look43-top (~134px) sits over the
+ * 88px page-scroll pad, so #tutor-start was focusable but untappable under
+ * #look43-query. Keep Restart / Start below the search row without changing
+ * Mac chrome or global nav padding.
+ */
+@media (max-width: 900px) {
+  html[data-demo-mode='true'] body.look43-on #tutor-start:not([hidden]):not([aria-hidden='true']) {
+    margin-top: 56px;
+    scroll-margin-top: 148px;
+  }
+}
+
 @media (max-width: 720px) {
   html[data-demo-mode='true'] .demo-first-run-cta {
     margin-bottom: 12px;

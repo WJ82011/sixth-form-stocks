@@ -505,6 +505,25 @@ node --check api/*.js lib/*.js site/cloud-host.js site/view-loader.js site/demo-
 python3 -m py_compile server.py
 ```
 
+### Follow-up — mobile Restart under sticky look43 search (local)
+
+Bug: after Exit on 320×568 / 390×844, `#tutor-start` received focus but sticky `#look43-top` / `#look43-query` intercepted taps (page-scroll pad 88px vs header ~134px).
+
+Fix (public walkthrough only):
+
+- `demo-chrome.css` — mobile `margin-top` / `scroll-margin-top` on visible `#tutor-start`
+- `app.js` `revealDemoTutorStart` — scroll + focus below measured header on Exit
+- `demo-wiring.js` — reveal after CTA dismiss / syncTutorEntry
+- `tests/test_phase3_mobile_restart.py` — Chromium **normal taps** (not force) at both widths: start → advance → exit → restart, plus dismiss-CTA → reload → restart; asserts mid-point hit is `#tutor-start` not `#look43-query`
+
+```bash
+python3 tests/test_phase3_mobile_restart.py   # PASS
+node tests/run_javascript.cjs                 # full suite
+PLAYWRIGHT=0 python3 tests/run_all.py         # skips browser cases
+```
+
+Mac tutor path and site-wide nav padding unchanged. Still **no push / deploy / Phase 4**.
+
 **Remaining / out of scope**
 
 - Phase 3 chrome calm-down beyond this walkthrough slice
