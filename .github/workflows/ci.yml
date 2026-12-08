@@ -1,8 +1,9 @@
 name: CI
 
 # Market Desk has no package.json / npm toolchain. Quality gates mirror the
-# real stack: Node syntax for api/ + lib/, Python compile for server.py, and a
-# production static-package check (vercel.json ships site/ with buildCommand null).
+# real stack: Node syntax for api/ + lib/, Python compile for server.py, a
+# production static-package check (vercel.json ships site/ with buildCommand null),
+# plus offline JS/Python regression suites (PLAYWRIGHT=0 — browser cases stay skipped).
 on:
   pull_request:
   workflow_dispatch:
@@ -13,7 +14,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Syntax, package, production gate
+    name: Syntax, package, offline suites
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -163,18 +164,22 @@ jobs:
           print('production static package OK')
           PY
 
-      - name: Confirm existing offline runners
+      - name: Offline JavaScript suite
         run: |
           set -euo pipefail
-          # Closest package.json-style test entrypoints in this repo (stdlib only).
-          # PR CI uses syntax + production package gates above; full suites stay local:
-          #   python3 tests/run_all.py
-          #   node tests/run_javascript.cjs
-          #   python3 tests/run_reliability.py
-          test -f tests/run_all.py
-          test -f tests/run_javascript.cjs
-          test -f tests/run_reliability.py
-          echo "Offline runners present."
+          # Stdlib-only Node regressions (no npm install, no provider keys).
+          # Non-zero exit fails this job.
+          node tests/run_javascript.cjs
+
+      - name: Offline Python suite
+        env:
+          PLAYWRIGHT: '0'
+        run: |
+          set -euo pipefail
+          # Stdlib-only Python regressions with browser Playwright cases skipped.
+          # Non-zero exit fails this job. Browser checks stay separate (local /
+          # PLAYWRIGHT=1); do not invent skips here to force green.
+          python3 tests/run_all.py
 
       - name: Confirm agent governance files
         run: |

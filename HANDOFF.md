@@ -56,7 +56,7 @@ Evidence from repo inspection (release **6.11.0**), plus [Audit frontend structu
    - `AppHandler.server_version` still advertises `MarketDeskLocal/3.4.0`; some tests / `run_reliability.py` still stamp **6.8.0**.
 
 6. **Test signal decay**
-   - CI runs syntax/`py_compile`/package gates only — **does not** execute `python3 tests/run_all.py` or `node tests/run_javascript.cjs`.
+   - CI historically ran syntax/`py_compile`/package gates only (B13). Phase 5 slice 2 adds offline `run_javascript.cjs` + `PLAYWRIGHT=0 run_all.py` steps.
    - Offline Python suite can fail on stale release/design tests and on `tests/test_demo_nav.py` when Playwright is missing.
    - `tests/run_javascript.cjs` only sets `process.exitCode=1` on the outer promise; synchronous throws inside a required file can leave a **false green**.
 
@@ -260,7 +260,7 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
-| Phase 5 | **Active** — slice 1: reliability / honesty offline regressions |
+| Phase 5 | **Active** — slice 2: run offline suites in GitHub CI (B13); slice 1 merged via #110 / `84ea97b` |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -707,4 +707,33 @@ Add the **smallest** deterministic offline regressions for honesty-critical gaps
 - Chromium public `?demo=1`: Tape DEMO REPLAY; Forecast AMD withheld reason
 - Chromium Mac `server.py` (no `?demo=1`): Tape eyebrow/label not DEMO REPLAY
 
-**Do not push / merge / deploy until asked.**
+### Slice 1 status
+
+Merged via PR #110 at `84ea97b` (includes `loadChart` learned→withheld review fix).
+
+---
+
+## Active Phase 5 task — offline suites in GitHub CI, slice 2 (B13)
+
+**Base:** `origin/main` @ `84ea97b` (includes merged #110). **Branch:** `cursor/overhaul-phase5-slice2-e9c8`.
+
+### Goal
+
+Replace the CI “offline runners present” presence check with steps that **actually run** `node tests/run_javascript.cjs` and `PLAYWRIGHT=0 python3 tests/run_all.py` on Ubuntu / Node 22 / Python 3.12. Keep existing syntax, serverless load, py_compile, and production package gates. Fail the job on non-zero suite exit. No secrets, live providers, npm/pip installs, site behaviour changes, snapshot deferral, renames, or archive moves. Browser Playwright cases remain skipped under `PLAYWRIGHT=0` (existing skips only).
+
+### Shipped (this slice)
+
+| File | Change |
+|------|--------|
+| `.github/workflows/ci.yml` | Job renamed; replace presence-only step with Offline JavaScript suite + Offline Python suite (`PLAYWRIGHT=0`); `set -euo pipefail` |
+| `HANDOFF.md` / `Backlog.md` | Phase 5 slice 1 marked merged; slice 2 (B13) active / shipped notes |
+
+**Not in this slice:** snapshot preload deferral; domain renames; `docs/history/` archive moves; running `tests/run_reliability.py` in CI; enabling Playwright in CI.
+
+### Verify
+
+- Local clean checkout: both suites exit 0 with existing skip counts
+- GitHub Actions on the PR: both suite steps run and show pass/fail/skip counts
+- Diff limited to workflow + handoff/backlog (no `site/` behaviour)
+
+**Do not merge until asked.**
