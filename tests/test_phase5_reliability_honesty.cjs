@@ -130,6 +130,11 @@ function loadApp(opts = {}) {
   const { dom } = makeDom();
   const body = Object.assign(dom('body'), { dataset: { edition: 'signal' } });
   const host = opts.host || { demoMode: false };
+  const chartWrap = Object.assign(dom('chart-wrap'), {
+    classList: dom('chart-wrap').classList,
+    dataset: {},
+    setAttribute() {},
+  });
   const context = {
     Date,
     Math,
@@ -164,7 +169,8 @@ function loadApp(opts = {}) {
       querySelectorAll() {
         return [];
       },
-      querySelector() {
+      querySelector(sel) {
+        if (String(sel).includes('chart-wrap')) return chartWrap;
         return null;
       },
     },
@@ -189,6 +195,9 @@ function loadApp(opts = {}) {
     clearInterval() {},
     fetch: async () => ({ ok: true, json: async () => ({}) }),
   };
+  if (opts.chartResearch !== false) {
+    context.ChartResearch = require(path.join(site, 'chart-research.js'));
+  }
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(site, 'market-hours.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(site, 'app.js'), 'utf8'), context);
@@ -411,20 +420,135 @@ module.exports = (async () => {
     ok(!/EVALUATED/.test(html), 'no evaluated horizon tiles when withheld');
     ok(/Withheld/.test(html), 'learned path tile says Withheld');
     ok(!/\$\d/.test(html.match(/<div class="forecast-tiles">[\s\S]*?<\/div>/)?.[0] || ''), 'no priced forecast tiles when withheld');
+  }
 
-    // Overview chart path: withheld packet must clear chartForecast (no purple line).
-    run(`E.chartForecast={status:'learned',rows:[{day:1,price:1},{day:2,price:2}]};`);
+  // --- 3b) Overview loadChart(): same symbol learned → withheld via real forecast request ---
+  {
+    const { run, dom, context } = loadApp({ host: { demoMode: false } });
+    const now = Date.now();
+    const DAY = 86400000;
+    const candleT = [];
+    const candleC = [];
+    for (let i = 90; i >= 0; i -= 1) {
+      candleT.push(Math.floor((now - i * DAY) / 1000));
+      candleC.push(100 + (90 - i) * 0.05);
+    }
+    const learnedPacket = {
+      status: 'learned',
+      symbol: 'AMD',
+      method: 'forecast61',
+      notice: 'Learned path beat an unchanged price on later tests.',
+      anchorDate: '2026-12-01',
+      observations: 90,
+      rows: [
+        { day: 0, price: 104.5, low: 103, high: 106 },
+        { day: 5, price: 105.2, low: 103.5, high: 107 },
+        { day: 10, price: 106.1, low: 104, high: 108.5 },
+      ],
+      horizons: [{ horizon: 5, status: 'learned', modelErrorPP: 1.1, baselineErrorPP: 2.2, testCases: 8 }],
+      inputs: 'Saved daily closes only.',
+      trainingNote: 'Fixture learned path.',
+      first: '2026-09-01',
+      issuedCount: 0,
+      interpolation: [],
+    };
+    const withheldNotice =
+      'Verified daily closes are too thin for AMD. Missing evidence stays missing — no purple path is drawn.';
+    const withheldPacket = {
+      status: 'withheld',
+      symbol: 'AMD',
+      method: 'forecast61',
+      notice: withheldNotice,
+      observations: 3,
+      rows: [],
+      horizons: [
+        { horizon: 5, status: 'withheld', modelErrorPP: null, baselineErrorPP: null, testCases: 0 },
+      ],
+      inputs: 'Saved daily closes only.',
+      trainingNote: 'Need denser verified closes.',
+      first: '—',
+      anchorDate: '',
+      issuedCount: 0,
+      interpolation: [],
+    };
+
+    let forecastMode = 'learned';
+    const forecastCalls = [];
+    context.api = async (p) => {
+      const path = String(p);
+      if (path.includes('/api/history')) return { points: [] };
+      if (path.includes('/api/imported-history')) return { status: 'no_data' };
+      if (path.includes('/api/saved-daily') || path.includes('/api/candles')) {
+        return {
+          status: 'ok',
+          provider: 'massive',
+          source: 'Massive · split-adjusted US daily closes (EOD)',
+          cached: true,
+          live: false,
+          mode: 'snapshot',
+          candles: { t: candleT, c: candleC },
+        };
+      }
+      if (path.includes('/api/v3/forecast61')) {
+        forecastCalls.push(path);
+        return forecastMode === 'learned' ? learnedPacket : withheldPacket;
+      }
+      return {};
+    };
+
+    // Keep forecastStatus + loadChart real; quiet unrelated Overview chrome.
     run(`
-      (function(){
-        const packet={status:'withheld',notice:'thin closes',rows:[]};
-        if(packet.status==='learned'&&packet.rows&&packet.rows.length>1){
-          E.chartForecast=packet;
-        }else{
-          E.chartForecast=null;
-        }
-      })();
+      renderOverview=()=>{};
+      drawChart=()=>{};
+      window.Look43=undefined;
+      window.Desk=undefined;
+      window.MDI=undefined;
+      E.demoMode=false;
+      E.configured=true;
+      E.massiveConfigured=true;
+      E.selected='AMD';
+      E.range='1Y';
+      E.forecastEnabled=true;
+      E.compareSymbol='';
+      E.candles.clear();
+      E.chartForecast=null;
     `);
-    ok(run(`E.chartForecast`) == null, 'Overview chartForecast cleared when forecast withheld');
+
+    forecastCalls.length = 0;
+    await run(`loadChart()`);
+    ok(
+      forecastCalls.some((p) => /\/api\/v3\/forecast61\?symbol=AMD/.test(p)),
+      'loadChart requested forecast61 for AMD (learned)'
+    );
+    ok(run(`E.chartForecast && E.chartForecast.status === 'learned'`), 'learned forecast is attached for Overview');
+    ok(run(`Array.isArray(E.chartForecast.rows) && E.chartForecast.rows.length > 1`), 'learned path has multiple rows to draw');
+    ok(
+      /Learned path beat an unchanged price/.test(dom('chart-forecast-legend').textContent) &&
+        dom('chart-forecast-legend').classList.contains('active'),
+      'Overview legend shows learned forecast as active'
+    );
+
+    // Same symbol: withheld response must remove the purple path via production loadChart logic.
+    forecastMode = 'withheld';
+    forecastCalls.length = 0;
+    run(`E.candles.clear();`);
+    await run(`loadChart()`);
+    ok(
+      forecastCalls.some((p) => /\/api\/v3\/forecast61\?symbol=AMD/.test(p)),
+      'loadChart requested forecast61 for AMD (withheld)'
+    );
+    ok(run(`E.chartForecast`) == null, 'withheld forecast clears Overview chartForecast via loadChart');
+    ok(
+      dom('chart-forecast-legend').textContent.includes(withheldNotice) ||
+        /Verified daily closes are too thin|No purple line is drawn/.test(
+          dom('chart-forecast-legend').textContent
+        ),
+      'Overview legend shows withheld reason'
+    );
+    ok(
+      !dom('chart-forecast-legend').classList.contains('active'),
+      'Overview legend is not active when forecast is withheld'
+    );
   }
 
   // Static guard: Phase 4 lazy directory load still present (do not regress).

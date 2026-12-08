@@ -694,7 +694,8 @@ Add the **smallest** deterministic offline regressions for honesty-critical gaps
 |------|----------|
 | Quotes | `tests/test_phase5_reliability_honesty.cjs` — `quoteModeBadge` / `freshnessInfo` / `heroHTML` / `quoteFor` for LIVE · CACHED, STALE, SNAPSHOT, missing (`—` / NO DATA, no invented OHLC) |
 | Tape pathways | Same file — public DEMO REPLAY chrome vs Mac `RECENT TRADES` / `LAST CONFIRMED TRADE` / `RECORDED / WS` |
-| Forecast Lab | Same file — stubbed withheld `forecast61` packet → `.forecast-withheld-reason`, no EVALUATED tiles; Overview `chartForecast` cleared |
+| Forecast Lab | Same file — stubbed withheld `forecast61` packet → `.forecast-withheld-reason`, no EVALUATED tiles |
+| Overview `loadChart` | Same symbol AMD: learned fixture attaches path + active legend; withheld fixture clears `chartForecast` via real `loadChart` (asserts `/api/v3/forecast61` was requested; test never assigns `E.chartForecast=null`) |
 | Phase 4 guard | Asserts empty-directory + `ensureListingsIndex` retry strings still present |
 
 **Not in this slice:** snapshot preload deferral; domain renames; `docs/history/` archive moves.
