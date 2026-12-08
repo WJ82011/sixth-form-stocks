@@ -260,7 +260,7 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
-| Phase 5 | **Active** — slice 2: run offline suites in GitHub CI (B13); slice 1 merged via #110 / `84ea97b` |
+| Phase 5 | **Active** — slice 3: Chromium browser smoke job in CI; slice 2 merged via #111 / `c3992f5` |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -735,5 +735,36 @@ Replace the CI “offline runners present” presence check with steps that **ac
 - Local clean checkout: both suites exit 0 with existing skip counts
 - GitHub Actions on the PR: both suite steps run and show pass/fail/skip counts
 - Diff limited to workflow + handoff/backlog (no `site/` behaviour)
+
+### Slice 2 status
+
+Merged via PR #111 at `c3992f5`.
+
+---
+
+## Active Phase 5 task — Chromium browser smoke in CI, slice 3
+
+**Base:** `origin/main` @ `c3992f5` (includes merged #111). **Branch:** `cursor/overhaul-phase5-slice3-e9c8`.
+
+### Goal
+
+Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matching Chromium and runs two existing browser tests against local static servers/fixtures only. Keep the offline `quality` job and `PLAYWRIGHT=0` unchanged. Fail the smoke job on test failure **or** skip (missing Chromium must not look green). No live providers, secrets, site behaviour changes, snapshot deferral, renames, or new browser coverage.
+
+### Shipped (this slice)
+
+| File | Change |
+|------|--------|
+| `.github/workflows/ci.yml` | New `browser-smoke` job: `playwright==1.49.1` + Chromium; run `tests/run_browser_smoke_ci.py` |
+| `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py`; exits non-zero on fail/error/skip |
+| `tests/test_demo_nav.py` | Minimal portability: load deferred `STOCK_DIRECTORY` before Learning Forecast Lab assert; Chromium `executable_path` empty-safe |
+| `HANDOFF.md` / `Backlog.md` | Slice 2 marked merged; slice 3 documented |
+
+**Not in this slice:** snapshot preload deferral; extra browser coverage; site product changes beyond the Learning wait dependency; enabling Playwright inside the offline `quality` job.
+
+### Verify
+
+- Local: `PLAYWRIGHT=1 python3 tests/run_browser_smoke_ci.py` · 2 run · 0 skipped
+- GitHub Actions: both tests execute in the Chromium job logs
+- Offline `quality` job still uses `PLAYWRIGHT=0`
 
 **Do not merge until asked.**
