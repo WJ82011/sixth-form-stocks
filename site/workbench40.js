@@ -126,13 +126,42 @@ const Workbench40=(()=>{
       if(queued){queued=false;train(false)}
     }
   }
-  function open(){
-    const picker=$('learning40-symbol'),choice=picker.value||E.selected;
-    if(!working){
-      picker.innerHTML=STOCK_DIRECTORY.map(row=>'<option value="'+escapeHtml(row.symbol)+'">'+escapeHtml(row.symbol+' · '+row.name)+'</option>').join('');
-      if(DIRECTORY_BY_SYMBOL[choice])picker.value=choice;
-      train();
+  function fillPicker(choice){
+    const picker=$('learning40-symbol');
+    if(!picker)return;
+    picker.innerHTML=STOCK_DIRECTORY.map(row=>
+      '<option value="'+escapeHtml(row.symbol)+'">'+escapeHtml(row.symbol+' · '+row.name)+'</option>'
+    ).join('');
+    if(choice&&DIRECTORY_BY_SYMBOL[choice])picker.value=choice;
+    else if(picker.options.length)picker.selectedIndex=0;
+  }
+  function showDirectoryError(err){
+    const picker=$('learning40-symbol');
+    const msg=$('learning40-message');
+    if(picker)picker.innerHTML='';
+    if(!msg)return;
+    const detail=(err&&err.message)?String(err.message):'Stock directory could not be loaded.';
+    msg.innerHTML=escapeHtml(detail)+
+      ' <button type="button" class="link-btn" id="learning40-directory-retry">Retry</button>';
+    $('learning40-directory-retry')?.addEventListener('click',()=>{open();});
+  }
+  async function open(){
+    const picker=$('learning40-symbol');
+    const msg=$('learning40-message');
+    const choice=(picker&&picker.value)||(typeof E!=='undefined'?E.selected:'');
+    if(working){health();return}
+    // Phase 4 defers stock-directory until first need — Learning loads it on first open.
+    if(msg)msg.textContent='Loading stock directory…';
+    try{
+      if(typeof loadStockDirectory==='function')await loadStockDirectory();
+      if(!STOCK_DIRECTORY.length)throw new Error('Stock directory was empty.');
+    }catch(err){
+      showDirectoryError(err);
+      health();
+      return;
     }
+    fillPicker(choice);
+    train();
     health();
   }
   document.addEventListener('DOMContentLoaded',()=>{
@@ -146,6 +175,7 @@ const Workbench40=(()=>{
       document.documentElement.append(marker);
       const wait=(test,left=100)=>new Promise(resolve=>{const tick=()=>{if(test()||left<=0)resolve(test());else{left--;setTimeout(tick,50)}};tick()});
       (async()=>{
+        if(typeof loadStockDirectory==='function')await loadStockDirectory();
         const picker=$('learning40-symbol');
         if(!picker.options.length&&typeof STOCK_DIRECTORY!=='undefined')picker.innerHTML=STOCK_DIRECTORY.map(row=>'<option value="'+row.symbol+'">'+row.symbol+'</option>').join('');
         const run=async symbol=>{picker.value=symbol;picker.dispatchEvent(new Event('change'));return wait(()=>$('learning40-message').textContent.startsWith(symbol)&&$('learning40-results').textContent.includes('Forecast Lab'))};

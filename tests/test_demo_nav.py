@@ -59,8 +59,11 @@ def run_demo_nav():
     errors = []
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),
-                                         args=['--no-sandbox', '--disable-dev-shm-usage'])
+            browser = pw.chromium.launch(
+                headless=True,
+                executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,
+                args=['--no-sandbox', '--disable-dev-shm-usage'],
+            )
             page = browser.new_page(viewport={'width': 1400, 'height': 900})
             page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(BARE) else route.abort())
             page.on('pageerror', lambda e: errors.append(str(e)))
@@ -291,10 +294,20 @@ def run_demo_nav():
             page.wait_for_timeout(1500)
             armed = page.locator('#alerts-summary strong').first.inner_text(timeout=5000)
             assert armed and armed != '0', f'alerts armed ({armed!r})'
-            page.evaluate('() => changeView("learning")')
-            page.wait_for_timeout(3500)
+            # Learning loads stock-directory itself on first open (no test helper preload).
+            page.evaluate('async () => { await changeView("learning"); }')
+            page.wait_for_function(
+                '''() => {
+                  const picker = document.getElementById('learning40-symbol');
+                  const text = document.getElementById('learning40-results')?.innerText || '';
+                  return picker && picker.options.length > 10 && text.includes('Forecast Lab');
+                }''',
+                timeout=45000,
+            )
             lab = page.locator('#learning40-results').inner_text(timeout=8000)
             assert 'Forecast Lab' in lab, f'learning ({lab[:80]!r})'
+            picker_n = page.evaluate('() => document.getElementById("learning40-symbol")?.options.length || 0')
+            assert picker_n > 10, f'learning picker empty ({picker_n})'
             browser.close()
         desk_errs = [e for e in errors if 'Desk is not defined' in e]
         assert not desk_errs, f'Desk race still present: {desk_errs}'
