@@ -21,7 +21,8 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 - [x] **Overhaul Phase 2 (shipped scope)** — merged PR #106 (`ec47204`): shared crypto catalog + Node symbol helpers, brace-glob Vercel `includeFiles`, `docs/PHASE2-ROUTE-CACHE-MAP.md`, `/api/news` fresh/stale/missing offline tests, JS runner awaits exported promises. **Deferred / not complete:** `cloud-host` route extraction, `server.py`/`lab3` registry split, release-driven cache-bust unification, snapshot packaging split, hosted preview smoke beyond local bundles.
 - [x] **Overhaul Phase 3 (shipped walkthrough)** — merged PR #107 (`84ee5e0` / `bd433cb`): public guided demo Overview → Heatmap → Stock Browser → Forecast Lab; Settings restart; Forecast Lab withholding; mobile Restart clears sticky look43 search. **Still open:** broader Phase 3 chrome calm-down / competing headers beyond the walkthrough slice.
 - [x] **Overhaul Phase 4 (shipped boot trim)** — Slice 1 merged (#108 / `d4f00d6`). Slice 2 merged (#109 / `92e6352`): defer `stock-directory.json` + `listings-index.json` until Search / Stock Browser; shared in-flight; search-before-ready; Retry UI; 503 listings retry; Look43 Escape; empty-`[]` load state. **Optional / deferred:** snapshot preload strategy (keep out of Phase 5 slice 1).
-- [ ] **Overhaul Phase 5 (slice 1 — reliability tests, local)** — expand offline honesty regressions for quote freshness labels, public DEMO REPLAY vs Mac tape pathway, Forecast Lab withheld UI. No module renames / archive moves / redesign this slice (`HANDOFF.md`).
+- [x] **Overhaul Phase 5 slice 1 (reliability tests)** — merged PR #110 (`84ea97b`): offline honesty regressions for quote freshness labels, public DEMO REPLAY vs Mac tape pathway, Forecast Lab withheld UI + Overview `loadChart` learned→withheld. Snapshot preload deferral still out of scope.
+- [ ] **Overhaul Phase 5 slice 2 (B13 — offline suites in CI)** — replace runner-presence CI step with real `node tests/run_javascript.cjs` + `PLAYWRIGHT=0 python3 tests/run_all.py` on Ubuntu / Node 22 / Python 3.12; fail on non-zero. No site behaviour / snapshot deferral / renames (`HANDOFF.md`).
 - [ ] Prefer honesty / live-wiring / accessibility fixes over unrelated side projects.
 - [ ] When adding UI that uses a framework, CSS toolkit, or chart library, query Context7 first; verify pages/charts with Playwright MCP when practical.
 
@@ -34,4 +35,4 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 - [x] Practice portfolio P&L story: day vs total, deposits / realised / unrealised, honest % only when marked history supports it, DEMO/HYPOTHETICAL badges (MLS-147).
 - [x] Root `AGENTS.md` with Context7, free-tier APIs, formatting, backlog rules (this PR).
 - [x] `.cursor/mcp.json` with Context7 + Playwright MCP.
-- [x] PR CI in `.github/workflows/ci.yml` (Node `--check`, Python `py_compile`, production package gates — no npm invent).
+- [x] PR CI in `.github/workflows/ci.yml` (Node `--check`, Python `py_compile`, production package gates — no npm invent). Phase 5 slice 2 extends this to run the offline JS/Python suites (B13).
