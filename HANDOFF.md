@@ -1,6 +1,6 @@
 # Market Desk — Overhaul Handoff
 
-**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 4)** slices below.
+**Role split:** Project Lead writes this file. Lead implementation engineer executes the **Active Task (Phase 5)** slices below.
 
 **Repo:** `wj82011/sixth-form-stocks` · stack is vanilla `site/` + Python `server.py` + Vercel `api/`/`lib/` (no npm / no TypeScript bundler).
 
@@ -259,7 +259,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 1 | **Merged and deployed** via PR #105 at `a424f67` |
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
-| Phase 4 | **Active** — slice 2: defer stock-directory / listings-index |
+| Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
+| Phase 5 | **Active** — slice 1: reliability / honesty offline regressions |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -608,7 +609,7 @@ Returning browsers that still held #107’s exact URLs (`replay43.js?v=6.7.0`, `
 
 ---
 
-## Active Phase 4 task — directory deferral, slice 2
+## Completed Phase 4 task — directory deferral, slice 2 (merged #109)
 
 Base: `origin/main` @ `d4f00d6` (#108). Branch: `cursor/overhaul-phase4-slice2-e9c8`.
 
@@ -671,9 +672,39 @@ Cold Overview only needs `DEFAULT_STOCKS` / `STOCK_NAMES` for the watch strip �
 - Chromium: `test_empty_directory_no_loop_then_retry_loads` — `[]` first, built-in search stays usable, Retry loads valid rows without reload
 - Cache bust: `app.js` / `look43.js` / `view-loader.js` → `?v=6.11.5-p4f` (`cloud-host.js` stays `p4e`)
 
-**Unverified / later**
+**Unverified / later (after Phase 4 merge)**
 
-- Snapshot preload strategy (still preloaded — next slice if desired)
+- Snapshot preload strategy (still preloaded — **out of Phase 5 slice 1**)
 - `/api/movers` double request
 - Remaining Phase 3 chrome calm-down
-- Phase 5 not started · **do not merge from this follow-up unless asked**
+
+---
+
+## Active Phase 5 task — reliability tests, slice 1
+
+**Base:** `origin/main` @ `92e6352` (includes merged #109). **Branch:** `cursor/overhaul-phase5-slice1-e9c8`.
+
+### Goal
+
+Add the **smallest** deterministic offline regressions for honesty-critical gaps: quote freshness labels (fresh / stale / snapshot / missing), public Tape `DEMO REPLAY` vs Mac recorded pathway, Forecast Lab withheld explanation with **no** purple path when verified daily closes are missing. Fixtures/stubs only. Preserve Phase 4 lazy directory / listings retry. No module renames, archive moves, redesign, new APIs, paid services, or demo-data refresh.
+
+### Shipped (this slice)
+
+| Area | Coverage |
+|------|----------|
+| Quotes | `tests/test_phase5_reliability_honesty.cjs` — `quoteModeBadge` / `freshnessInfo` / `heroHTML` / `quoteFor` for LIVE · CACHED, STALE, SNAPSHOT, missing (`—` / NO DATA, no invented OHLC) |
+| Tape pathways | Same file — public DEMO REPLAY chrome vs Mac `RECENT TRADES` / `LAST CONFIRMED TRADE` / `RECORDED / WS` |
+| Forecast Lab | Same file — stubbed withheld `forecast61` packet → `.forecast-withheld-reason`, no EVALUATED tiles |
+| Overview `loadChart` | Same symbol AMD: learned fixture attaches path + active legend; withheld fixture clears `chartForecast` via real `loadChart` (asserts `/api/v3/forecast61` was requested; test never assigns `E.chartForecast=null`) |
+| Phase 4 guard | Asserts empty-directory + `ensureListingsIndex` retry strings still present |
+
+**Not in this slice:** snapshot preload deferral; domain renames; `docs/history/` archive moves.
+
+### Verify
+
+- `node tests/run_javascript.cjs`
+- `PLAYWRIGHT=0 python3 tests/run_all.py`
+- Chromium public `?demo=1`: Tape DEMO REPLAY; Forecast AMD withheld reason
+- Chromium Mac `server.py` (no `?demo=1`): Tape eyebrow/label not DEMO REPLAY
+
+**Do not push / merge / deploy until asked.**
