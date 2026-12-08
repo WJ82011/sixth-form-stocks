@@ -36,7 +36,8 @@ def _hit_at_center(page, selector: str) -> dict:
             top: box.top,
             bottom: box.bottom,
             cover,
-            clear: box.top >= cover - 0.5,
+            // 2px slack for hosted Chromium font metrics (GHA); still catches sticky look43 overlap.
+            clear: box.top >= cover - 2,
             hitId: hit && hit.id,
             hitTag: hit && hit.tagName,
             isStart: Boolean(hit && (hit.id === 'tutor-start' || hit.closest?.('#tutor-start'))),
@@ -67,10 +68,11 @@ def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) 
             '() => document.documentElement.dataset.demoMode === "true" && document.getElementById("tutor-start") && !document.getElementById("tutor-start").hidden',
             timeout=30000,
         )
-        page.wait_for_timeout(300)
+        page.wait_for_timeout(500)
         hit = _hit_at_center(page, '#tutor-start')
-        assert hit['clear'], f'reload after dismiss still under header @ {width}x{height}: {hit}'
         assert hit['isStart'], f'reload after dismiss hit not Restart @ {width}x{height}: {hit}'
+        assert hit['hitId'] != 'look43-query', f'#look43-query intercepts Restart after dismiss @ {width}x{height}: {hit}'
+        assert hit['clear'], f'reload after dismiss still under header @ {width}x{height}: {hit}'
         page.locator('#tutor-start').tap()
     else:
         page.evaluate('() => localStorage.setItem("md-guided-demo-seen", "1")')

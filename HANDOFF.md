@@ -757,6 +757,7 @@ Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matc
 | `.github/workflows/ci.yml` | New `browser-smoke` job: `playwright==1.49.1` + Chromium; run `tests/run_browser_smoke_ci.py` |
 | `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py`; exits non-zero on fail/error/skip |
 | `tests/test_demo_nav.py` | Minimal portability: load deferred `STOCK_DIRECTORY` before Learning Forecast Lab assert; Chromium `executable_path` empty-safe |
+| `tests/test_phase3_mobile_restart.py` | Minimal portability: 2px clearance slack for hosted Chromium font metrics; keep Restart hit-target asserts strict |
 | `HANDOFF.md` / `Backlog.md` | Slice 2 marked merged; slice 3 documented |
 
 **Not in this slice:** snapshot preload deferral; extra browser coverage; site product changes beyond the Learning wait dependency; enabling Playwright inside the offline `quality` job.
