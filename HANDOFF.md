@@ -260,7 +260,7 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 2 | **Merged and deployed** via PR #106 at `ec47204` — shipped scope recorded below; deferred backend work remains open |
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
-| Phase 5 | **Active** — slice 3: Chromium browser smoke job in CI; slice 2 merged via #111 / `c3992f5` |
+| Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
