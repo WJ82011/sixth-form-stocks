@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI-only Chromium smoke runner for two existing browser tests.
+"""CI-only Chromium smoke runner for browser tests.
 
 Fails the process if Playwright/Chromium is missing, if PLAYWRIGHT=0, or if any
 selected test fails, errors, or skips. Not used by PLAYWRIGHT=0 run_all.
@@ -15,7 +15,9 @@ import unittest
 TARGET_PATTERNS = (
     'test_demo_nav.py',
     'test_phase3_mobile_restart.py',
+    'test_phase5_learning_cold.py',
 )
+MIN_SMOKE_TESTS = 4
 
 
 def main() -> int:
@@ -57,13 +59,16 @@ def main() -> int:
         for test, reason in skipped:
             print(f'  skipped: {test.id()} · {reason}', file=sys.stderr)
         return 1
-    if result.testsRun < 2:
+    if result.testsRun < MIN_SMOKE_TESTS:
         print(
-            f'ERROR: expected at least 2 browser smoke tests, ran {result.testsRun}.',
+            f'ERROR: expected at least {MIN_SMOKE_TESTS} browser smoke tests, '
+            f'ran {result.testsRun}.',
             file=sys.stderr,
         )
         return 1
-    print('PASS browser smoke CI · both Chromium tests executed')
+    print(
+        f'PASS browser smoke CI · {result.testsRun} Chromium tests executed'
+    )
     return 0
 
 

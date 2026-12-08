@@ -234,7 +234,7 @@ jobs:
           PLAYWRIGHT: '1'
         run: |
           set -euo pipefail
-          # Existing tests only: demo nav + Phase 3 mobile restart.
+          # demo nav + Phase 3 mobile restart + cold Learning directory load.
           # run_browser_smoke_ci.py fails on skip/fail/error so missing Chromium
           # cannot look green.
           python3 tests/run_browser_smoke_ci.py

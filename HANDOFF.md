@@ -748,24 +748,29 @@ Merged via PR #111 at `c3992f5`.
 
 ### Goal
 
-Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matching Chromium and runs two existing browser tests against local static servers/fixtures only. Keep the offline `quality` job and `PLAYWRIGHT=0` unchanged. Fail the smoke job on test failure **or** skip (missing Chromium must not look green). No live providers, secrets, site behaviour changes, snapshot deferral, renames, or new browser coverage.
+Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matching Chromium and runs browser smoke tests against local static servers/fixtures only. Keep the offline `quality` job and `PLAYWRIGHT=0` unchanged. Fail the smoke job on test failure **or** skip (missing Chromium must not look green). Learning must load `stock-directory` through its real first-open path (no smoke-test preload). Preserve Phase 4 (no directory request on cold Overview) and mobile Restart hit-target asserts. No snapshot deferral or renames.
 
 ### Shipped (this slice)
 
 | File | Change |
 |------|--------|
 | `.github/workflows/ci.yml` | New `browser-smoke` job: `playwright==1.49.1` + Chromium; run `tests/run_browser_smoke_ci.py` |
-| `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py`; exits non-zero on fail/error/skip |
-| `tests/test_demo_nav.py` | Minimal portability: load deferred `STOCK_DIRECTORY` before Learning Forecast Lab assert; Chromium `executable_path` empty-safe |
+| `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py` + `test_phase5_learning_cold.py`; exits non-zero on fail/error/skip |
+| `tests/test_demo_nav.py` | No helper `loadStockDirectory()` preload; Learning assert waits for picker + Forecast Lab via real open path |
 | `tests/test_phase3_mobile_restart.py` | Minimal portability: 2px clearance slack for hosted Chromium font metrics; keep Restart hit-target asserts strict |
-| `HANDOFF.md` / `Backlog.md` | Slice 2 marked merged; slice 3 documented |
+| `tests/test_phase5_learning_cold.py` | Cold Learning via normal nav before Search/Stock Browser; populated picker + results; recoverable Retry on directory failure; Phase 4 no cold Overview directory fetch |
+| `site/workbench40.js` | `open()` awaits `loadStockDirectory()`, fills picker, trains; Retry UI on failure (not blank picker) |
+| `site/view-loader.js` | Cache-bust `workbench40.js?v=4.5.1` |
+| `HANDOFF.md` / `Backlog.md` | Slice 3 documented through Learning cold-start fix |
 
-**Not in this slice:** snapshot preload deferral; extra browser coverage; site product changes beyond the Learning wait dependency; enabling Playwright inside the offline `quality` job.
+**Not in this slice:** snapshot preload deferral; renames/archives; enabling Playwright inside the offline `quality` job; merge without ask.
 
 ### Verify
 
-- Local: `PLAYWRIGHT=1 python3 tests/run_browser_smoke_ci.py` · 2 run · 0 skipped
-- GitHub Actions: both tests execute in the Chromium job logs
+- Cold Learning fails on pre-fix `open()` (blank picker timeout); passes after `loadStockDirectory` wiring
+- Local: `PLAYWRIGHT=1 python3 tests/run_browser_smoke_ci.py` · ≥3 run · 0 skipped
+- Offline: `node tests/run_javascript.cjs` + `PLAYWRIGHT=0 python3 tests/run_all.py`
+- GitHub Actions: Chromium smoke job executes the three suites
 - Offline `quality` job still uses `PLAYWRIGHT=0`
 
 **Do not merge until asked.**

@@ -294,27 +294,20 @@ def run_demo_nav():
             page.wait_for_timeout(1500)
             armed = page.locator('#alerts-summary strong').first.inner_text(timeout=5000)
             assert armed and armed != '0', f'alerts armed ({armed!r})'
-            # Learning Forecast Lab picker uses STOCK_DIRECTORY. Phase 4 defers that
-            # JSON until first need — load it before opening Learning so train() has symbols.
-            page.evaluate(
-                '''async () => {
-                  if (typeof loadStockDirectory === 'function') await loadStockDirectory();
-                }'''
-            )
-            page.wait_for_function(
-                '() => Array.isArray(STOCK_DIRECTORY) && STOCK_DIRECTORY.length > 10',
-                timeout=20000,
-            )
+            # Learning loads stock-directory itself on first open (no test helper preload).
             page.evaluate('async () => { await changeView("learning"); }')
             page.wait_for_function(
                 '''() => {
+                  const picker = document.getElementById('learning40-symbol');
                   const text = document.getElementById('learning40-results')?.innerText || '';
-                  return text.includes('Forecast Lab');
+                  return picker && picker.options.length > 10 && text.includes('Forecast Lab');
                 }''',
-                timeout=30000,
+                timeout=45000,
             )
             lab = page.locator('#learning40-results').inner_text(timeout=8000)
             assert 'Forecast Lab' in lab, f'learning ({lab[:80]!r})'
+            picker_n = page.evaluate('() => document.getElementById("learning40-symbol")?.options.length || 0')
+            assert picker_n > 10, f'learning picker empty ({picker_n})'
             browser.close()
         desk_errs = [e for e in errors if 'Desk is not defined' in e]
         assert not desk_errs, f'Desk race still present: {desk_errs}'

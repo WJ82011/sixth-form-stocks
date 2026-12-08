@@ -101,7 +101,7 @@
       after: () => { if (typeof PriceAlerts !== 'undefined') PriceAlerts.setup(); },
     },
     learning: {
-      scripts: ['/workbench40.js?v=4.5.0'],
+      scripts: ['/workbench40.js?v=4.5.1'],
       styles: [],
     },
     company: {
