@@ -742,37 +742,24 @@ Merged via PR #111 at `c3992f5`.
 
 ---
 
-## Active Phase 5 task — Chromium browser smoke in CI, slice 3
+## Phase 5 slice 3 — Chromium browser smoke in CI (merged)
 
-**Base:** `origin/main` @ `c3992f5` (includes merged #111). **Branch:** `cursor/overhaul-phase5-slice3-e9c8`.
+Merged via PR #112 at `bbb0632`.
 
-### Goal
+### Goal (delivered)
 
-Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matching Chromium and runs browser smoke tests against local static servers/fixtures only. Keep the offline `quality` job and `PLAYWRIGHT=0` unchanged. Fail the smoke job on test failure **or** skip (missing Chromium must not look green). Learning must load `stock-directory` through its real first-open path (no smoke-test preload). Preserve Phase 4 (no directory request on cold Overview) and mobile Restart hit-target asserts. No snapshot deferral or renames.
+Separate Ubuntu CI job installs pinned Python Playwright + Chromium and runs browser smoke against local fixtures. Offline `quality` / `PLAYWRIGHT=0` unchanged. Learning loads `stock-directory` on first open (no smoke preload); Retry recovers after one 503 without reload; index bumps `view-loader.js` so 7-day-cached loaders cannot pin old Workbench. Phase 4 cold Overview still skips directory. Mobile Restart hit-target asserts kept.
 
-### Shipped (this slice)
+### Shipped
 
 | File | Change |
 |------|--------|
-| `.github/workflows/ci.yml` | New `browser-smoke` job: `playwright==1.49.1` + Chromium; run `tests/run_browser_smoke_ci.py` |
-| `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py` + `test_phase5_learning_cold.py`; exits non-zero on fail/error/skip |
-| `tests/test_demo_nav.py` | No helper `loadStockDirectory()` preload; Learning assert waits for picker + Forecast Lab via real open path |
-| `tests/test_phase3_mobile_restart.py` | Minimal portability: 2px clearance slack for hosted Chromium font metrics; keep Restart hit-target asserts strict |
-| `tests/test_phase5_learning_cold.py` | Cold Learning via normal nav before Search/Stock Browser; populated picker + results; one-shot 503 then Retry recovers without reload; Phase 4 no cold Overview directory fetch |
-| `tests/test_phase5_stale_loader.py` | Index bumps `view-loader.js` query; old 7-day loader/Workbench cache keys stay unused while Learning mounts the new Workbench |
-| `site/workbench40.js` | `open()` awaits `loadStockDirectory()`, fills picker, trains; Retry UI on failure (not blank picker) |
-| `site/view-loader.js` | Cache-bust `workbench40.js?v=4.5.1` |
-| `site/index.html` | Cache-bust `view-loader.js?v=6.11.5-p5l` (returning browsers must not keep the old loader for 7 days) |
-| `HANDOFF.md` / `Backlog.md` | Slice 3 documented through Learning cold-start + loader URL bump |
+| `.github/workflows/ci.yml` | `browser-smoke` job: `playwright==1.49.1` + Chromium; `tests/run_browser_smoke_ci.py` |
+| `tests/run_browser_smoke_ci.py` | demo nav + mobile Restart + cold Learning + stale-loader; fail on skip/fail |
+| `tests/test_demo_nav.py` | No helper `loadStockDirectory()` preload |
+| `tests/test_phase3_mobile_restart.py` | 2px clearance slack; Restart hit-target asserts strict |
+| `tests/test_phase5_learning_cold.py` | Cold Learning + one-shot 503 Retry without reload |
+| `tests/test_phase5_stale_loader.py` | New index loader URL vs old 7-day cache keys |
+| `site/workbench40.js` / `view-loader.js` / `index.html` | Directory load-on-open + cache-bust tags |
 
-**Not in this slice:** snapshot preload deferral; renames/archives; enabling Playwright inside the offline `quality` job; merge without ask.
-
-### Verify
-
-- Cold Learning fails on pre-fix `open()` (blank picker timeout); passes after `loadStockDirectory` wiring
-- Local: `PLAYWRIGHT=1 python3 tests/run_browser_smoke_ci.py` · ≥3 run · 0 skipped
-- Offline: `node tests/run_javascript.cjs` + `PLAYWRIGHT=0 python3 tests/run_all.py`
-- GitHub Actions: Chromium smoke job executes the three suites
-- Offline `quality` job still uses `PLAYWRIGHT=0`
-
-**Do not merge until asked.**
+**Still deferred:** snapshot preload strategy; renames/archives; Playwright inside offline `quality`.
