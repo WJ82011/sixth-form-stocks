@@ -16,8 +16,9 @@ TARGET_PATTERNS = (
     'test_demo_nav.py',
     'test_phase3_mobile_restart.py',
     'test_phase5_learning_cold.py',
+    'test_phase5_stale_loader.py',
 )
-MIN_SMOKE_TESTS = 4
+MIN_SMOKE_TESTS = 5
 
 
 def main() -> int:

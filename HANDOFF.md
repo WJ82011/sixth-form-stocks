@@ -758,10 +758,12 @@ Add a **separate** Ubuntu CI job that installs a pinned Python Playwright + matc
 | `tests/run_browser_smoke_ci.py` | Discovers `test_demo_nav.py` + `test_phase3_mobile_restart.py` + `test_phase5_learning_cold.py`; exits non-zero on fail/error/skip |
 | `tests/test_demo_nav.py` | No helper `loadStockDirectory()` preload; Learning assert waits for picker + Forecast Lab via real open path |
 | `tests/test_phase3_mobile_restart.py` | Minimal portability: 2px clearance slack for hosted Chromium font metrics; keep Restart hit-target asserts strict |
-| `tests/test_phase5_learning_cold.py` | Cold Learning via normal nav before Search/Stock Browser; populated picker + results; recoverable Retry on directory failure; Phase 4 no cold Overview directory fetch |
+| `tests/test_phase5_learning_cold.py` | Cold Learning via normal nav before Search/Stock Browser; populated picker + results; one-shot 503 then Retry recovers without reload; Phase 4 no cold Overview directory fetch |
+| `tests/test_phase5_stale_loader.py` | Index bumps `view-loader.js` query; old 7-day loader/Workbench cache keys stay unused while Learning mounts the new Workbench |
 | `site/workbench40.js` | `open()` awaits `loadStockDirectory()`, fills picker, trains; Retry UI on failure (not blank picker) |
 | `site/view-loader.js` | Cache-bust `workbench40.js?v=4.5.1` |
-| `HANDOFF.md` / `Backlog.md` | Slice 3 documented through Learning cold-start fix |
+| `site/index.html` | Cache-bust `view-loader.js?v=6.11.5-p5l` (returning browsers must not keep the old loader for 7 days) |
+| `HANDOFF.md` / `Backlog.md` | Slice 3 documented through Learning cold-start + loader URL bump |
 
 **Not in this slice:** snapshot preload deferral; renames/archives; enabling Playwright inside the offline `quality` job; merge without ask.
 
