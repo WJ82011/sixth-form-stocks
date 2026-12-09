@@ -274,7 +274,11 @@ async function main() {
     assert.equal(result.body.items[0].live, true);
     assert.equal(result.body.items[0].stale, false);
     assert.equal(result.body.items[0].mode, 'live');
-    assert.ok(['closed', 'premarket', 'afterhours'].includes(result.body.items[0].session));
+    assert.ok(
+      ['closed', 'premarket', 'afterhours', 'overnight', 'sessionbreak', 'unknown'].includes(
+        result.body.items[0].session
+      )
+    );
   }
 
   // Provider 429 → structured fallback to snapshot (still usable UI payload).

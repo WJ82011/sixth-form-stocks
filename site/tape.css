@@ -180,6 +180,8 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 #view-tape .tape-session-badge.open{color:#94efb4;background:#183629;border-color:#3c7b58}
 #view-tape .tape-session-badge.premarket{color:#e7d28c;background:#302b1a;border-color:#786d3c}
 #view-tape .tape-session-badge.afterhours{color:#c3b9f1;background:#29233c;border-color:#5c5182}
+#view-tape .tape-session-badge.overnight{color:#9fd0ef;background:#152833;border-color:#3d6f8a}
+#view-tape .tape-session-badge.sessionbreak{color:#e2b48a;background:#2c2418;border-color:#7a5a3a}
 #view-tape .tape-session-badge.closed{color:#9cabb5;background:#1a2730;border-color:#44515f}
 #view-tape .tape-session-badge.unknown{color:#9eacb7;background:#17252d;border-color:#3d5661}
 #view-tape .tape-session-line{
