@@ -79,7 +79,12 @@
 
     const early=US_EARLY[p.year]&&US_EARLY[p.year].includes(p.md);
     const close=early?13*60:16*60;
+    // Published early-close days end the late/after-hours session at 17:00 ET
+    // (not 20:00). Applies to NYSE, Nasdaq, and NYSE Arca calendars alike.
+    const ahEnd=early?17*60:20*60;
     const holiday=isFullHoliday(p.year,p.md);
+    const nextDay=nextEtCalendarDay(p.year,p.md);
+    const nextDayHoliday=isFullHoliday(nextDay.year,nextDay.md);
 
     // Weekend / Friday close / Sunday reopen — venue-specific overnight only.
     if(p.weekday==='Sat'){
@@ -117,14 +122,35 @@
     if(p.minutes>=4*60&&p.minutes<9*60+30){
       return {...base,state:'premarket',label:'PRE-MARKET',detail:'Pre-market · 04:00–09:30 ET · separate from overnight · trade coverage depends on your data plan',isOpen:false};
     }
-    // After-hours / Late session through 20:00 ET.
-    if(p.minutes>=close&&p.minutes<20*60){
-      return {...base,state:'afterhours',label:'AFTER-HOURS',detail:'After-hours · regular session ended'+(early?' early at 13:00 ET':' at 16:00 ET')+' · runs to 20:00 ET',isOpen:false};
+    // After-hours / Late session — 20:00 ET normally; 17:00 ET on early-close days
+    // (e.g. Christmas Eve / day after Thanksgiving on the published calendars).
+    if(p.minutes>=close&&p.minutes<ahEnd){
+      return {...base,state:'afterhours',label:'AFTER-HOURS',detail:'After-hours · regular session ended'+(early?' early at 13:00 ET':' at 16:00 ET')+' · runs to '+(early?'17:00':'20:00')+' ET',isOpen:false};
+    }
+    // Early-close days: after 17:00 ET there is no late session and no 8–9 pm
+    // maintenance window into overnight when the next calendar day is a full holiday
+    // (Christmas Eve → Christmas Day). Stay closed rather than inventing Overnight.
+    if(early&&p.minutes>=ahEnd&&p.minutes<21*60){
+      if(nextDayHoliday){
+        return {...base,state:'closed',label:'MARKET CLOSED',detail:'Early close · after-hours ended 17:00 ET · no overnight into the next US exchange holiday',isOpen:false};
+      }
+      if(p.weekday==='Fri'){
+        return {...base,state:'closed',label:'MARKET CLOSED',detail:'Early close Friday · after-hours ended 17:00 ET · US equity week closed',isOpen:false};
+      }
+      // Mid-week early close with a trading day tomorrow: quiet until the 20:00–21:00
+      // 23/5 pause (handled below) or overnight at 21:00 when the venue offers it.
+      if(p.minutes<20*60){
+        return {...base,state:'closed',label:'MARKET CLOSED',detail:'Early close · after-hours ended 17:00 ET',isOpen:false};
+      }
     }
     // 20:00–21:00 industry pause (Mon–Thu on 23/5). Friday 20:00 is week end.
+    // On early-close evenings before a full holiday this window stays closed (above).
     if(p.minutes>=20*60&&p.minutes<21*60){
       if(p.weekday==='Fri'){
         return {...base,state:'closed',label:'MARKET CLOSED',detail:'Friday close · US equity week ended at 20:00 ET',isOpen:false};
+      }
+      if(nextDayHoliday){
+        return {...base,state:'closed',label:'MARKET CLOSED',detail:'No overnight session into the next US exchange holiday · closed after the late session',isOpen:false};
       }
       if(twentyThreeFive){
         return {...base,state:'sessionbreak',label:'SESSION BREAK',detail:'8–9 pm ET maintenance pause · separate from overnight · '+venueLabel,isOpen:false};
@@ -135,9 +161,14 @@
       return {...base,state:'closed',label:'MARKET CLOSED',detail:exchange?('Outside published '+venueLabel+' sessions · no 23/5 overnight on this venue'):'Outside published regular and extended US equity sessions',isOpen:false};
     }
     // 21:00–04:00 overnight (Sun–Thu evenings into the next morning).
+    // Not every venue offers it; never invent Overnight into a full holiday
+    // (e.g. Christmas Eve 21:00 ET before Christmas Day).
     if(p.minutes>=21*60||p.minutes<4*60){
       if(p.weekday==='Fri'&&p.minutes>=21*60){
         return {...base,state:'closed',label:'MARKET CLOSED',detail:'Friday close · no overnight session until Sunday 21:00 ET on 23/5 venues',isOpen:false};
+      }
+      if(p.minutes>=21*60&&nextDayHoliday){
+        return {...base,state:'closed',label:'MARKET CLOSED',detail:'No overnight session into the next US exchange holiday'+(early?' · early-close evening ends at 17:00 ET after-hours':''),isOpen:false};
       }
       if(twentyThreeFive){
         return {...base,state:'overnight',label:'OVERNIGHT',detail:'Overnight session · 21:00–04:00 ET · '+venueLabel+' · separate from pre-market',isOpen:false};

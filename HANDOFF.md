@@ -763,3 +763,76 @@ Separate Ubuntu CI job installs pinned Python Playwright + Chromium and runs bro
 | `site/workbench40.js` / `view-loader.js` / `index.html` | Directory load-on-open + cache-bust tags |
 
 **Still deferred:** snapshot preload strategy; renames/archives; Playwright inside offline `quality`.
+
+---
+
+## PR #114 follow-up — Christmas Eve labels + Mac Live Tape check (Europe/London)
+
+**Branch:** `cursor/overnight-session-23-5-e9c8` · PR https://github.com/WJ82011/sixth-form-stocks/pull/114  
+**Scope:** Mac Live Tape / exchange schedule honesty only. Public demo / snapshot packaging **untouched**.
+
+### 1. Christmas Eve session labels (fixed + fixtures)
+
+Bug on prior head `93d5337`: for NYSE Arca (and Nasdaq) on **2026-12-24** (early close), `marketSessionFor` kept AFTER-HOURS through **20:00 ET** and opened **OVERNIGHT** at **21:00 ET** into Christmas Day.
+
+| Instant (America/New_York) | Venue | Pre-fix (`93d5337`) | Fixed |
+|----------------------------|-------|----------------------|-------|
+| Thu 24 Dec 2026 **17:00** ET | NYSE Arca | `afterhours` (claimed to 20:00) | `closed` — AH ended 17:00 ET |
+| Thu 24 Dec 2026 **21:00** ET | NYSE Arca | `overnight` | `closed` — no overnight into Christmas |
+| Same 21:00 ET | Nasdaq | `overnight` | `closed` |
+| Same 21:00 ET | NYSE | `closed` | `closed` (still no 23/5) |
+
+Code: `site/market-hours.js` — early-close `ahEnd=17:00`; block overnight / session-break when the **next** ET calendar day is a full holiday. Cache-bust: `market-hours.js?v=6.11.5-p5o2`, `view-loader.js?v=6.11.5-p5o2`.
+
+Regressions in `tests/test_market_hours.cjs` (prove fail on old file, pass on fix):
+
+- Arca Dec 24 16:59 ET → `afterhours`; 17:00 ET → `closed`
+- Arca Dec 24 20:30 / 21:00 ET → `closed` (not `sessionbreak` / `overnight`)
+- Thanksgiving early-close AH also ends 17:00 ET (not 20:00)
+
+### 2. Mac Live Tape — AAPL regular-session trade table (**UNVERIFIED**)
+
+This Cloud Agent **cannot** launch `Start Market Desk.command`, open Safari on William’s Mac, or read `~/.marketdesk-reborn/`. Public Vercel DEMO REPLAY was **not** used as a substitute.
+
+**Status:** Mac Live Tape “fresh Finnhub trade with positive size reaches the table, keeps original timestamp, survives reload” = **UNVERIFIED**.
+
+**Exact local steps (run on the Mac during regular US hours — about 14:30–21:00 Europe/London):**
+
+1. Pull PR branch: `git fetch origin cursor/overnight-session-23-5-e9c8 && git checkout cursor/overnight-session-23-5-e9c8`
+2. Confirm Finnhub key exists as `~/.marketdesk-reborn/finnhub_key` (Settings → Finnhub also works). Do **not** paste the key into chat.
+3. Double-click **`Start Market Desk.command`** (or `python3 server.py` from the repo root). Wait for `http://127.0.0.1:8765`.
+4. Open **Safari** → `http://127.0.0.1:8765` (**no** `?demo=1`).
+5. Sidebar → **Live Tape**. Symbol **AAPL**. Size filter **0** (or low enough that ordinary prints pass).
+6. Wait until a row appears in **Recent recorded trades** with:
+   - price
+   - **size &gt; 0**
+   - Finnhub trade timestamp (not “connected”, not a WebSocket ping, not only the quote hero changing)
+7. Note that row’s **time + price + size**.
+8. Reload the Safari tab (⌘R). Re-open Live Tape → AAPL if needed.
+9. Confirm the **same** trade (same timestamp / price / size) is still in the table (served from local `tape_events` via `/api/tape`, not invented).
+
+**Pass:** step 6 and step 9 both true.  
+**Fail:** stop at the first break (WS never opens / connect but no size&gt;0 rows / row vanishes on reload) and report that layer; add a regression only if the break is in desk code.
+
+**Does not count as pass:** WebSocket ping, “connected” badge alone, LIVE · CACHED quote hero / marquee price changes, public DEMO REPLAY rows.
+
+### 3. Still unverified / out of scope this follow-up
+
+- Mac Safari Live Tape AAPL trade-table proof (above)
+- Overnight 21:00–04:00 ET live Finnhub prints (still not observed earlier; honesty string retained)
+- Public demo behaviour (intentionally left alone)
+- Merge / deploy (do not until William asks)
+
+### Commands / results (this follow-up · Europe/London)
+
+```bash
+node tests/test_market_hours.cjs
+node tests/run_javascript.cjs
+PLAYWRIGHT=0 python3 tests/run_all.py
+```
+
+| Runner | Result |
+|--------|--------|
+| `node tests/test_market_hours.cjs` | **PASS** (incl. Christmas Eve Arca regressions; confirmed FAIL on `93d5337` file) |
+| `node tests/run_javascript.cjs` | **EXIT 0** · 80 files |
+| `PLAYWRIGHT=0 python3 tests/run_all.py` | **EXIT 0** · 697 OK · 9 skipped |

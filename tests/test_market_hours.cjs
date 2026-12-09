@@ -27,6 +27,8 @@ test('MSFT', '2026-07-03T14:00:00Z', 'closed'); // Independence holiday observed
 test('AAPL', '2026-11-26T15:30:00Z', 'closed'); // Thanksgiving
 test('AAPL', '2026-11-27T17:59:00Z', 'open'); // NYSE 1pm early close
 test('AAPL', '2026-11-27T18:00:00Z', 'afterhours');
+test('AAPL', '2026-11-27T21:59:00Z', 'afterhours'); // early-close AH through 16:59 ET
+test('AAPL', '2026-11-27T22:00:00Z', 'closed'); // early-close AH ends 17:00 ET (not 20:00)
 test('AAPL', '2026-12-24T17:30:00Z', 'open');
 test('AAPL', '2026-12-24T18:00:00Z', 'afterhours');
 test('AAPL', '2027-12-24T15:00:00Z', 'closed');
@@ -88,9 +90,31 @@ test('AAPL', '2027-01-18T02:00:00Z', 'closed', nasdaq); // Sunday 21:00 before M
 test('AAPL', '2027-01-18T15:00:00Z', 'closed', nasdaq); // Monday holiday daytime
 test('AAPL', '2027-01-19T02:00:00Z', 'overnight', nasdaq); // Monday 21:00 ET holiday evening
 
-// Early close still opens Overnight only after the 20:00–21:00 break on 23/5.
+// Christmas Eve 2026-12-24 (Thu early close): NYSE Arca after-hours ends 17:00 ET;
+// no overnight at 21:00 ET into Christmas Day. Nasdaq same; NYSE never overnight.
+test('SPY', '2026-12-24T21:59:00Z', 'afterhours', arca); // Thu 16:59 ET
+test('SPY', '2026-12-24T22:00:00Z', 'closed', arca); // Thu 17:00 ET · AH end
+assert.match(
+  marketSessionFor('SPY', new Date('2026-12-24T22:00:00Z'), arca).detail,
+  /17:00 ET|ended 17:00/i
+);
+test('SPY', '2026-12-25T01:30:00Z', 'closed', arca); // Thu 20:30 ET · not SESSION BREAK
+test('SPY', '2026-12-25T02:00:00Z', 'closed', arca); // Thu 21:00 ET · no overnight before Christmas
+test('AAPL', '2026-12-25T02:00:00Z', 'closed', nasdaq); // Nasdaq · same Christmas Eve rule
+test('IBM', '2026-12-25T02:00:00Z', 'closed', nyse); // classic NYSE · still closed
+assert.notEqual(
+  marketSessionFor('SPY', new Date('2026-12-25T02:00:00Z'), arca).state,
+  'overnight'
+);
+assert.match(
+  marketSessionFor('SPY', new Date('2026-12-25T02:00:00Z'), arca).detail,
+  /no overnight session into the next US exchange holiday/i
+);
+
+// Early close still labels AFTER-HOURS (not Overnight) while AH is open.
 test('AAPL', '2026-11-27T18:00:00Z', 'afterhours', nasdaq); // before 23/5 era
 test('AAPL', '2027-11-26T18:00:00Z', 'afterhours', nasdaq); // early close Friday 2027 → afterhours
+test('AAPL', '2027-11-26T22:00:00Z', 'closed', nasdaq); // early-close Friday AH ends 17:00 ET
 
 // DST: US spring forward 2027-03-14; autumn back 2027-11-07.
 test('AAPL', '2027-03-15T13:30:00Z', 'open', nasdaq); // Monday after spring forward · 09:30 EDT

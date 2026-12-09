@@ -10,7 +10,7 @@
   // re-queued here with a different ?v= (that duplicated /ta-desk.css on cold load).
   const BOOT_SCRIPTS = [
     '/navigation.js',
-    '/market-hours.js?v=6.11.5-p5o',
+    '/market-hours.js?v=6.11.5-p5o2',
     '/chart-research.js',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
@@ -199,7 +199,7 @@
 
   /** Scripts that used to ship in index.html — tests can grep this list. */
   const LEGACY_INDEX_SCRIPTS = [
-    '/market-hours.js?v=6.11.5-p5o',
+    '/market-hours.js?v=6.11.5-p5o2',
     '/chart-research.js',
     '/tape.js',
     '/compare.js',
