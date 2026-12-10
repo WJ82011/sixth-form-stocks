@@ -836,3 +836,50 @@ PLAYWRIGHT=0 python3 tests/run_all.py
 | `node tests/test_market_hours.cjs` | **PASS** (incl. Christmas Eve Arca regressions; confirmed FAIL on `93d5337` file) |
 | `node tests/run_javascript.cjs` | **EXIT 0** · 80 files |
 | `PLAYWRIGHT=0 python3 tests/run_all.py` | **EXIT 0** · 697 OK · 9 skipped |
+
+---
+
+## PR #114 follow-up — Mac Live Tape receive/save path (Europe/London · Thu 10 Dec 2026)
+
+**Branch:** `cursor/overnight-session-23-5-e9c8` · still open · **no merge / deploy**  
+**Left alone:** Christmas Eve schedule fix; public demo / snapshot.
+
+### Access
+
+This Cloud Agent still **cannot** launch `Start Market Desk.command` or Safari on William’s Mac, and cannot read `~/.marketdesk-reborn/finnhub_key`. A leftover VM `python3` on `127.0.0.1:8765` answered `/api/status` with **`configured: false`** — that is **not** the Mac desk and was **not** treated as a pass.
+
+### What was checked from the VM (not a Mac pass)
+
+| Layer | Method | Result |
+|-------|--------|--------|
+| A · Finnhub sends AAPL trades (regular US hours) | Cloud env key → `wss://ws.finnhub.io` subscribe `AAPL` · ~45s sample · wall **~18:18–18:19 UTC / 13:18–13:19 America/New_York** Thu 10 Dec 2026 | **Observed:** WS open; 1 ping; **50** trade rows with `p>0` and `v>0` (first `t=1796926732086` / `p=342.86` / `v=40`). Key value **not** logged. |
+| B · Server save + `/api/tape` serve + restart retain | Offline `python3 -m unittest tests.test_tape -v` | **7/7 PASS** (positive-size → `kind=trade`; zero-volume excluded from tape; `/api/tape` provenance; restart preserves rows). Fixtures only. |
+| C · Safari Live Tape table + reload on Mac | — | **UNVERIFIED** |
+
+Mac Live Tape path in product code: background **`collector40`** Finnhub WS on `server.py` → `store_points_batch` → SQLite `tape_events` → browser `POST /api/collector-pulse` + `GET /api/tape` → Live Tape table. Public DEMO REPLAY was not used.
+
+### Still UNVERIFIED (needs William’s Mac)
+
+Safari Live Tape → AAPL → size filter 0 → **new** Finnhub trade with original timestamp, price, **size &gt; 0** → same row after ⌘R.
+
+### Exact capture checklist (Mac · regular US hours ~14:30–21:00 Europe/London)
+
+Do **not** paste the Finnhub key into chat. Capture only booleans / counts / one trade triple `(t, p, v)`.
+
+1. `git fetch origin cursor/overnight-session-23-5-e9c8 && git checkout cursor/overnight-session-23-5-e9c8`
+2. Confirm key file exists: `test -s ~/.marketdesk-reborn/finnhub_key && echo KEY_FILE_OK` (print nothing else)
+3. Launch **`Start Market Desk.command`**
+4. In Terminal (same machine):  
+   `curl -sS http://127.0.0.1:8765/api/status | python3 -c 'import sys,json;d=json.load(sys.stdin);print("configured=",d.get("configured"),"collector=",d.get("backgroundCollector"))'`  
+   Expect `configured= True`. If False → **Layer A/B blocked before Safari** (key / Settings).
+5. Safari → `http://127.0.0.1:8765` (**no** `?demo=1`) → **Live Tape** → **AAPL** → size filter **0**
+6. Wait for a **Recent recorded trades** row with price, **size &gt; 0**, Finnhub time (ignore connected / ping / quote hero alone). Note `time + price + size`.
+7. Terminal:  
+   `curl -sS 'http://127.0.0.1:8765/api/tape?symbol=AAPL&since=0&limit=5' | python3 -c 'import sys,json;d=json.load(sys.stdin);ev=d.get("events")or[];print("n=",len(ev));print("last=",ev[-1] if ev else None)'`  
+   Expect `n>=1` and `last.v > 0`. If empty while Safari shows nothing → Finnhub/collector not saving (**Layer A/B**). If curl has rows but Safari empty → **Layer C** render/filter.
+8. Safari ⌘R → Live Tape → AAPL again → confirm **same** `(t,p,v)` still in the table (reload via `/api/tape`).
+
+**Pass:** steps 6 and 8.  
+**Fail:** report the first failing layer (A Finnhub/collector · B save/`/api/tape` · C Safari render). Agent will fix only a reproduced desk bug + add a regression.
+
+**Does not count:** WS ping, connected badge, LIVE · CACHED quote motion, Vercel preview / `?demo=1` DEMO REPLAY.
