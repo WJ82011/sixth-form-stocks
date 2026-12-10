@@ -261,6 +261,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
 | Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
+| 23/5 Overnight (#114) | **Ready for William to merge** · Mac regular-hours AAPL Live Tape PASS on `8d0431f`; overnight still unverified; agent will not merge |
+| Live Horizons slice 1 | **Queued** — start after #114 merges (Tape session / feed / last-trade status) |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -936,4 +938,38 @@ So: missing OHLC candles are a **chart-history** problem (Massive / import / pai
 
 **Open Settings → scroll to Finnhub API key → report only whether the badge says `SAVED LOCALLY` or `NOT CONFIGURED` (and whether the sidebar says “Finnhub key missing”).** Do not send the key. If NOT CONFIGURED, Save key as above, then continue Live Tape AAPL. Leave the OHLC candle message for after Finnhub is configured (optional Massive key for daily bars).
 
-Safari Live Tape trade-table proof remains **UNVERIFIED** until William confirms a size&gt;0 row that survives reload.
+---
+
+## PR #114 close-out — Mac Live Tape PASS + merge advice (Europe/London · Thu 10 Dec 2026 ~20:18)
+
+### Observed on William’s Mac (`8d0431f` ZIP)
+
+| Check | Result |
+|-------|--------|
+| Regular US hours · Live Tape · AAPL · fresh Finnhub trade · size &gt; 0 · original timestamp | **PASS** (Safari) |
+| Same row after refresh | **PASS** |
+| Both provider keys recognised by `/api/status` | **PASS** (configured) |
+| Overnight 21:00–04:00 ET live trade delivery | Still **UNVERIFIED** |
+| Ordinary Safari window later showed no data; private window worked | **Observed only** — **not** classified as a confirmed cache bug |
+
+Agent did not merge or deploy.
+
+### `8d0431f` → current head `01c7ec6`
+
+```
+01c7ec6 Document Mac ZIP Settings Finnhub path and separate AAPL OHLC vs Tape.
+```
+
+Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`, `api/`, `lib/`, or test product changes.
+
+**Retest before merge?** No product Live Tape retest is required for `01c7ec6` vs the verified `8d0431f` ZIP. Optional: skim Settings Finnhub badge still `SAVED LOCALLY` after pull — not a gate. Overnight coverage remains open and is **not** a merge blocker for this PR’s stated scope.
+
+**Merge readiness:** #114 is ready for William to merge when he chooses. Agent will not merge/deploy.
+
+---
+
+## Next: Live Horizons · slice 1 (blocked on #114 merge)
+
+**After** #114 lands on `main`, branch `cursor/live-horizons-tape-status-e9c8` from `main`.
+
+**Goal (Mac desk only · public demo untouched):** Live Tape shows three separate signals — (1) market session, (2) feed connection state, (3) time of last real trade for the selected stock. Connected-but-no-fresh-trades must say so. Keep last recorded rows visible during disconnect and label them clearly. Retry recovers without private window or re-entering a saved key. Try to reproduce ordinary Safari reload emptiness before changing cache behaviour. AAPL first. No chart overhaul / forecasts / paid APIs. Draft PR with screenshots, tests, and anything unverified on a real Mac.
