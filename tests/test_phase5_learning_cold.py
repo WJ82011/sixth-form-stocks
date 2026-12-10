@@ -94,7 +94,14 @@ class Phase5LearningColdTests(unittest.TestCase):
             if route.request.url.startswith(origin)
             else route.abort(),
         )
-        page.add_init_script('localStorage.setItem("md-guided-demo-seen","1");')
+        # Guided-demo seen + motion off: page-enter WAAPI uses fill:'both' at
+        # opacity:0; under CI load onfinish can lag and leave Retry "not visible".
+        page.add_init_script(
+            '''() => {
+              localStorage.setItem("md-guided-demo-seen","1");
+              localStorage.setItem("md-reborn-design-v28", JSON.stringify({enabled:false}));
+            }'''
+        )
         page.goto(self.base, wait_until='domcontentloaded', timeout=120000)
         page.wait_for_function(
             '''() => document.querySelector('.view.active')?.id === 'view-overview'
@@ -173,6 +180,10 @@ class Phase5LearningColdTests(unittest.TestCase):
 
             page.evaluate('async () => { await changeView("learning"); }')
             page.wait_for_function(
+                '''() => document.querySelector(".view.active")?.id === "view-learning"''',
+                timeout=30000,
+            )
+            page.wait_for_function(
                 '''() => {
                   const msg = document.getElementById('learning40-message');
                   const retry = document.getElementById('learning40-directory-retry');
@@ -186,7 +197,10 @@ class Phase5LearningColdTests(unittest.TestCase):
             self.assertEqual(DirectoryProbeHandler.directory_fail_left, 0)
 
             nav_count = page.evaluate('() => performance.getEntriesByType("navigation").length')
-            page.locator('#learning40-directory-retry').click()
+            retry = page.locator('#learning40-directory-retry')
+            retry.wait_for(state='visible', timeout=15000)
+            retry.scroll_into_view_if_needed()
+            retry.click()
             page.wait_for_function(
                 '''() => {
                   const picker = document.getElementById('learning40-symbol');

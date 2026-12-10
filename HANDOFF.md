@@ -261,6 +261,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
 | Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
+| 23/5 Overnight (#114) | **Ready for William to merge** · Mac regular-hours AAPL Live Tape PASS on `8d0431f`; overnight still unverified; agent will not merge |
+| Live Horizons slice 1 | **Queued** — start after #114 merges (Tape session / feed / last-trade status) |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -763,3 +765,211 @@ Separate Ubuntu CI job installs pinned Python Playwright + Chromium and runs bro
 | `site/workbench40.js` / `view-loader.js` / `index.html` | Directory load-on-open + cache-bust tags |
 
 **Still deferred:** snapshot preload strategy; renames/archives; Playwright inside offline `quality`.
+
+---
+
+## PR #114 follow-up — Christmas Eve labels + Mac Live Tape check (Europe/London)
+
+**Branch:** `cursor/overnight-session-23-5-e9c8` · PR https://github.com/WJ82011/sixth-form-stocks/pull/114  
+**Scope:** Mac Live Tape / exchange schedule honesty only. Public demo / snapshot packaging **untouched**.
+
+### 1. Christmas Eve session labels (fixed + fixtures)
+
+Bug on prior head `93d5337`: for NYSE Arca (and Nasdaq) on **2026-12-24** (early close), `marketSessionFor` kept AFTER-HOURS through **20:00 ET** and opened **OVERNIGHT** at **21:00 ET** into Christmas Day.
+
+| Instant (America/New_York) | Venue | Pre-fix (`93d5337`) | Fixed |
+|----------------------------|-------|----------------------|-------|
+| Thu 24 Dec 2026 **17:00** ET | NYSE Arca | `afterhours` (claimed to 20:00) | `closed` — AH ended 17:00 ET |
+| Thu 24 Dec 2026 **21:00** ET | NYSE Arca | `overnight` | `closed` — no overnight into Christmas |
+| Same 21:00 ET | Nasdaq | `overnight` | `closed` |
+| Same 21:00 ET | NYSE | `closed` | `closed` (still no 23/5) |
+
+Code: `site/market-hours.js` — early-close `ahEnd=17:00`; block overnight / session-break when the **next** ET calendar day is a full holiday. Cache-bust: `market-hours.js?v=6.11.5-p5o2`, `view-loader.js?v=6.11.5-p5o2`.
+
+Regressions in `tests/test_market_hours.cjs` (prove fail on old file, pass on fix):
+
+- Arca Dec 24 16:59 ET → `afterhours`; 17:00 ET → `closed`
+- Arca Dec 24 20:30 / 21:00 ET → `closed` (not `sessionbreak` / `overnight`)
+- Thanksgiving early-close AH also ends 17:00 ET (not 20:00)
+
+### 2. Mac Live Tape — AAPL regular-session trade table (**UNVERIFIED**)
+
+This Cloud Agent **cannot** launch `Start Market Desk.command`, open Safari on William’s Mac, or read `~/.marketdesk-reborn/`. Public Vercel DEMO REPLAY was **not** used as a substitute.
+
+**Status:** Mac Live Tape “fresh Finnhub trade with positive size reaches the table, keeps original timestamp, survives reload” = **UNVERIFIED**.
+
+**Exact local steps (run on the Mac during regular US hours — about 14:30–21:00 Europe/London):**
+
+1. Pull PR branch: `git fetch origin cursor/overnight-session-23-5-e9c8 && git checkout cursor/overnight-session-23-5-e9c8`
+2. Confirm Finnhub key exists as `~/.marketdesk-reborn/finnhub_key` (Settings → Finnhub also works). Do **not** paste the key into chat.
+3. Double-click **`Start Market Desk.command`** (or `python3 server.py` from the repo root). Wait for `http://127.0.0.1:8765`.
+4. Open **Safari** → `http://127.0.0.1:8765` (**no** `?demo=1`).
+5. Sidebar → **Live Tape**. Symbol **AAPL**. Size filter **0** (or low enough that ordinary prints pass).
+6. Wait until a row appears in **Recent recorded trades** with:
+   - price
+   - **size &gt; 0**
+   - Finnhub trade timestamp (not “connected”, not a WebSocket ping, not only the quote hero changing)
+7. Note that row’s **time + price + size**.
+8. Reload the Safari tab (⌘R). Re-open Live Tape → AAPL if needed.
+9. Confirm the **same** trade (same timestamp / price / size) is still in the table (served from local `tape_events` via `/api/tape`, not invented).
+
+**Pass:** step 6 and step 9 both true.  
+**Fail:** stop at the first break (WS never opens / connect but no size&gt;0 rows / row vanishes on reload) and report that layer; add a regression only if the break is in desk code.
+
+**Does not count as pass:** WebSocket ping, “connected” badge alone, LIVE · CACHED quote hero / marquee price changes, public DEMO REPLAY rows.
+
+### 3. Still unverified / out of scope this follow-up
+
+- Mac Safari Live Tape AAPL trade-table proof (above)
+- Overnight 21:00–04:00 ET live Finnhub prints (still not observed earlier; honesty string retained)
+- Public demo behaviour (intentionally left alone)
+- Merge / deploy (do not until William asks)
+
+### Commands / results (this follow-up · Europe/London)
+
+```bash
+node tests/test_market_hours.cjs
+node tests/run_javascript.cjs
+PLAYWRIGHT=0 python3 tests/run_all.py
+```
+
+| Runner | Result |
+|--------|--------|
+| `node tests/test_market_hours.cjs` | **PASS** (incl. Christmas Eve Arca regressions; confirmed FAIL on `93d5337` file) |
+| `node tests/run_javascript.cjs` | **EXIT 0** · 80 files |
+| `PLAYWRIGHT=0 python3 tests/run_all.py` | **EXIT 0** · 697 OK · 9 skipped |
+
+---
+
+## PR #114 follow-up — Mac Live Tape receive/save path (Europe/London · Thu 10 Dec 2026)
+
+**Branch:** `cursor/overnight-session-23-5-e9c8` · still open · **no merge / deploy**  
+**Left alone:** Christmas Eve schedule fix; public demo / snapshot.
+
+### Access
+
+This Cloud Agent still **cannot** launch `Start Market Desk.command` or Safari on William’s Mac, and cannot read `~/.marketdesk-reborn/finnhub_key`. A leftover VM `python3` on `127.0.0.1:8765` answered `/api/status` with **`configured: false`** — that is **not** the Mac desk and was **not** treated as a pass.
+
+### What was checked from the VM (not a Mac pass)
+
+| Layer | Method | Result |
+|-------|--------|--------|
+| A · Finnhub sends AAPL trades (regular US hours) | Cloud env key → `wss://ws.finnhub.io` subscribe `AAPL` · ~45s sample · wall **~18:18–18:19 UTC / 13:18–13:19 America/New_York** Thu 10 Dec 2026 | **Observed:** WS open; 1 ping; **50** trade rows with `p>0` and `v>0` (first `t=1796926732086` / `p=342.86` / `v=40`). Key value **not** logged. |
+| B · Server save + `/api/tape` serve + restart retain | Offline `python3 -m unittest tests.test_tape -v` | **7/7 PASS** (positive-size → `kind=trade`; zero-volume excluded from tape; `/api/tape` provenance; restart preserves rows). Fixtures only. |
+| C · Safari Live Tape table + reload on Mac | — | **UNVERIFIED** |
+
+Mac Live Tape path in product code: background **`collector40`** Finnhub WS on `server.py` → `store_points_batch` → SQLite `tape_events` → browser `POST /api/collector-pulse` + `GET /api/tape` → Live Tape table. Public DEMO REPLAY was not used.
+
+### Still UNVERIFIED (needs William’s Mac)
+
+Safari Live Tape → AAPL → size filter 0 → **new** Finnhub trade with original timestamp, price, **size &gt; 0** → same row after ⌘R.
+
+### Exact capture checklist (Mac · regular US hours ~14:30–21:00 Europe/London)
+
+Do **not** paste the Finnhub key into chat. Capture only booleans / counts / one trade triple `(t, p, v)`.
+
+1. `git fetch origin cursor/overnight-session-23-5-e9c8 && git checkout cursor/overnight-session-23-5-e9c8`
+2. Confirm key file exists: `test -s ~/.marketdesk-reborn/finnhub_key && echo KEY_FILE_OK` (print nothing else)
+3. Launch **`Start Market Desk.command`**
+4. In Terminal (same machine):  
+   `curl -sS http://127.0.0.1:8765/api/status | python3 -c 'import sys,json;d=json.load(sys.stdin);print("configured=",d.get("configured"),"collector=",d.get("backgroundCollector"))'`  
+   Expect `configured= True`. If False → **Layer A/B blocked before Safari** (key / Settings).
+5. Safari → `http://127.0.0.1:8765` (**no** `?demo=1`) → **Live Tape** → **AAPL** → size filter **0**
+6. Wait for a **Recent recorded trades** row with price, **size &gt; 0**, Finnhub time (ignore connected / ping / quote hero alone). Note `time + price + size`.
+7. Terminal:  
+   `curl -sS 'http://127.0.0.1:8765/api/tape?symbol=AAPL&since=0&limit=5' | python3 -c 'import sys,json;d=json.load(sys.stdin);ev=d.get("events")or[];print("n=",len(ev));print("last=",ev[-1] if ev else None)'`  
+   Expect `n>=1` and `last.v > 0`. If empty while Safari shows nothing → Finnhub/collector not saving (**Layer A/B**). If curl has rows but Safari empty → **Layer C** render/filter.
+8. Safari ⌘R → Live Tape → AAPL again → confirm **same** `(t,p,v)` still in the table (reload via `/api/tape`).
+
+**Pass:** steps 6 and 8.  
+**Fail:** report the first failing layer (A Finnhub/collector · B save/`/api/tape` · C Safari render). Agent will fix only a reproduced desk bug + add a regression.
+
+**Does not count:** WS ping, connected badge, LIVE · CACHED quote motion, Vercel preview / `?demo=1` DEMO REPLAY.
+
+---
+
+## PR #114 follow-up — Mac ZIP launch + Finnhub Settings + AAPL OHLC (Europe/London · Thu 10 Dec 2026 ~18:30)
+
+William ran the GitHub ZIP of `8d0431f` via `Start Market Desk.command` → Safari `http://127.0.0.1:8765`, saw **“No OHLC bars for AAPL in the snapshot or API”**, and could not find a Finnhub field in Settings. Live trade still **UNVERIFIED** (agent has no Mac Safari).
+
+### ZIP launch path (expected)
+
+`Start Market Desk.command` only `cd`s to the unzipped folder and runs `python3 server.py`. That is the correct Mac workstation path. Keys are **not** inside the ZIP: they live in the Mac home folder `~/.marketdesk-reborn/finnhub_key` (and optional `massive_key`). A previous install’s key should still be picked up when `/api/status` reports `configured: true`.
+
+### Finnhub field — where it is
+
+This build **does** have a Finnhub key UI on Mac localhost:8765:
+
+- Sidebar → **Settings** (⚙), **not** “Sources & health”
+- Scroll **below** “Workspace appearance” to the card **DATA PROVIDER / Finnhub API key**
+- Field label **FINNHUB API KEY** (`#api-key`), **Save key**, badge `#key-state`
+- Same Settings page: **Massive** key card (optional, for daily OHLC history) and **System status → Test connection ↻**
+
+On public DEMO hosts the key cards are hidden (`NOT ON THIS HOST`). On `127.0.0.1:8765` they must stay visible. If the badge reads **NOT ON THIS HOST**, Safari is not on the Mac server (wrong URL / `?demo=1`).
+
+### No-Terminal check: does the desk already recognise a key?
+
+With Market Desk running and Safari on `http://127.0.0.1:8765` (no `?demo=1`):
+
+1. Look at the **bottom-left sidebar** status: if it says **“Finnhub key missing”**, the desk does **not** see a key.
+2. Open **Settings** → scroll to **Finnhub API key** → read the badge only:
+   - **SAVED LOCALLY** → key file present; do **not** re-paste unless clearing/replacing
+   - **NOT CONFIGURED** → no usable key yet
+3. Optional: same Settings page → **Test connection ↻** under System status (checks quote path; does not print the key)
+
+### If NOT CONFIGURED — click path to set the key
+
+1. Get a free key from Finnhub (finnhub.io/register) if needed — never paste it into chat/PR.
+2. Safari → Settings → Finnhub API key card → paste into **FINNHUB API KEY** → **Save key**
+3. Badge should flip to **SAVED LOCALLY**; sidebar should leave “Finnhub key missing”
+4. Click **Test connection ↻**
+5. Then Live Tape → AAPL → size filter 0 for the trade-table check
+
+### AAPL “No OHLC bars…” vs Live Tape (separate)
+
+| Issue | Blocks | Does **not** block |
+|-------|--------|---------------------|
+| No Finnhub key (`NOT CONFIGURED` / sidebar “Finnhub key missing”) | Live quotes, Live Tape collector / trade table, Finnhub news/company | — |
+| “No OHLC bars for AAPL in the snapshot or API” (`look43` candle path: empty `/api/saved-daily` then empty/denied `/api/candles`) | **Candle/OHLC** Overview chart style that needs daily bars | Live Tape **trade table** (uses Finnhub WS trades, not OHLC). Free Finnhub often has **no** US OHLC; Massive key or imported daily file fills that chart path |
+
+So: missing OHLC candles are a **chart-history** problem (Massive / import / paid Finnhub candle entitlement). They are **not** the Live Tape pass/fail criterion.
+
+### One next step on the Mac (do this first)
+
+**Open Settings → scroll to Finnhub API key → report only whether the badge says `SAVED LOCALLY` or `NOT CONFIGURED` (and whether the sidebar says “Finnhub key missing”).** Do not send the key. If NOT CONFIGURED, Save key as above, then continue Live Tape AAPL. Leave the OHLC candle message for after Finnhub is configured (optional Massive key for daily bars).
+
+---
+
+## PR #114 close-out — Mac Live Tape PASS + merge advice (Europe/London · Thu 10 Dec 2026 ~20:18)
+
+### Observed on William’s Mac (`8d0431f` ZIP)
+
+| Check | Result |
+|-------|--------|
+| Regular US hours · Live Tape · AAPL · fresh Finnhub trade · size &gt; 0 · original timestamp | **PASS** (Safari) |
+| Same row after refresh | **PASS** |
+| Both provider keys recognised by `/api/status` | **PASS** (configured) |
+| Overnight 21:00–04:00 ET live trade delivery | Still **UNVERIFIED** |
+| Ordinary Safari window later showed no data; private window worked | **Observed only** — **not** classified as a confirmed cache bug |
+
+Agent did not merge or deploy.
+
+### `8d0431f` → current head `01c7ec6`
+
+```
+01c7ec6 Document Mac ZIP Settings Finnhub path and separate AAPL OHLC vs Tape.
+```
+
+Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`, `api/`, `lib/`, or test product changes.
+
+**Retest before merge?** No product Live Tape retest is required for `01c7ec6` vs the verified `8d0431f` ZIP. Optional: skim Settings Finnhub badge still `SAVED LOCALLY` after pull — not a gate. Overnight coverage remains open and is **not** a merge blocker for this PR’s stated scope.
+
+**Merge readiness:** #114 is ready for William to merge when he chooses. Agent will not merge/deploy.
+
+---
+
+## Next: Live Horizons · slice 1 (blocked on #114 merge)
+
+**After** #114 lands on `main`, branch `cursor/live-horizons-tape-status-e9c8` from `main`.
+
+**Goal (Mac desk only · public demo untouched):** Live Tape shows three separate signals — (1) market session, (2) feed connection state, (3) time of last real trade for the selected stock. Connected-but-no-fresh-trades must say so. Keep last recorded rows visible during disconnect and label them clearly. Retry recovers without private window or re-entering a saved key. Try to reproduce ordinary Safari reload emptiness before changing cache behaviour. AAPL first. No chart overhaul / forecasts / paid APIs. Draft PR with screenshots, tests, and anything unverified on a real Mac.

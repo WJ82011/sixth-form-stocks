@@ -10,7 +10,7 @@
   // re-queued here with a different ?v= (that duplicated /ta-desk.css on cold load).
   const BOOT_SCRIPTS = [
     '/navigation.js',
-    '/market-hours.js',
+    '/market-hours.js?v=6.11.5-p5o2',
     '/chart-research.js',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
@@ -70,8 +70,8 @@
     },
     tape: {
       // replay before practice — Practice67 optionally drives Replay43.
-      scripts: ['/tape.js?v=5.5.1', '/replay43.js?v=6.11.5-p4', '/practice67.js?v=6.11.5-p4'],
-      styles: ['/tape.css?v=5.4.1'],
+      scripts: ['/tape.js?v=5.5.2-p5o', '/replay43.js?v=6.11.5-p4', '/practice67.js?v=6.11.5-p4'],
+      styles: ['/tape.css?v=5.4.2-p5o'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     home: {
@@ -199,7 +199,7 @@
 
   /** Scripts that used to ship in index.html — tests can grep this list. */
   const LEGACY_INDEX_SCRIPTS = [
-    '/market-hours.js',
+    '/market-hours.js?v=6.11.5-p5o2',
     '/chart-research.js',
     '/tape.js',
     '/compare.js',

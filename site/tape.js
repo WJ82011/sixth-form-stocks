@@ -1,4 +1,4 @@
-/* Live Tape 5.5.1 · Longer DEMO replay window (24H samples) · desk polish retained · no invented ticks. */
+/* Live Tape 5.5.2 · 23/5 Overnight schedule honesty · DEMO replay retained · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
@@ -216,10 +216,24 @@ function tapeSessionPill(s,compact=false){
     'MARKET CLOSED':'CLOSED',
     'PRE-MARKET':'PRE',
     'AFTER-HOURS':'AH',
+    'OVERNIGHT':'ON',
+    'SESSION BREAK':'BREAK',
     'HOURS UNKNOWN':'HOURS?'
   })[full]||full;
   const label=compact?short:full;
   return `<span class="tape-session-badge ${escapeHtml(s.market.state)}" title="${escapeHtml(s.market.detail)}">${escapeHtml(label)}</span>`;
+}
+function tapeSessionSummary(s){
+  const market=s.market||{};
+  // Exchange hours and Finnhub feed evidence stay separate — never call overnight "Live" or "Market closed".
+  if(market.state==='overnight'){
+    if(s.verified)return (market.detail||'Overnight session')+' · Confirmed Finnhub trade received recently';
+    return 'Overnight session · no live trades received';
+  }
+  if(market.state==='sessionbreak'){
+    return (market.detail||'8–9 pm ET session break')+' · '+(s.verified?'A confirmed Finnhub trade arrived recently':(s.feed||'NO LIVE TICK').toLowerCase());
+  }
+  return (market.detail||'HOURS UNKNOWN')+' · '+(s.verified?'A confirmed Finnhub trade arrived recently':(s.feed||'NO LIVE TICK').toLowerCase());
 }
 function tapeFeedPill(s){
   return `<span class="tape-feed-badge ${s.verified?'verified':'idle'}" title="${escapeHtml(s.verified?'Recent Finnhub trade with a reported size above zero':'No recent confirmed trade with a size above zero for this stock')}">${s.verified?'● LIVE':'○ '+escapeHtml(s.feed)}</span>`;
@@ -367,7 +381,7 @@ function tapeRenderSwitcher(force=false){
   const ms=nowMs();if(!force&&ms-T.lastSwitcherRender<4000)return;T.lastSwitcherRender=ms;
   const chosen=tapeSymbolIndicators(T.symbol),market=chosen.market;
   const badge=$('tape-market-status');badge.textContent=market.label;badge.className='tape-session-badge '+market.state;badge.title=market.detail;
-  $('tape-session-summary').textContent=market.detail+' · '+(chosen.verified?'A confirmed Finnhub trade arrived recently':chosen.feed.toLowerCase());
+  $('tape-session-summary').textContent=tapeSessionSummary(chosen);
   const fav=['AAPL','NVDA','MSFT','TSLA','GOOGL','AMZN','META','NFLX','AMD','PLTR'];
   const symbols=[...new Set([...fav.filter(sym=>E.watch.includes(sym)),T.symbol])].slice(0,11);
   if(symbols.length<6)for(const sym of E.watch){if(!symbols.includes(sym))symbols.push(sym);if(symbols.length>=10)break}
@@ -481,6 +495,10 @@ function tapeFullTime(t){return new Date(t).toLocaleString('en-GB',{day:'numeric
 function tapeOnView(){
   if(!T.setup)return;
   if(!tapeCanOpen(T.symbol))T.symbol=E.watch[0]||'AAPL';
+  // Venue (Nasdaq vs NYSE) is required for honest Overnight vs closed labels — load directory when needed.
+  if(typeof loadStockDirectory==='function'&&typeof stockDirectoryLoaded!=='undefined'&&!stockDirectoryLoaded&&!stockDirectoryError){
+    loadStockDirectory().then(()=>{if(E.view==='tape')tapeRenderSwitcher(true);}).catch(()=>{});
+  }
   tapeReload();
   tapeOnMarketData();
   tapeRenderSwitcher(true);

@@ -25,7 +25,7 @@ vm.runInContext(`tapeQuickStep(1)`,context);
 assert.equal(vm.runInContext('T.symbol',context),'NVDA');
 vm.runInContext(`tapeQuickStep(-1)`,context);
 assert.equal(vm.runInContext('T.symbol',context),'AAPL');
-assert(dom('tape-market-status').textContent.includes('MARKET')||dom('tape-market-status').textContent.includes('HOURS')||dom('tape-market-status').textContent.includes('PRE-')||dom('tape-market-status').textContent.includes('AFTER')); 
+assert(dom('tape-market-status').textContent.includes('MARKET')||dom('tape-market-status').textContent.includes('HOURS')||dom('tape-market-status').textContent.includes('PRE-')||dom('tape-market-status').textContent.includes('AFTER')||dom('tape-market-status').textContent.includes('OVERNIGHT')||dom('tape-market-status').textContent.includes('SESSION')); 
 assert(dom('tape-chart-no-data').textContent.includes('No confirmed trades'));
 const t=Date.now();
 vm.runInContext(`T.events=[{t:${t-20000},p:110,v:100,receivedAt:${t-19000}},{t:${t-10000},p:111,v:200,receivedAt:${t-9900}}];tapeRender();`,context);
@@ -90,4 +90,23 @@ vm.runInContext(`document.body.dataset.edition='professional';E.watch=['AAPL','N
 assert.equal(vm.runInContext('tapeMarqueeLimit()',context),16,'pro marquee breadth uses PUBLIC_QUOTE_MAX');
 vm.runInContext(`document.body.dataset.edition='signal';`,context);
 assert.ok(vm.runInContext('tapeMarqueeLimit()',context)<=14,'standard marquee stays calmer than pro max');
+// Overnight schedule badge stays separate from Finnhub feed honesty.
+vm.runInContext(
+  `if(typeof applyStockDirectory==='function')applyStockDirectory([{symbol:'AAPL',name:'Apple',listingName:'Apple',category:'Technology',exchange:'Nasdaq',currency:'USD'}]);
+   else DIRECTORY_BY_SYMBOL=Object.freeze({AAPL:{symbol:'AAPL',exchange:'Nasdaq',name:'Apple'}});
+   const overnightAt=new Date('2026-12-09T05:00:00Z');
+   const overnightInd=tapeSymbolIndicators('AAPL',overnightAt);
+   __overnightSummary=tapeSessionSummary(overnightInd);
+   __overnightLabel=overnightInd.market.label;
+   __overnightState=overnightInd.market.state;`,
+  context
+);
+assert.equal(vm.runInContext('__overnightState', context), 'overnight');
+assert.equal(vm.runInContext('__overnightLabel', context), 'OVERNIGHT');
+assert.equal(
+  vm.runInContext('__overnightSummary', context),
+  'Overnight session · no live trades received'
+);
+assert.ok(!String(vm.runInContext('__overnightSummary', context)).includes('Market closed'));
+assert.ok(!/^Live\b/i.test(vm.runInContext('__overnightSummary', context)));
 console.log('Live Tape marquee rebuild + DEMO honesty + denser cadence assertions passed');
