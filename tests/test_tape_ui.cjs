@@ -139,4 +139,13 @@ assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'), /async functi
 assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'), /api\('\/api\/status'\)/);
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'), /tape-status-stack/);
 assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'), /id="tape-status-session"/);
+assert.match(fs.readFileSync(path.join(dirname,'app.js'),'utf8'), /tapeOnConnection\(\)/);
+// Connection flips must refresh the Tape status stack without waiting on the 3s quote cycle.
+vm.runInContext(
+  `E.view='tape';E.wsOpen=false;E.configured=true;T.setup=true;T.pause=false;
+   let hits=0; const prev=tapeScheduleRefresh; tapeScheduleRefresh=()=>{hits++;};
+   syncConnectionUI(); __connHits=hits; tapeScheduleRefresh=prev;`,
+  context
+);
+assert.ok(vm.runInContext('__connHits', context) >= 1, 'syncConnectionUI invokes tapeOnConnection → tapeScheduleRefresh');
 console.log('Live Tape marquee rebuild + DEMO honesty + Live Horizons status stack assertions passed');

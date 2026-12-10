@@ -564,6 +564,7 @@ function syncConnectionUI(){
     $('diag-message').className='diag-result good';
     $('key-state').textContent='NOT ON THIS HOST';
     $('massive-key-state').textContent='NOT ON THIS HOST';
+    if(typeof tapeOnConnection==='function')tapeOnConnection();
     return;
   }
   const mode=currentMode();
@@ -584,6 +585,8 @@ function syncConnectionUI(){
   if(feed&&!E.demoMode){
     feed.textContent=mode==='live'?'LIVE · verified trade':mode==='quotes'?'QUOTE SNAPSHOTS':mode==='waiting'?'CONNECTED · awaiting trade':mode==='connecting'?'Connecting to Finnhub…':mode==='nokey'?'No Finnhub key in Settings':captions[mode];
   }
+  // Live Tape status stack (session / feed / last trade) refreshes when collector state flips.
+  if(typeof tapeOnConnection==='function')tapeOnConnection();
 }
 
 function moveFocusAfterViewChange(){
