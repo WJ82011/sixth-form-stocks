@@ -883,3 +883,57 @@ Do **not** paste the Finnhub key into chat. Capture only booleans / counts / one
 **Fail:** report the first failing layer (A Finnhub/collector · B save/`/api/tape` · C Safari render). Agent will fix only a reproduced desk bug + add a regression.
 
 **Does not count:** WS ping, connected badge, LIVE · CACHED quote motion, Vercel preview / `?demo=1` DEMO REPLAY.
+
+---
+
+## PR #114 follow-up — Mac ZIP launch + Finnhub Settings + AAPL OHLC (Europe/London · Thu 10 Dec 2026 ~18:30)
+
+William ran the GitHub ZIP of `8d0431f` via `Start Market Desk.command` → Safari `http://127.0.0.1:8765`, saw **“No OHLC bars for AAPL in the snapshot or API”**, and could not find a Finnhub field in Settings. Live trade still **UNVERIFIED** (agent has no Mac Safari).
+
+### ZIP launch path (expected)
+
+`Start Market Desk.command` only `cd`s to the unzipped folder and runs `python3 server.py`. That is the correct Mac workstation path. Keys are **not** inside the ZIP: they live in the Mac home folder `~/.marketdesk-reborn/finnhub_key` (and optional `massive_key`). A previous install’s key should still be picked up when `/api/status` reports `configured: true`.
+
+### Finnhub field — where it is
+
+This build **does** have a Finnhub key UI on Mac localhost:8765:
+
+- Sidebar → **Settings** (⚙), **not** “Sources & health”
+- Scroll **below** “Workspace appearance” to the card **DATA PROVIDER / Finnhub API key**
+- Field label **FINNHUB API KEY** (`#api-key`), **Save key**, badge `#key-state`
+- Same Settings page: **Massive** key card (optional, for daily OHLC history) and **System status → Test connection ↻**
+
+On public DEMO hosts the key cards are hidden (`NOT ON THIS HOST`). On `127.0.0.1:8765` they must stay visible. If the badge reads **NOT ON THIS HOST**, Safari is not on the Mac server (wrong URL / `?demo=1`).
+
+### No-Terminal check: does the desk already recognise a key?
+
+With Market Desk running and Safari on `http://127.0.0.1:8765` (no `?demo=1`):
+
+1. Look at the **bottom-left sidebar** status: if it says **“Finnhub key missing”**, the desk does **not** see a key.
+2. Open **Settings** → scroll to **Finnhub API key** → read the badge only:
+   - **SAVED LOCALLY** → key file present; do **not** re-paste unless clearing/replacing
+   - **NOT CONFIGURED** → no usable key yet
+3. Optional: same Settings page → **Test connection ↻** under System status (checks quote path; does not print the key)
+
+### If NOT CONFIGURED — click path to set the key
+
+1. Get a free key from Finnhub (finnhub.io/register) if needed — never paste it into chat/PR.
+2. Safari → Settings → Finnhub API key card → paste into **FINNHUB API KEY** → **Save key**
+3. Badge should flip to **SAVED LOCALLY**; sidebar should leave “Finnhub key missing”
+4. Click **Test connection ↻**
+5. Then Live Tape → AAPL → size filter 0 for the trade-table check
+
+### AAPL “No OHLC bars…” vs Live Tape (separate)
+
+| Issue | Blocks | Does **not** block |
+|-------|--------|---------------------|
+| No Finnhub key (`NOT CONFIGURED` / sidebar “Finnhub key missing”) | Live quotes, Live Tape collector / trade table, Finnhub news/company | — |
+| “No OHLC bars for AAPL in the snapshot or API” (`look43` candle path: empty `/api/saved-daily` then empty/denied `/api/candles`) | **Candle/OHLC** Overview chart style that needs daily bars | Live Tape **trade table** (uses Finnhub WS trades, not OHLC). Free Finnhub often has **no** US OHLC; Massive key or imported daily file fills that chart path |
+
+So: missing OHLC candles are a **chart-history** problem (Massive / import / paid Finnhub candle entitlement). They are **not** the Live Tape pass/fail criterion.
+
+### One next step on the Mac (do this first)
+
+**Open Settings → scroll to Finnhub API key → report only whether the badge says `SAVED LOCALLY` or `NOT CONFIGURED` (and whether the sidebar says “Finnhub key missing”).** Do not send the key. If NOT CONFIGURED, Save key as above, then continue Live Tape AAPL. Leave the OHLC candle message for after Finnhub is configured (optional Massive key for daily bars).
+
+Safari Live Tape trade-table proof remains **UNVERIFIED** until William confirms a size&gt;0 row that survives reload.
