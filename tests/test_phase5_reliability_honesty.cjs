@@ -336,7 +336,7 @@ module.exports = (async () => {
 
     const mac = loadApp({ host: { demoMode: false }, tape: true });
     mac.run(
-      `E.watch=['AAPL'];E.configured=true;E.view='tape';E.demoMode=false;E.quotes.set('AAPL',{quote:{c:100,pc:99,o:98,h:101,l:97,t:Math.floor(Date.now()/1000),dp:1},receivedAt:Date.now(),demoMode:false,live:true,mode:'live'});`
+      `E.watch=['AAPL'];E.configured=true;E.wsOpen=true;E.subscribed=new Set(['AAPL']);E.view='tape';E.demoMode=false;E.quotes.set('AAPL',{quote:{c:100,pc:99,o:98,h:101,l:97,t:Math.floor(Date.now()/1000),dp:1},receivedAt:Date.now(),demoMode:false,live:true,mode:'live'});`
     );
     mac.run('tapeSetup();');
     mac.run(

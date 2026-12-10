@@ -261,8 +261,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 3 | **Merged** via PR #107 at `84ee5e0` — walkthrough shipped; broader chrome calm-down still open |
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
 | Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
-| 23/5 Overnight (#114) | **Ready for William to merge** · Mac regular-hours AAPL Live Tape PASS on `8d0431f`; overnight still unverified; agent will not merge |
-| Live Horizons slice 1 | **Queued** — start after #114 merges (Tape session / feed / last-trade status) |
+| 23/5 Overnight (#114) | **Merged** via #114 / `9317654` · overnight live prints still unverified |
+| Live Horizons slice 1 | **In PR** — `cursor/live-horizons-tape-status-e9c8` (Tape session / feed / last-trade status) |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -968,8 +968,26 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ---
 
-## Next: Live Horizons · slice 1 (blocked on #114 merge)
+## Active: Live Horizons · slice 1 (Live Tape status clarity)
 
-**After** #114 lands on `main`, branch `cursor/live-horizons-tape-status-e9c8` from `main`.
+**Branch:** `cursor/live-horizons-tape-status-e9c8` from `main` @ `9317654` (#114 merged).
 
 **Goal (Mac desk only · public demo untouched):** Live Tape shows three separate signals — (1) market session, (2) feed connection state, (3) time of last real trade for the selected stock. Connected-but-no-fresh-trades must say so. Keep last recorded rows visible during disconnect and label them clearly. Retry recovers without private window or re-entering a saved key. Try to reproduce ordinary Safari reload emptiness before changing cache behaviour. AAPL first. No chart overhaul / forecasts / paid APIs. Draft PR with screenshots, tests, and anything unverified on a real Mac.
+
+### Implementation handback — Live Horizons slice 1
+
+**Product**
+- `site/index.html` + `site/tape.css`: `tape-status-stack` with Market session / Feed connection / Last real trade; Connection panel mirrors the three.
+- `site/tape.js` (`5.5.3-lh1`): `tapeStatusParts()`; session summary is session-only; feed pill is connection-only (`CONNECTED · NO FRESH TRADES` when open with no tick); disconnect labels recorded rows + banner; `tapeReconnect()` re-reads `/api/status` then `connectWS` + `tapeReload` without forcing Settings when the saved key is still present.
+- Cache-bust: `view-loader.js?v=6.11.5-lh1`, `tape.js?v=5.5.3-lh1`, `tape.css?v=5.4.3-lh1`.
+- Public DEMO REPLAY pathway unchanged.
+
+**Verified on this cloud Mac desk (Chromium · localhost:8765 · AAPL · keys via `/api/status`)**
+- Status stack + Connection panel show session / CONNECTED / LIVE last trade separately.
+- Soft reload: configured stays true; Reconnect recovers without Settings or key re-entry; recorded rows survive.
+- Client-side pulse abort: feed shows reconnecting; last trade reads “Recorded while disconnected …”; Reconnect restores LIVE.
+- Static `tape.js` already `Cache-Control: no-cache`; API `no-store`. **No cache-header change** — ordinary Safari empty / private OK still **unverified** on a real Mac Safari window.
+
+**Tests:** `node tests/run_javascript.cjs` green; `PLAYWRIGHT=0 python3 tests/run_all.py` green.
+
+**Out of scope / still open:** overnight live delivery; real Safari Mac emptiness; chart overhaul; forecasts; paid APIs; public demo edits.

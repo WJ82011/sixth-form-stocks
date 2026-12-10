@@ -33,7 +33,7 @@ assert.equal(dom('tape-metric-count').textContent,'2');
 assert.equal(dom('tape-metric-volume').textContent,'300');
 assert(dom('tape-metric-vwap').textContent.includes('110.67'));
 assert(dom('tape-metric-move').textContent.includes('0.91%'));
-assert(dom('tape-trades-body').innerHTML.includes('TRADE'));
+assert(/TRADE|RECORDED/.test(dom('tape-trades-body').innerHTML),'trade rows label TRADE or RECORDED');
 vm.runInContext('tapeTogglePause()',context);assert.equal(dom('tape-pause')['aria-pressed'],'true');
 vm.runInContext('tapeTogglePause()',context);assert.equal(dom('tape-pause')['aria-pressed'],'false');
 vm.runInContext('tapeExpand(true)',context);assert(dom('tape-chart-panel').classList.contains('tape-expanded'));
@@ -103,10 +103,40 @@ vm.runInContext(
 );
 assert.equal(vm.runInContext('__overnightState', context), 'overnight');
 assert.equal(vm.runInContext('__overnightLabel', context), 'OVERNIGHT');
-assert.equal(
-  vm.runInContext('__overnightSummary', context),
-  'Overnight session · no live trades received'
-);
+assert.match(String(vm.runInContext('__overnightSummary', context)), /Overnight/i);
+assert.ok(!String(vm.runInContext('__overnightSummary', context)).includes('no live trades'));
 assert.ok(!String(vm.runInContext('__overnightSummary', context)).includes('Market closed'));
 assert.ok(!/^Live\b/i.test(vm.runInContext('__overnightSummary', context)));
-console.log('Live Tape marquee rebuild + DEMO honesty + denser cadence assertions passed');
+
+// Live Horizons slice 1 — session / feed / last-trade stay separate on the Mac desk.
+vm.runInContext(
+  `E.demoMode=false;E.configured=true;E.wsOpen=true;E.subscribed=new Set(['AAPL']);E.trades.clear();
+   T.symbol='AAPL';T.events=[];T.lastSeenTrade=null;T.loading=false;
+   const parts=tapeStatusParts(new Date('2026-12-09T15:00:00Z'));
+   __statusSession=parts.session;__statusFeed=parts.feed;__statusLast=parts.lastTrade;
+   tapeRenderHealth();`,
+  context
+);
+assert.match(String(vm.runInContext('__statusFeed', context)), /CONNECTED/i);
+assert.match(String(vm.runInContext('__statusLast', context)), /Connected · no fresh trades for AAPL/i);
+assert.ok(!/VERIFIED TRADE STREAM/i.test(dom('tape-feed-pill').textContent));
+assert.match(dom('tape-feed-pill').textContent, /CONNECTED · NO FRESH TRADES/i);
+assert.equal(dom('tape-status-feed').textContent, vm.runInContext('__statusFeed', context));
+assert.equal(dom('tape-status-last-trade').textContent, vm.runInContext('__statusLast', context));
+assert.ok(dom('tape-health-session').textContent.length > 3);
+
+// Disconnect keeps recorded rows labelled; Retry re-probes /api/status (no forced Settings when configured).
+vm.runInContext(
+  `E.wsOpen=false;E.configured=true;T.events=[{t:${t}-5000,p:111,v:50,id:2}];T.lastSeenTrade=T.events[0];
+   tapeRenderTrades(tapeVisible());tapeRenderHealth();`,
+  context
+);
+assert.match(dom('tape-trades-body').innerHTML, /RECORDED/);
+assert.match(dom('tape-trades-banner').textContent, /FEED DISCONNECTED/i);
+assert.equal(dom('tape-trades-banner').hidden, false);
+assert.match(String(dom('tape-trades-mode-badge').textContent), /DISCONNECTED/i);
+assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'), /async function tapeReconnect/);
+assert.match(fs.readFileSync(path.join(dirname,'tape.js'),'utf8'), /api\('\/api\/status'\)/);
+assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'), /tape-status-stack/);
+assert.match(fs.readFileSync(path.join(dirname,'index.html'),'utf8'), /id="tape-status-session"/);
+console.log('Live Tape marquee rebuild + DEMO honesty + Live Horizons status stack assertions passed');
