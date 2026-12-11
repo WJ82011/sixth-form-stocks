@@ -111,25 +111,6 @@ class Phase5LearningColdTests(unittest.TestCase):
         )
         page.wait_for_timeout(400)
 
-    def _goto_learning(self, page):
-        """Open Learning via changeView; CI can stall ensureView — preload + retry commit."""
-        # Learning is soft-hidden on public demo chrome; still use the same API nav uses.
-        page.evaluate(
-            '''async () => {
-              if (window.MarketDeskViews?.ensureView) await MarketDeskViews.ensureView("learning");
-              if (typeof changeView === "function") await changeView("learning");
-              if (document.querySelector(".view.active")?.id !== "view-learning"
-                  && typeof commitView === "function") {
-                commitView("learning");
-              }
-            }'''
-        )
-        page.wait_for_function(
-            '''() => document.querySelector(".view.active")?.id === "view-learning"
-                 && typeof Workbench40 !== "undefined"''',
-            timeout=60000,
-        )
-
     def test_cold_learning_loads_directory_without_helper_preload(self):
         """Open Learning via normal UI before Search/Stock Browser; no loadStockDirectory() helper."""
         with sync_playwright() as pw:
@@ -150,7 +131,13 @@ class Phase5LearningColdTests(unittest.TestCase):
             self.assertEqual(DirectoryProbeHandler.directory_hits, 0)
 
             # Real navigation path (changeView → commitView → Workbench40.open).
-            self._goto_learning(page)
+            # Learning is soft-hidden on public demo chrome, so click the same API
+            # nav buttons use — never call loadStockDirectory() from the test.
+            page.evaluate('async () => { await changeView("learning"); }')
+            page.wait_for_function(
+                '() => document.querySelector(".view.active")?.id === "view-learning"',
+                timeout=30000,
+            )
 
             page.wait_for_function(
                 '''() => {
@@ -191,7 +178,11 @@ class Phase5LearningColdTests(unittest.TestCase):
             # Phase 4: cold Overview must not fetch stock-directory.
             self.assertEqual(DirectoryProbeHandler.directory_hits, 0)
 
-            self._goto_learning(page)
+            page.evaluate('async () => { await changeView("learning"); }')
+            page.wait_for_function(
+                '''() => document.querySelector(".view.active")?.id === "view-learning"''',
+                timeout=30000,
+            )
             page.wait_for_function(
                 '''() => {
                   const msg = document.getElementById('learning40-message');
