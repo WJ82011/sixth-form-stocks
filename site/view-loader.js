@@ -70,8 +70,8 @@
     },
     tape: {
       // replay before practice — Practice67 optionally drives Replay43.
-      scripts: ['/tape.js?v=5.5.2-p5o', '/replay43.js?v=6.11.5-p4', '/practice67.js?v=6.11.5-p4'],
-      styles: ['/tape.css?v=5.4.2-p5o'],
+      scripts: ['/tape.js?v=5.5.4-lh1', '/replay43.js?v=6.11.5-p4', '/practice67.js?v=6.11.5-p4'],
+      styles: ['/tape.css?v=5.4.4-lh1'],
       after: () => { if (typeof tapeSetup === 'function') tapeSetup(); },
     },
     home: {

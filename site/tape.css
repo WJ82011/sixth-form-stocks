@@ -184,12 +184,34 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 #view-tape .tape-session-badge.sessionbreak{color:#e2b48a;background:#2c2418;border-color:#7a5a3a}
 #view-tape .tape-session-badge.closed{color:#9cabb5;background:#1a2730;border-color:#44515f}
 #view-tape .tape-session-badge.unknown{color:#9eacb7;background:#17252d;border-color:#3d5661}
+/* Live Horizons status stack — Mac desk only (hidden on public DEMO). */
+#view-tape .tape-mac-only[hidden]{display:none!important}
+#view-tape .tape-status-stack{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;
+  border-top:1px solid #2a405d;margin:0;padding:10px 16px;background:linear-gradient(180deg,#121c2a 0%,#0f1824 100%)
+}
+#view-tape .tape-status-stack:not([hidden]){display:grid}
+#view-tape .tape-status-cell{min-width:0;display:flex;flex-direction:column;gap:4px}
+#view-tape .tape-status-label{
+  color:#7f96ae;font-size:9px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase
+}
+#view-tape .tape-status-cell strong{
+  color:#e6eef6;font-size:11px;font-weight:700;line-height:1.45;overflow-wrap:anywhere
+}
+#view-tape .tape-status-cell[data-status="feed"] strong{color:#d7c48a}
+#view-tape .tape-status-cell[data-status="last-trade"] strong{color:#b7d7c8}
 #view-tape .tape-session-line{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   border-top:1px solid #2a405d;margin:0;padding:8px 16px;color:#8fa8c8;font-size:10px;line-height:1.6
 }
 #view-tape .tape-session-line a{color:#ead19c;text-decoration:none}
 #view-tape .tape-session-line a:hover{text-decoration:underline}
+#view-tape .tape-trades-disconnected .tape-trades-mode-badge.is-disconnected{
+  color:#e2b48a;border-color:#7a5a3a;background:#2c2418
+}
+#view-tape .tape-executed-disconnected{color:#e2b48a}
+#view-tape .tape-trade-disconnected td{opacity:.92}
+#view-tape .tape-trades-banner:not([hidden]){display:block}
 
 /* Autocomplete */
 #view-tape .tape-search-results{
@@ -710,6 +732,7 @@ body[data-edition="professional"] #view-tape .tape-feed-status{margin-top:10px;p
   #view-tape .tape-instruments-bar{justify-content:flex-start;padding:10px 12px 6px}
   #view-tape .tape-search-wrap{max-width:none}
   #view-tape .tape-session-line{gap:8px;padding:7px 12px}
+  #view-tape .tape-status-stack{grid-template-columns:1fr;gap:8px;padding:10px 12px}
   /* Single-column desk stack: quote → watchlist → chart → trades (no side-by-side crush).
      display:contents reparents panels — lock min-width so the marquee max-content track cannot blow the page out. */
   #view-tape .dashboard-grid.tape-grid,

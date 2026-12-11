@@ -1,4 +1,4 @@
-/* Live Tape 5.5.2 · 23/5 Overnight schedule honesty · DEMO replay retained · no invented ticks. */
+/* Live Tape 5.5.4 · Mac-only status stack · shared LIVE trade check · DEMO replay retained · no invented ticks. */
 'use strict';
 const TAPE_RANGES = Object.freeze({'1m':60000,'5m':300000,'15m':900000,'1h':3600000,'1d':86400000});
 /** Gap that still counts as one continuous observed segment.
@@ -200,11 +200,29 @@ const tapeTime = t => new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',min
 const tapeTimeMs = t => new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
 const tapeNum = n => Number(n).toLocaleString('en-GB',{maximumFractionDigits:2});
 const tapePrice = (sym,p) => fmtUnit(sym,p);
+function tapeMacDesk(){return !E.demoMode}
+/**
+ * Shared Live Tape LIVE gate — every "LIVE" trade indicator must pass this.
+ * Requires a fresh Finnhub trade for the symbol with size &gt; 0 and valid stamps.
+ * Connection alone, a cached REST quote, or a DEMO / recorded table row never counts.
+ */
+function tapeFreshLiveTrade(sym,at=new Date()){
+  if(E.demoMode||!safeSymbol(sym))return null;
+  const trade=E.trades.get(sym);
+  if(!trade)return null;
+  const ms=at.getTime();
+  if(!Number.isFinite(trade.v)||!(trade.v>0))return null;
+  if(!Number.isInteger(trade.t)||!Number.isInteger(trade.receivedAt))return null;
+  if(trade.receivedAt>ms+60000||trade.t>ms+60000)return null;
+  if(ms-trade.receivedAt>=180000||ms-trade.t>=300000)return null;
+  // Live stream context: a parked quote or offline memory print is not LIVE.
+  if(!E.wsOpen||!E.subscribed.has(sym))return null;
+  return trade;
+}
 // Scheduled exchange hours and actual streaming evidence are independent.
 function tapeSymbolIndicators(sym,at=new Date()){
   const market=typeof marketSessionFor==='function'?marketSessionFor(sym,at):{state:'unknown',label:'HOURS UNKNOWN',detail:'Exchange schedule not loaded',isOpen:false};
-  const trade=E.trades.get(sym),ms=at.getTime();
-  const verified=Boolean(E.wsOpen&&trade&&trade.v>0&&E.subscribed.has(sym)&&trade.receivedAt<=ms+60000&&ms-trade.receivedAt<180000&&ms-trade.t<300000&&trade.t<=ms+60000);
+  const verified=Boolean(tapeFreshLiveTrade(sym,at));
   const q=quoteFor(sym);
   const feed=verified?'LIVE TRADE':q?.type==='stale'?'STALE QUOTE':q?'QUOTE ONLY':E.wsOpen&&E.subscribed.has(sym)?'AWAITING TRADE':'NO LIVE TICK';
   return {market,verified,feed,quote:q};
@@ -225,7 +243,7 @@ function tapeSessionPill(s,compact=false){
 }
 function tapeSessionSummary(s){
   const market=s.market||{};
-  // Exchange hours and Finnhub feed evidence stay separate — never call overnight "Live" or "Market closed".
+  // Public + session line keep main copy (hours with trade evidence). Mac status stack uses sessionDetail.
   if(market.state==='overnight'){
     if(s.verified)return (market.detail||'Overnight session')+' · Confirmed Finnhub trade received recently';
     return 'Overnight session · no live trades received';
@@ -235,8 +253,47 @@ function tapeSessionSummary(s){
   }
   return (market.detail||'HOURS UNKNOWN')+' · '+(s.verified?'A confirmed Finnhub trade arrived recently':(s.feed||'NO LIVE TICK').toLowerCase());
 }
+function tapeSessionDetail(s){
+  const market=s.market||{};
+  if(market.state==='overnight')return market.detail||'Overnight session · 21:00–04:00 ET';
+  if(market.state==='sessionbreak')return market.detail||'8–9 pm ET session break';
+  return market.detail||market.label||'HOURS UNKNOWN';
+}
 function tapeFeedPill(s){
   return `<span class="tape-feed-badge ${s.verified?'verified':'idle'}" title="${escapeHtml(s.verified?'Recent Finnhub trade with a reported size above zero':'No recent confirmed trade with a size above zero for this stock')}">${s.verified?'● LIVE':'○ '+escapeHtml(s.feed)}</span>`;
+}
+/** Mac-desk-only session / feed / last-trade cells (hidden on public DEMO). */
+function tapeStatusParts(at=new Date()){
+  const s=tapeSymbolIndicators(T.symbol,at);
+  const liveTrade=tapeFreshLiveTrade(T.symbol,at);
+  const latest=E.trades.get(T.symbol);
+  const recorded=T.lastSeenTrade||T.events[T.events.length-1]||null;
+  const healthTrade=liveTrade||latest||recorded;
+  const connecting=E.configured&&!E.wsOpen;
+  const missingKey=!E.configured;
+  const loadingLive=T.loading;
+  const session=tapeSessionDetail(s);
+  let feed='STREAM NOT CONNECTED';
+  if(loadingLive)feed='LOADING · SAVED TRADES';
+  else if(E.wsOpen)feed='CONNECTED';
+  else if(missingKey)feed='NO FINNHUB KEY';
+  else if(connecting)feed=E.wsError||'CONNECTING';
+  else if(E.wsError)feed=E.wsError;
+  let lastTrade='—';
+  if(liveTrade){
+    lastTrade='LIVE · '+tapeTime(liveTrade.t);
+  }else if(healthTrade){
+    lastTrade=(E.wsOpen?'Last recorded · ':'Recorded while disconnected · ')+tapeFullTime(healthTrade.t);
+  }else if(E.wsOpen){
+    lastTrade='Connected · no fresh trades for '+T.symbol;
+  }else if(T.loading){
+    lastTrade='LOADING…';
+  }else if(missingKey){
+    lastTrade='None · add a Finnhub key for live prints';
+  }else{
+    lastTrade='None confirmed for '+T.symbol;
+  }
+  return {session,feed,lastTrade,live:Boolean(liveTrade),connecting,missingKey,loadingLive,healthTrade,s};
 }
 // Suggestions appear immediately from the local watchlist, then Finnhub's actual
 // /search endpoint supplies broader instrument choices. No guessed symbols.
@@ -643,7 +700,9 @@ function tapeExport(){
 }
 function tapeRenderMetrics(events){
   const n=events.length,first=events[0],last=events[n-1];
-  const isCurrent=!T.review&&!T.pause&&last&&E.wsOpen&&E.subscribed.has(T.symbol)&&nowMs()-last.receivedAt<180000&&nowMs()-last.t<300000;
+  const liveTrade=(!T.review&&!T.pause)?tapeFreshLiveTrade(T.symbol):null;
+  // LIVE only when the newest window print is that fresh Finnhub trade (not a quote / demo / stale row).
+  const isCurrent=Boolean(liveTrade&&last&&liveTrade.t===last.t&&Number(liveTrade.p)===Number(last.p)&&Number(liveTrade.v)===Number(last.v));
   const demo=tapeDemoReplayActive();
   const priceLabel=$('tape-metric-price-label');
   if(priceLabel)priceLabel.textContent=demo?'LAST DEMO REPLAY PRINT':'LAST CONFIRMED TRADE';
@@ -704,28 +763,35 @@ function tapeRenderMetrics(events){
 }
 function tapeSyncTradesHonesty(){
   const demo=tapeDemoReplayActive();
+  const disconnected=!demo&&!E.wsOpen&&T.events.length>0;
   const panel=$('tape-trades-panel');
-  if(panel)panel.classList.toggle('tape-trades-demo',demo);
+  if(panel){
+    panel.classList.toggle('tape-trades-demo',demo);
+    panel.classList.toggle('tape-trades-disconnected',disconnected);
+  }
   const eyebrow=$('tape-trades-eyebrow');
-  if(eyebrow)eyebrow.textContent=demo?'DEMO REPLAY · NOT LIVE PRINTS':'RECENT TRADES';
+  if(eyebrow)eyebrow.textContent=demo?'DEMO REPLAY · NOT LIVE PRINTS':disconnected?'RECORDED · FEED DISCONNECTED':'RECENT TRADES';
   const title=$('tape-trades-title');
-  if(title)title.textContent=demo?'Demo replay trades':'Recent recorded trades';
+  if(title)title.textContent=demo?'Demo replay trades':disconnected?'Recorded trades (feed disconnected)':'Recent recorded trades';
   const badge=$('tape-trades-mode-badge');
   if(badge){
     badge.hidden=false;
-    badge.textContent=demo?'● DEMO REPLAY':'● RECORDED FEED';
-    badge.className='tape-trades-mode-badge'+(demo?' is-demo':' is-live');
+    badge.textContent=demo?'● DEMO REPLAY':disconnected?'● RECORDED · DISCONNECTED':'● RECORDED FEED';
+    badge.className='tape-trades-mode-badge'+(demo?' is-demo':disconnected?' is-disconnected':' is-live');
   }
   const banner=$('tape-trades-banner');
   if(banner){
-    banner.hidden=!demo;
+    banner.hidden=!(demo||disconnected);
     if(demo)banner.textContent='DEMO REPLAY · NOT LIVE PRINTS · remapped sample rows from the admissions bundle. LIVE · CACHED quotes above are a separate Finnhub REST last — never treat these rows as live ticks.';
+    else if(disconnected)banner.textContent='RECORDED ROWS · FEED DISCONNECTED · last prints stay visible. Reconnect uses the Finnhub key already saved on this Mac — no private window or re-entry required when /api/status still sees it.';
   }
   const foot=$('tape-table-foot');
   if(foot){
     foot.textContent=demo
       ?'These times are remapped DEMO sample clocks for admissions — not Finnhub trade stamps, and not live prints. LIVE · CACHED quotes live in the hero / marquee / chips above.'
-      :'Trade times come from Finnhub. The list only includes trades your app received. Pausing the display still records incoming trades while the app runs.';
+      :disconnected
+        ?'These rows were recorded earlier. The feed is not connected now — times stay as Finnhub reported them. Reconnect keeps this table until fresh trades arrive.'
+        :'Trade times come from Finnhub. The list only includes trades your app received. Pausing the display still records incoming trades while the app runs.';
   }
 }
 function tapeRenderTrades(events){
@@ -764,8 +830,9 @@ function tapeRenderTrades(events){
     }
     return;
   }
-  const feedLabel=E.demoMode?'● DEMO REPLAY':'● TRADE';
-  const signature=T.symbol+'|'+T.range+'|'+T.minSize+'|demo:'+(E.demoMode?1:0)+'|'+matching.map(index=>{
+  const disconnected=!E.demoMode&&!E.wsOpen;
+  const feedLabel=E.demoMode?'● DEMO REPLAY':disconnected?'● RECORDED':'● TRADE';
+  const signature=T.symbol+'|'+T.range+'|'+T.minSize+'|demo:'+(E.demoMode?1:0)+'|disc:'+(disconnected?1:0)+'|'+matching.map(index=>{
     const e=events[index];return e.id||(e.t+':'+e.p+':'+e.v);
   }).join(',');
   if(signature===T.lastTradeSignature)return;
@@ -776,7 +843,8 @@ function tapeRenderTrades(events){
     const delta=prior?e.p-prior.p:null;
     const newest=row===0?' tape-row-new':'';
     const demoRow=E.demoMode?' tape-trade-demo':'';
-    return `<tr class="tape-trade-row${newest}${demoRow}"><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${E.demoMode?'DEMO clock · ':''}${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':''}">${feedLabel}</span></td></tr>`;
+    const discRow=disconnected?' tape-trade-disconnected':'';
+    return `<tr class="tape-trade-row${newest}${demoRow}${discRow}"><td class="tape-mono"><span>${tapeTimeMs(e.t)}</span><small>${E.demoMode?'DEMO clock · ':disconnected?'Recorded · ':''}${new Date(e.t).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</small></td><td class="tape-mono tape-table-price">${escapeHtml(tapePrice(T.symbol,e.p))}</td><td class="tape-mono">${tapeNum(e.v)}</td><td class="tape-mono ${delta===null?'':signClass(delta)}">${delta===null?'—':(delta>0?'+':'')+delta.toFixed(3)}</td><td><span class="tape-executed ${E.demoMode?'tape-executed-demo':disconnected?'tape-executed-disconnected':''}">${feedLabel}</span></td></tr>`;
   }).join('');
   requestAnimationFrame(()=>body.classList.remove('tape-table-flash'));
 }
@@ -980,43 +1048,82 @@ function tapeRenderMarquee(){
   tapeRenderQuoteHero();
 }
 function tapeRenderHealth(){
-  const latest=E.trades.get(T.symbol),quote=E.quotes.get(T.symbol);
+  const quote=E.quotes.get(T.symbol);
   const demoReplay=E.demoMode&&T.events.length>0;
   const demoWaiting=E.demoMode&&(T.loading||!T.events.length);
-  const live=!demoReplay&&!demoWaiting&&E.wsOpen&&E.subscribed.has(T.symbol)&&latest&&nowMs()-latest.receivedAt<180000&&nowMs()-latest.t<300000;
+  const liveTrade=tapeFreshLiveTrade(T.symbol);
+  const live=Boolean(liveTrade);
   const connecting=!demoReplay&&!demoWaiting&&E.configured&&!E.wsOpen;
   const missingKey=!demoReplay&&!demoWaiting&&!E.configured;
   const loadingLive=!demoReplay&&!demoWaiting&&T.loading;
-  // One honest pill string — demo-polish must not fight this label.
-  const pill=live?'● VERIFIED TRADE STREAM'
-    :loadingLive?'● LOADING SAVED TRADES'
-    :demoReplay?'● DEMO TAPE · BUNDLED REPLAY'
-    :demoWaiting?'● DEMO TAPE · LOADING'
-    :E.wsOpen?'● CONNECTED / AWAITING TRADE'
-    :connecting?'● CONNECTING TO FINNHUB'
-    :missingKey?'● NO FINNHUB KEY'
-    :'● STREAM NOT CONNECTED';
+  const mac=tapeMacDesk();
+  const stack=$('tape-status-stack');
+  const sessionRow=$('tape-health-session-row');
+  if(stack)stack.hidden=!mac;
+  if(sessionRow)sessionRow.hidden=!mac;
+  const wsLabel=$('tape-ws-status-label');
+  const tradeLabel=$('tape-health-trade-label');
+  if(wsLabel)wsLabel.textContent=mac?'Feed connection':'Live feed';
+  if(tradeLabel)tradeLabel.textContent=mac?'Last real trade':'Latest confirmed trade';
+
+  // Public demo keeps main pill labels; Mac separates feed connection from LIVE trade.
+  let pill;
+  if(mac){
+    pill=loadingLive?'● LOADING SAVED TRADES'
+      :E.wsOpen?(live?'● FEED CONNECTED':'● CONNECTED · NO FRESH TRADES')
+      :connecting?'● CONNECTING TO FINNHUB'
+      :missingKey?'● NO FINNHUB KEY'
+      :'● STREAM NOT CONNECTED';
+  }else{
+    pill=live?'● VERIFIED TRADE STREAM'
+      :loadingLive?'● LOADING SAVED TRADES'
+      :demoReplay?'● DEMO TAPE · BUNDLED REPLAY'
+      :demoWaiting?'● DEMO TAPE · LOADING'
+      :E.wsOpen?'● CONNECTED / AWAITING TRADE'
+      :connecting?'● CONNECTING TO FINNHUB'
+      :missingKey?'● NO FINNHUB KEY'
+      :'● STREAM NOT CONNECTED';
+  }
   const pillEl=$('tape-feed-pill');
   pillEl.textContent=pill;
   pillEl.className='tape-feed-pill '+(live?'tape-pill-live tape-pill-pulse':demoReplay||demoWaiting||loadingLive?'tape-pill-demo':E.wsOpen||connecting?'tape-pill-idle tape-pill-pulse-soft':'tape-pill-offline');
   $('tape-health-dot').className='tape-health-dot '+(live?'healthy':demoReplay||demoWaiting||connecting||E.wsOpen||loadingLive?'idle':'offline');
-  $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':loadingLive?'LOADING · SAVED TRADES':E.wsOpen?'CONNECTED · TRANSPORT ONLY':missingKey?'NO FINNHUB KEY':E.wsError||(connecting?'CONNECTING':'DISCONNECTED');
-  // Demo replay lives in T.events, not the live E.trades map — avoid "NONE CONFIRMED" while the table is full.
-  const healthTrade=latest||T.lastSeenTrade||T.events[T.events.length-1]||null;
-  $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):(T.loading?'LOADING…':'NONE CONFIRMED');
+
+  const recorded=T.lastSeenTrade||T.events[T.events.length-1]||null;
+  const healthTrade=liveTrade||E.trades.get(T.symbol)||recorded;
+  if(mac){
+    const parts=tapeStatusParts();
+    const sessionEl=$('tape-status-session');
+    if(sessionEl)sessionEl.textContent=parts.session;
+    const feedEl=$('tape-status-feed');
+    if(feedEl)feedEl.textContent=parts.feed;
+    const lastEl=$('tape-status-last-trade');
+    if(lastEl)lastEl.textContent=parts.lastTrade;
+    const healthSession=$('tape-health-session');
+    if(healthSession)healthSession.textContent=parts.session;
+    $('tape-ws-status').textContent=parts.feed;
+    $('tape-health-trade').textContent=parts.lastTrade;
+  }else{
+    $('tape-ws-status').textContent=demoReplay||demoWaiting?'BUNDLED REPLAY · NOT FINNHUB':loadingLive?'LOADING · SAVED TRADES':E.wsOpen?'CONNECTED · TRANSPORT ONLY':missingKey?'NO FINNHUB KEY':E.wsError||(connecting?'CONNECTING':'DISCONNECTED');
+    $('tape-health-trade').textContent=healthTrade?(live?'LIVE TRADE · ':E.demoMode?'DEMO REPLAY · ':'LAST OBSERVED · ')+tapeTime(healthTrade.t):(T.loading?'LOADING…':'NONE CONFIRMED');
+  }
   const quoteBadge=typeof quoteModeBadge==='function'?quoteModeBadge(T.symbol):null;
   $('tape-quote-status').textContent=quote?.quote
     ?((quoteBadge?.text||(nowMs()-quote.quote.t*1000>900000?'STALE REST QUOTE':'REST QUOTE'))+' · '+elapsed(quote.quote.t*1000))
     :'NO QUOTE';
-  // Demo remapped clocks look "fresh" by design — never present that as live age.
   $('tape-event-age').textContent=healthTrade?(E.demoMode?'DEMO remapped · '+elapsed(healthTrade.t)+' (not live age)':elapsed(healthTrade.t)):'—';
+  const latest=E.trades.get(T.symbol);
   const latency=latest?latest.receivedAt-latest.t:null;
   $('tape-latency').textContent=latency!==null&&latency>=0?Math.round(latency)+' ms · approximate':E.demoMode&&healthTrade?'DEMO · remapped':'—';
   const providerRow=typeof document.querySelector==='function'
     ?document.querySelector('#view-tape .tape-health-rows > div:first-child strong')
     :null;
   if(providerRow)providerRow.textContent=E.demoMode?(typeof publicLiveQuotes==='function'&&publicLiveQuotes()?'FINNHUB QUOTES · DEMO TRADES':'DEMO BUNDLE'):'FINNHUB';
-  $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. The quote hero / marquee may show LIVE · CACHED Finnhub REST lasts — that is the live signal. Trade rows stay DEMO REPLAY, not live prints. True tick tape needs Finnhub WebSocket via server.py on your Mac.':loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. The table stays empty until the recorded tape arrives — no invented ticks.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':connecting?'Opening the Finnhub WebSocket. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings for live trades on server.py. Public demo hosts stay DEMO / SNAPSHOT without inventing ticks.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
+  if(mac){
+    $('tape-connection-help').textContent=T.lastError||(loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. Existing recorded rows stay visible; no invented ticks.':live?'A fresh Finnhub trade with size above zero arrived for this stock. Connection or a REST quote alone is not LIVE.':E.wsOpen?'Feed connected. No fresh qualifying trade for '+T.symbol+' yet — a REST quote is not proof of an execution.':connecting?'Opening the Finnhub feed. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings once. Retry re-reads the saved key from this Mac — no private window required when /api/status still sees it.':'Feed disconnected. Recorded rows above stay labelled until Reconnect recovers the stream.');
+  }else{
+    $('tape-connection-help').textContent=T.lastError||(demoReplay||demoWaiting?'DEMO TAPE · remapped sample trades from the admissions bundle. The quote hero / marquee may show LIVE · CACHED Finnhub REST lasts — that is the live signal. Trade rows stay DEMO REPLAY, not live prints. True tick tape needs Finnhub WebSocket via server.py on your Mac.':loadingLive?'Loading saved Finnhub trades for '+T.symbol+'. The table stays empty until the recorded tape arrives — no invented ticks.':live?'A Finnhub trade with a size above zero has arrived. Your feed may cover only markets included in your plan.':E.wsOpen?'Transport open. No qualifying recent trade for this symbol; a REST quote is not proof of an execution.':connecting?'Opening the Finnhub WebSocket. Quotes may already be LIVE · CACHED; trade ticks arrive only after the stream confirms.':missingKey?'Add a free Finnhub key in Settings for live trades on server.py. Public demo hosts stay DEMO / SNAPSHOT without inventing ticks.':'No Finnhub trade stream on this host. REST quotes stay LIVE · CACHED / SNAPSHOT; the table stays DEMO without server.py.');
+  }
 }
 function tapeRender(){
   if(!T.setup||E.view!=='tape'||T.pause)return;
@@ -1312,13 +1419,46 @@ function tapeDraw(events=null){
   T.chartLayout={left,right,start,end,width:w,duration,fitted:T.plotFitted,candleWidth};
 }
 
+async function tapeReconnect(){
+  if(E.demoMode){
+    await tapeReload();
+    toast('Reloaded bundled tape replay for this symbol.');
+    return;
+  }
+  // Re-read saved Finnhub presence from the Mac server before deciding Settings.
+  // Ordinary Safari reload emptiness has been observed; Retry must not force a private
+  // window or key re-entry when /api/status still reports configured.
+  try{
+    const status=await api('/api/status');
+    E.configured=Boolean(status.configured);
+    E.massiveConfigured=Boolean(status.massive_configured);
+    if(typeof syncConnectionUI==='function')syncConnectionUI();
+  }catch(err){
+    T.lastError='Could not refresh key status: '+err.message;
+    tapeRenderHealth();
+    toast('Local server unreachable — start server.py, then Retry. Saved key is not cleared.');
+    return;
+  }
+  if(!E.configured){
+    changeView('settings');
+    toast('No Finnhub key saved on this Mac yet. Add it once in Settings; later Retries reuse it.');
+    tapeRenderHealth();
+    return;
+  }
+  // Keep last recorded rows visible while the feed comes back.
+  connectWS();
+  tapeRenderHealth();
+  if(typeof tapeSyncTradesHonesty==='function')tapeSyncTradesHonesty();
+  await tapeReload();
+  toast('Finnhub reconnect requested with the saved key · auto-retry stays on. Wait for a fresh trade before calling it live.');
+}
 function tapeSetup(){
   if(T.setup)return;
   T.setup=true;
   const selected=savedJSON('md-tape-symbol','AAPL');
   T.symbol=typeof selected==='string'&&tapeCanOpen(selected)?selected:(E.watch.includes('AAPL')?'AAPL':E.watch[0]||'AAPL');
   $('tape-timezone').textContent='CHART TIME · '+(Intl.DateTimeFormat().resolvedOptions().timeZone||'LOCAL');
-  $('tape-reconnect').addEventListener('click',()=>{if(E.demoMode){tapeReload();toast('Reloaded bundled tape replay for this symbol.');return}if(!E.configured){changeView('settings');toast('Add a Finnhub key in Settings before reconnecting the trade stream.');return}connectWS();toast('Finnhub reconnect requested · auto-retry stays on. Wait for a verified trade before calling it live.')});
+  $('tape-reconnect').addEventListener('click',()=>{tapeReconnect();});
   $('tape-export').addEventListener('click',tapeExport);
   $('tape-review').addEventListener('click',()=>tapeLoadReview());
   $('tape-date').addEventListener('change',event=>tapeLoadReview(event.target.value));
