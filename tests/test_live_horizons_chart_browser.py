@@ -278,23 +278,17 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
         )
 
     def _click_range(self, page, rng: str):
-        # Prefer visible Look43 Home range buttons (Mac signal desk). Fall back to
-        # classic #overview-ranges only when that switch is on-screen.
-        clicked = page.evaluate(
-            '''(rng) => {
-              const look = document.querySelector('.look43-ranges button[data-look-range="'+rng+'"]');
-              const classic = document.querySelector('#overview-ranges button[data-range="'+rng+'"]');
-              const el = (look && look.getClientRects().length && look)
-                || (classic && classic.getClientRects().length && classic)
-                || look
-                || classic;
-              if (!el) return {ok:false};
-              el.click();
-              return {ok:true, via: el.dataset.lookRange ? "look" : "classic"};
-            }''',
-            rng,
-        )
-        self.assertTrue(clicked and clicked.get('ok'), f'no range button for {rng}: {clicked}')
+        # Playwright .click() on a visible control — fails if an overlay intercepts.
+        look = page.locator(f'.look43-ranges button[data-look-range="{rng}"]')
+        classic = page.locator(f'#overview-ranges button[data-range="{rng}"]')
+        target = None
+        if look.count() and look.first.is_visible():
+            target = look.first
+        elif classic.count() and classic.first.is_visible():
+            target = classic.first
+        self.assertIsNotNone(target, f'no visible range button for {rng}')
+        target.scroll_into_view_if_needed()
+        target.click(timeout=15000)
         _poll(
             page,
             f'''() => {{
@@ -428,17 +422,11 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             )
             nav_mid = page.evaluate('() => performance.getEntriesByType("navigation").length')
             ChartProbeHandler.daily_blocked = False
-            # Button may sit below the Look43 fold — scroll + DOM click (same handler as a real tap).
-            clicked_retry = page.evaluate(
-                '''() => {
-                  const btn = document.getElementById("chart-mac-retry");
-                  if (!btn || btn.hidden) return false;
-                  btn.scrollIntoView({block:"center", inline:"nearest"});
-                  btn.click();
-                  return true;
-                }'''
-            )
-            self.assertTrue(clicked_retry, 'Retry chart load button missing or still hidden')
+            # Real Playwright click — fails if Retry is covered or still display-hidden.
+            retry = page.locator('#chart-mac-retry')
+            retry.scroll_into_view_if_needed()
+            self.assertTrue(retry.is_visible(), 'Retry chart load must be visible before click')
+            retry.click(timeout=15000)
             _poll(
                 page,
                 '''() => {
@@ -484,7 +472,14 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                      && typeof ChartResearch !== "undefined"''',
                 timeout_ms=90000,
             )
-            page.evaluate('() => changeView("overview")')
+            page.evaluate(
+                '''() => {
+                  if (typeof E !== "undefined") E.forecastEnabled = false;
+                  const cb = document.getElementById("chart-show-forecast");
+                  if (cb) cb.checked = false;
+                  return changeView("overview");
+                }'''
+            )
             _poll(
                 page,
                 '''() => document.querySelector(".view.active")?.id === "view-overview"''',
@@ -497,13 +492,17 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                   return setChartRange("1Y");
                 }'''
             )
+            # Desk chrome may remount the panel (overview → home → desk-chart-mount).
+            # Wait until the canvas has a real on-screen box before hovering.
             _poll(
                 page,
                 '''() => {
                   const probe = window.MarketDeskChartProbe?.state?.() || {};
-                  return probe.demo === true
-                    && probe.points > 2
-                    && !document.querySelector(".chart-wrap.is-updating");
+                  const canvas = document.getElementById("overview-chart");
+                  if (!canvas || !(probe.demo === true && probe.points > 2)) return false;
+                  if (document.querySelector(".chart-wrap.is-updating")) return false;
+                  const rect = canvas.getBoundingClientRect();
+                  return rect.width > 40 && rect.height > 40;
                 }''',
                 timeout_ms=90000,
             )
@@ -511,37 +510,33 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             self.assertTrue(state['demo'])
             self.assertTrue(state['macHidden'], 'Mac status panel must stay hidden on public demo')
 
-            # Crosshair tip must match main public wording (Close ·), not Mac Price · Time ·.
-            tip = page.evaluate(
+            # drawChart uses bare Chart43?.… — ensure a declared global so tip paint cannot throw.
+            page.evaluate(
                 '''() => {
-                  const canvas = document.getElementById("overview-chart");
-                  if (!canvas) return { ok: false, reason: "no canvas" };
-                  const rect = canvas.getBoundingClientRect();
-                  const x = rect.left + rect.width * 0.55;
-                  const y = rect.top + rect.height * 0.4;
-                  canvas.dispatchEvent(new MouseEvent("mousemove", {clientX: x, clientY: y, bubbles: true}));
-                  const tip = document.getElementById("overview-tooltip");
-                  return {
-                    ok: true,
-                    text: tip ? tip.textContent : "",
-                    hidden: tip ? tip.classList.contains("hidden") : true,
-                    mac: typeof chartMacDesk === "function" ? chartMacDesk() : null,
-                  };
+                  if (typeof window.Chart43 === "undefined") window.Chart43 = null;
                 }'''
             )
-            self.assertTrue(tip.get('ok'), tip)
-            # Give rAF draw a beat.
-            time.sleep(0.35)
-            tip2 = page.evaluate(
+            canvas = page.locator('#overview-chart')
+            canvas.scroll_into_view_if_needed()
+            self.assertTrue(canvas.is_visible(), 'overview chart canvas must be visible for crosshair')
+            box = canvas.bounding_box()
+            self.assertTrue(box and box['width'] > 40 and box['height'] > 40, box)
+            # Hover the left price pane (not a forecast gutter) with a real Playwright pointer.
+            canvas.hover(position={'x': min(120, box['width'] * 0.18), 'y': box['height'] * 0.4})
+            tip_state = _poll(
+                page,
                 '''() => {
                   const tip = document.getElementById("overview-tooltip");
-                  return { text: tip ? tip.textContent : "", hidden: tip ? tip.classList.contains("hidden") : true };
-                }'''
+                  if (!tip || tip.classList.contains("hidden")) return null;
+                  const text = (tip.textContent || "").trim();
+                  return text ? { text, hidden: false } : null;
+                }''',
+                timeout_ms=15000,
             )
-            text = tip2.get('text') or ''
-            if not tip2.get('hidden') and text:
-                self.assertRegex(text, r'Close ·|O .* · H .* · L .* · C ', tip2)
-                self.assertNotRegex(text, r'^Price · .* · Time ·', tip2)
+            text = tip_state.get('text') or ''
+            self.assertTrue(text, 'crosshair tooltip must appear on public demo chart')
+            self.assertRegex(text, r'Close ·|O .* · H .* · L .* · C ', tip_state)
+            self.assertNotRegex(text, r'^Price · .* · Time ·', tip_state)
             # Source chrome must not expose Mac-only free-feed 1D wording on demo 1Y.
             self.assertNotRegex(
                 (state['overviewSource'] or '') + (state['macNotice'] or ''),
