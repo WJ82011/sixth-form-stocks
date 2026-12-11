@@ -1463,6 +1463,21 @@ function chartSeriesFreshness(packet,points,providerLabel){
   if(Number.isFinite(last))return 'AS OF '+new Date(last).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+(providerLabel?' · '+providerLabel:'');
   return providerLabel||'Unavailable';
 }
+/** Read-only probe for Chromium / offline harnesses (no secrets). */
+if(typeof window!=='undefined')window.MarketDeskChartProbe={
+  state(){
+    const points=Array.isArray(E.chartPoints)?E.chartPoints:[];
+    const research=window.ChartResearch;
+    return {
+      demo:Boolean(E.demoMode),
+      range:E.range||'',
+      chartSource:E.chartSource||'',
+      points:points.length,
+      segments:typeof research?.chartSegments==='function'?research.chartSegments(points,E.range||'1D').length:0,
+      gaps:typeof research?.chartGaps==='function'?research.chartGaps(points,E.range||'1D').length:0
+    };
+  }
+};
 
 function resetSessionReplay(){
   sessionRequest++;
@@ -2053,16 +2068,24 @@ function drawChart(){
       if(!yIsPercent&&candleBars?.length){
         const bar=candleBars.reduce((best,b)=>Math.abs(X(b.t)-mx)<Math.abs(X(best.t)-mx)?b:best,candleBars[0]);
         px=X(bar.t);py=Y(bar.c);
-        tipText=`Price · ${fmtUnit(E.selected,bar.c)} · Time · ${fmtChartStamp(bar.t,E.range)} · O ${fmtUnit(E.selected,bar.o)} · H ${fmtUnit(E.selected,bar.h)} · L ${fmtUnit(E.selected,bar.l)}`;
+        // Mac Live Horizons: explicit Price · Time. Public demo keeps main Close/OHLC tip wording.
+        tipText=chartMacDesk()
+          ?`Price · ${fmtUnit(E.selected,bar.c)} · Time · ${fmtChartStamp(bar.t,E.range)} · O ${fmtUnit(E.selected,bar.o)} · H ${fmtUnit(E.selected,bar.h)} · L ${fmtUnit(E.selected,bar.l)}`
+          :`O ${fmtUnit(E.selected,bar.o)} · H ${fmtUnit(E.selected,bar.h)} · L ${fmtUnit(E.selected,bar.l)} · C ${fmtUnit(E.selected,bar.c)} · ${fmtChartStamp(bar.t,E.range)}`;
       }else{
         const pick=points.reduce((best,p)=>Math.abs(X(p.t)-mx)<Math.abs(X(best.t)-mx)?p:best,points[0]);
         px=X(pick.t);py=Y(pick.p);
-        tipText=yIsPercent
-          ?`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}% · Time · ${fmtChartStamp(pick.t,E.range)}`
-          :`Price · ${fmtUnit(E.selected,pick.p)} · Time · ${fmtChartStamp(pick.t,E.range)}`;
-        if(yIsPercent&&compareSeries?.length){
-          const cmp=compareSeries.reduce((best,p)=>Math.abs(p.t-pick.t)<Math.abs(best.t-pick.t)?p:best,compareSeries[0]);
-          if(cmp)tipText=`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}% · ${E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}% · Time · ${fmtChartStamp(pick.t,E.range)}`;
+        if(yIsPercent){
+          tipText=`COMPARE % · ${E.selected} ${(pick.p>=0?'+':'')+pick.p.toFixed(2)}%`;
+          if(compareSeries?.length){
+            const cmp=compareSeries.reduce((best,p)=>Math.abs(p.t-pick.t)<Math.abs(best.t-pick.t)?p:best,compareSeries[0]);
+            if(cmp)tipText+=` · ${E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%`;
+          }
+          tipText+=(chartMacDesk()?' · Time · ':' · ')+fmtChartStamp(pick.t,E.range);
+        }else if(chartMacDesk()){
+          tipText=`Price · ${fmtUnit(E.selected,pick.p)} · Time · ${fmtChartStamp(pick.t,E.range)}`;
+        }else{
+          tipText=`Close · ${fmtUnit(E.selected,pick.p)} · ${fmtChartStamp(pick.t,E.range)}`;
         }
       }
       ctx.strokeStyle=isLight?'rgba(70,90,120,.45)':'rgba(180,205,230,.35)';ctx.lineWidth=1;ctx.setLineDash([]);

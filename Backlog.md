@@ -26,7 +26,7 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 - [x] **Overhaul Phase 5 slice 3 (Chromium browser smoke in CI)** — merged PR #112 (`bbb0632`): separate Ubuntu Chromium smoke job; Learning loads `stock-directory` on first open (no smoke preload); Retry recovers after one 503; index bumps `view-loader.js` so 7-day-cached loaders cannot pin old Workbench; cold Overview still skips directory. Snapshot preload deferral / renames still out of scope.
 - [x] **23/5 Overnight session honesty** — merged PR #114 (`9317654`): schedule + Christmas Eve + Mac Live Tape regular-hours AAPL size&gt;0. Overnight live prints still unverified. Ordinary Safari empty / private OK remains **observed**, not a confirmed cache bug.
 - [x] **Live Horizons · slice 1 — Live Tape status clarity** — merged PR #115 (`52f563a`): Mac-only session/feed/last-trade stack; shared `tapeFreshLiveTrade` LIVE gate; public Tape unchanged. Mac Safari refresh + overnight still unverified.
-- [ ] **Live Horizons · slice 2 — Mac AAPL Overview chart (1D/1M/1Y)** — draft PR: Mac-only source/freshness panel, honest 1D free-feed messaging, crosshair price+time; Live Tape + public demo untouched.
+- [ ] **Live Horizons · slice 2 — Mac AAPL Overview chart (1D/1M/1Y)** — draft PR #116: Mac-only source/freshness panel, honest 1D free-feed messaging, Mac Price·Time tip (demo keeps Close·); Chromium browser smoke for ranges/reload/retry/gap + public tip parity; Live Tape untouched. Keep draft until William marks ready.
 - [ ] Prefer honesty / live-wiring / accessibility fixes over unrelated side projects.
 - [ ] When adding UI that uses a framework, CSS toolkit, or chart library, query Context7 first; verify pages/charts with Playwright MCP when practical.
 

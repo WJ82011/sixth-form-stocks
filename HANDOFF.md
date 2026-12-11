@@ -987,15 +987,17 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 - Mac-only `#chart-mac-status` on Overview: Range / Series source / Freshness / Gaps + notice + **Retry chart load** (hidden on public DEMO).
 - Mac **1D**: tries Massive completed-session minutes via `/api/v3/equity-session`. On success → labelled MASSIVE session minutes; missing minutes stay empty. On failure → honest “free feed cannot supply live 1D bars”; local observations only; **no REST quote fill**.
 - Mac **1M / 1Y**: existing Massive/Finnhub daily path with Mac status chrome for source + freshness; gaps left empty (no invented closes).
-- Crosshair tip format: `Price · … · Time · …` (candle mode includes OHLC after price/time).
+- Crosshair tip: Mac `Price · … · Time · …`; public demo keeps main `Close · …` / OHLC wording (Mac-only new tip chrome).
 - Cache-bust: `app.js?v=6.11.6-lh2`, `view-loader.js?v=6.11.6-lh2`, `modern.css?v=6.11.6-lh2`.
 - Live Tape / public demo chart behaviour left alone.
 
-**Verified on this cloud Mac desk (Chromium · localhost:8765 · AAPL · keys configured)**
+**Verified — real provider data (Chromium · localhost:8765 · AAPL · Finnhub + Massive keys)**
 - 1Y / 1M: MASSIVE EOD daily closes · status panel visible · crosshair price+time on 1M.
 - 1D: MASSIVE completed-session minutes when available · gaps counted · tip `Price · … · Time · …`.
 - Static `?demo=1` host: `#chart-mac-status` stays hidden.
 
-**Tests:** `tests/test_live_horizons_chart.cjs` (demo hidden, 1Y source/freshness, 1D unavailable honesty + retry, session minutes, failed daily recovery + range switch); `node tests/run_javascript.cjs` green; `PLAYWRIGHT=0 python3 tests/run_all.py` green.
+**Verified — fixture / offline harness (no live provider calls)**
+- Chromium `tests/test_live_horizons_chart_browser.py` (in `run_browser_smoke_ci.py`): opens AAPL on Mac signal Home, clicks Look43 **1D → 1M → 1Y**, reload source agreement, one failed daily history + visible **Retry** without reload, gapped 1D → ≥2 segments / ≥1 gap (not drawn across), public `?demo=1` tip stays `Close ·` and Mac panel hidden.
+- `tests/test_live_horizons_chart.cjs` + tip locks in admissions/chart_integrity; `node tests/run_javascript.cjs` green; `PLAYWRIGHT=0 python3 tests/run_all.py` green.
 
-**Out of scope / still open:** Live Tape changes; public demo edits; forecasts; paid APIs; overnight live delivery; William’s real Safari Mac refresh confirmation.
+**Out of scope / still open:** Live Tape changes; public demo product edits; forecasts; paid APIs; overnight live delivery; William’s real Safari Mac refresh confirmation. Keep PR **draft** until he marks ready — no merge/deploy.

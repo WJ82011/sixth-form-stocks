@@ -26,7 +26,9 @@ assert.match(app, /function chartMacRetry\(/);
 assert.match(app, /Free Finnhub \+ Massive Basic cannot supply a live 1D/);
 assert.match(app, /LOCAL OBSERVATIONS · FREE FEED HAS NO LIVE 1D BARS/);
 assert.match(app, /Price · \$\{fmtUnit\(E\.selected,pick\.p\)\} · Time · \$\{fmtChartStamp/);
-assert.match(app, /Price · \$\{fmtUnit\(E\.selected,bar\.c\)\} · Time · \$\{fmtChartStamp/);
+assert.match(app, /Close · \$\{fmtUnit\(E\.selected,pick\.p\)\} · \$\{fmtChartStamp/);
+assert.match(app, /chartMacDesk\(\)\s*\n?\s*\?`Price ·/);
+assert.match(app, /O \$\{fmtUnit\(E\.selected,bar\.o\)\} · H \$\{fmtUnit\(E\.selected,bar\.h\)\}/);
 assert.match(app, /mac1dNoProvider/);
 assert.match(app, /chart-mac-retry/);
 // Live Tape product path untouched in this slice.
