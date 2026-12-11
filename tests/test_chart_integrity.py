@@ -23,7 +23,8 @@ class ChartIntegrityTests(unittest.TestCase):
         app=(ROOT/'site/app.js').read_text()
         self.assertIn("timeZone:'UTC'",app)
         self.assertIn("const dateLabel=t=>['1H','1D'].includes(E.range)",app)
-        # Compare % tip must name both series — primary alone looked like a day-% mismatch.
+        # Crosshair tip always names price and time; compare % names both series.
+        self.assertIn("Price · ${fmtUnit(E.selected,pick.p)} · Time · ${fmtChartStamp",app)
         self.assertIn("COMPARE % · ${E.selected}",app)
         self.assertIn("E.compareSymbol} ${(cmp.p>=0?'+':'')+cmp.p.toFixed(2)}%",app)
 

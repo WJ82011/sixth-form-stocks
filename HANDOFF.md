@@ -262,7 +262,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 4 | **Merged** via PR #109 at `92e6352` (slice 1 was #108 / `d4f00d6`); optional snapshot preload deferral still open |
 | Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
 | 23/5 Overnight (#114) | **Merged** via #114 / `9317654` · overnight live prints still unverified |
-| Live Horizons slice 1 | **In PR** — `cursor/live-horizons-tape-status-e9c8` (Tape session / feed / last-trade status) |
+| Live Horizons slice 1 | **Merged** via #115 / `52f563a` · Mac Safari refresh + overnight still unverified |
+| Live Horizons slice 2 | **In PR** — `cursor/live-horizons-chart-aapl-e9c8` (Mac AAPL Overview 1D/1M/1Y chart honesty) |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -968,27 +969,33 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ---
 
-## Active: Live Horizons · slice 1 (Live Tape status clarity)
+## Completed: Live Horizons · slice 1 (Live Tape status clarity)
 
-**Branch:** `cursor/live-horizons-tape-status-e9c8` from `main` @ `9317654` (#114 merged).
+**Merged** #115 / `52f563a` (`c566bbc`). Mac-only Tape status stack + shared `tapeFreshLiveTrade()` LIVE gate. Public Tape layout/labels unchanged. Mac Safari refresh survival and overnight delivery remain **unverified** until William confirms.
 
-**Goal (Mac desk only · public demo untouched):** Live Tape shows three separate signals — (1) market session, (2) feed connection state, (3) time of last real trade for the selected stock. Connected-but-no-fresh-trades must say so. Keep last recorded rows visible during disconnect and label them clearly. Retry recovers without private window or re-entering a saved key. Try to reproduce ordinary Safari reload emptiness before changing cache behaviour. AAPL first. No chart overhaul / forecasts / paid APIs. Draft PR with screenshots, tests, and anything unverified on a real Mac.
+---
 
-### Implementation handback — Live Horizons slice 1
+## Active: Live Horizons · slice 2 (Mac AAPL Overview chart · 1D / 1M / 1Y)
+
+**Branch:** `cursor/live-horizons-chart-aapl-e9c8` from `main` @ `52f563a` (#115 merged).
+
+**Goal (Mac desk only · Live Tape + public demo untouched):** One Overview chart path for AAPL focusing on **1D**, **1M**, and **1Y**. Crosshair shows **price and time**. Use real bars from existing free providers; show **source** and **freshness**; leave gaps where data is missing. If the free feed cannot supply 1D bars, say so rather than inventing fills. Test range switching, reload, and recovery after a failed request. No paid APIs, forecasts, merge, or deploy.
+
+### Implementation handback — Live Horizons slice 2
 
 **Product**
-- `site/index.html` + `site/tape.css`: Mac-only `tape-status-stack` (hidden on public DEMO). Public Connection panel keeps main labels (`Live feed` / `Latest confirmed trade`).
-- `site/tape.js` (`5.5.4-lh1`): shared `tapeFreshLiveTrade()` for every LIVE indicator (fresh Finnhub trade, size&gt;0, valid stamps; not connection/quote/demo). Mac status stack + reconnect; public pill/help copy matches main.
-- `site/app.js`: `syncConnectionUI` → `tapeOnConnection()`.
-- Cache-bust: `view-loader.js?v=6.11.5-lh1`, `app.js?v=6.11.5-lh1`, `tape.js?v=5.5.4-lh1`, `tape.css?v=5.4.4-lh1`.
-- Public DEMO REPLAY pathway / layout left as on main.
+- Mac-only `#chart-mac-status` on Overview: Range / Series source / Freshness / Gaps + notice + **Retry chart load** (hidden on public DEMO).
+- Mac **1D**: tries Massive completed-session minutes via `/api/v3/equity-session`. On success → labelled MASSIVE session minutes; missing minutes stay empty. On failure → honest “free feed cannot supply live 1D bars”; local observations only; **no REST quote fill**.
+- Mac **1M / 1Y**: existing Massive/Finnhub daily path with Mac status chrome for source + freshness; gaps left empty (no invented closes).
+- Crosshair tip format: `Price · … · Time · …` (candle mode includes OHLC after price/time).
+- Cache-bust: `app.js?v=6.11.6-lh2`, `view-loader.js?v=6.11.6-lh2`, `modern.css?v=6.11.6-lh2`.
+- Live Tape / public demo chart behaviour left alone.
 
-**Verified on this cloud Mac desk (Chromium · localhost:8765 · AAPL · keys via `/api/status`)**
-- Status stack + Connection panel show session / CONNECTED / LIVE last trade separately.
-- Soft reload: configured stays true; Reconnect recovers without Settings or key re-entry; recorded rows survive.
-- Client-side pulse abort: feed shows reconnecting; last trade reads “Recorded while disconnected …”; Reconnect restores LIVE.
-- Static `tape.js` already `Cache-Control: no-cache`; API `no-store`. **No cache-header change** — ordinary Safari empty / private OK still **unverified** on a real Mac Safari window.
+**Verified on this cloud Mac desk (Chromium · localhost:8765 · AAPL · keys configured)**
+- 1Y / 1M: MASSIVE EOD daily closes · status panel visible · crosshair price+time on 1M.
+- 1D: MASSIVE completed-session minutes when available · gaps counted · tip `Price · … · Time · …`.
+- Static `?demo=1` host: `#chart-mac-status` stays hidden.
 
-**Tests:** `node tests/run_javascript.cjs` green; `PLAYWRIGHT=0 python3 tests/run_all.py` green.
+**Tests:** `tests/test_live_horizons_chart.cjs` (demo hidden, 1Y source/freshness, 1D unavailable honesty + retry, session minutes, failed daily recovery + range switch); `node tests/run_javascript.cjs` green; `PLAYWRIGHT=0 python3 tests/run_all.py` green.
 
-**Out of scope / still open:** overnight live delivery; real Safari Mac emptiness; chart overhaul; forecasts; paid APIs; public demo edits.
+**Out of scope / still open:** Live Tape changes; public demo edits; forecasts; paid APIs; overnight live delivery; William’s real Safari Mac refresh confirmation.

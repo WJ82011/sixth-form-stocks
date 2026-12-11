@@ -59,7 +59,8 @@ assert.match(proCss, /body\.look43-on\[data-edition="professional"\] #pro-dashbo
 
 // A13 — chart readout + Level clip
 assert.match(appSrc, /function fmtChartStamp/);
-assert.match(appSrc, /Close · /);
+assert.match(appSrc, /Price · /);
+assert.match(appSrc, /Time · \$\{fmtChartStamp/);
 assert.match(appSrc, /O \$\{fmtUnit/);
 assert.match(annotate, /Keep Level text inside the plot/);
 assert.match(annotate, /labelX=Math\.max\(54/);
