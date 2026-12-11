@@ -187,7 +187,7 @@
          <button class="ghost-btn tape-btn tape-watchlist-link" id="tape-add-stock" title="Add another company in Stock Browser">+ Add stock</button>
        </div>
        <div class="tape-shortcuts" id="tape-shortcuts" aria-label="Quick stock shortcuts"></div>
-       <div class="tape-status-stack" aria-label="Session, feed, and last trade">
+       <div class="tape-status-stack tape-mac-only" id="tape-status-stack" hidden aria-label="Session, feed, and last trade">
          <div class="tape-status-cell" data-status="session"><span class="tape-status-label">Market session</span><strong id="tape-status-session">Checking schedule…</strong></div>
          <div class="tape-status-cell" data-status="feed"><span class="tape-status-label">Feed connection</span><strong id="tape-status-feed">Checking feed…</strong></div>
          <div class="tape-status-cell" data-status="last-trade"><span class="tape-status-label">Last real trade</span><strong id="tape-status-last-trade">—</strong></div>
@@ -237,7 +237,7 @@
          <div class="surface tape-panel tape-symbol-panel"><div class="panel-head tape-section-head"><div><div class="section-tag tape-label">04 / WATCHLIST</div><h3>Activity</h3></div><span id="tape-symbol-count" class="tape-minor-badge">0 TRACKED</span></div><label class="tape-filter-label" for="tape-symbol-filter">FILTER</label><input id="tape-symbol-filter" type="search" placeholder="Symbol or name…" autocomplete="off" aria-label="Filter Live Tape instruments"><div id="tape-symbol-list" class="tape-symbol-list"></div><div class="tape-side-note">The market can be open without your Finnhub plan sending live trades. Hours outside the US stay unknown unless checked.</div>
            <div class="tape-feed-status" aria-label="Feed status">
              <div class="panel-head tape-section-head"><div><div class="section-tag tape-label">05 / CONNECTION</div><h3>Feed status</h3></div><span class="tape-health-dot" id="tape-health-dot"></span></div>
-             <div class="tape-health-rows"><div><span>Provider</span><strong>FINNHUB</strong></div><div><span>Market session</span><strong id="tape-health-session">Checking schedule…</strong></div><div><span>Feed connection</span><strong id="tape-ws-status">Not connected</strong></div><div><span>Last real trade</span><strong id="tape-health-trade">None in this session</strong></div><div><span>Selected quote</span><strong id="tape-quote-status">Not received</strong></div><div><span>Time since last trade</span><strong id="tape-event-age">—</strong></div><div><span>Arrival delay</span><strong id="tape-latency">—</strong></div></div>
+             <div class="tape-health-rows"><div><span>Provider</span><strong>FINNHUB</strong></div><div class="tape-mac-only" id="tape-health-session-row" hidden><span>Market session</span><strong id="tape-health-session">Checking schedule…</strong></div><div><span id="tape-ws-status-label">Live feed</span><strong id="tape-ws-status">Not connected</strong></div><div><span id="tape-health-trade-label">Latest confirmed trade</span><strong id="tape-health-trade">None in this session</strong></div><div><span>Selected quote</span><strong id="tape-quote-status">Not received</strong></div><div><span>Time since last trade</span><strong id="tape-event-age">—</strong></div><div><span>Arrival delay</span><strong id="tape-latency">—</strong></div></div>
              <div class="tape-connection-help" id="tape-connection-help">Being connected does not mean a trade arrived. Check for a confirmed trade and its time.</div>
            </div>
          </div>

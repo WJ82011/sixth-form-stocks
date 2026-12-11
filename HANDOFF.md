@@ -977,11 +977,11 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 ### Implementation handback — Live Horizons slice 1
 
 **Product**
-- `site/index.html` + `site/tape.css`: `tape-status-stack` with Market session / Feed connection / Last real trade; Connection panel mirrors the three.
-- `site/tape.js` (`5.5.3-lh1`): `tapeStatusParts()`; session summary is session-only; feed pill is connection-only (`CONNECTED · NO FRESH TRADES` when open with no tick); disconnect labels recorded rows + banner; `tapeReconnect()` re-reads `/api/status` then `connectWS` + `tapeReload` without forcing Settings when the saved key is still present.
-- `site/app.js`: `syncConnectionUI` calls `tapeOnConnection()` so the status stack refreshes when the collector flips (was previously dead).
-- Cache-bust: `view-loader.js?v=6.11.5-lh1`, `app.js?v=6.11.5-lh1`, `tape.js?v=5.5.3-lh1`, `tape.css?v=5.4.3-lh1`.
-- Public DEMO REPLAY pathway unchanged.
+- `site/index.html` + `site/tape.css`: Mac-only `tape-status-stack` (hidden on public DEMO). Public Connection panel keeps main labels (`Live feed` / `Latest confirmed trade`).
+- `site/tape.js` (`5.5.4-lh1`): shared `tapeFreshLiveTrade()` for every LIVE indicator (fresh Finnhub trade, size&gt;0, valid stamps; not connection/quote/demo). Mac status stack + reconnect; public pill/help copy matches main.
+- `site/app.js`: `syncConnectionUI` → `tapeOnConnection()`.
+- Cache-bust: `view-loader.js?v=6.11.5-lh1`, `app.js?v=6.11.5-lh1`, `tape.js?v=5.5.4-lh1`, `tape.css?v=5.4.4-lh1`.
+- Public DEMO REPLAY pathway / layout left as on main.
 
 **Verified on this cloud Mac desk (Chromium · localhost:8765 · AAPL · keys via `/api/status`)**
 - Status stack + Connection panel show session / CONNECTED / LIVE last trade separately.

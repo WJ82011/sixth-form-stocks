@@ -184,10 +184,13 @@ body[data-edition="signal"] #view-tape #tape-board-title{
 #view-tape .tape-session-badge.sessionbreak{color:#e2b48a;background:#2c2418;border-color:#7a5a3a}
 #view-tape .tape-session-badge.closed{color:#9cabb5;background:#1a2730;border-color:#44515f}
 #view-tape .tape-session-badge.unknown{color:#9eacb7;background:#17252d;border-color:#3d5661}
+/* Live Horizons status stack — Mac desk only (hidden on public DEMO). */
+#view-tape .tape-mac-only[hidden]{display:none!important}
 #view-tape .tape-status-stack{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;
   border-top:1px solid #2a405d;margin:0;padding:10px 16px;background:linear-gradient(180deg,#121c2a 0%,#0f1824 100%)
 }
+#view-tape .tape-status-stack:not([hidden]){display:grid}
 #view-tape .tape-status-cell{min-width:0;display:flex;flex-direction:column;gap:4px}
 #view-tape .tape-status-label{
   color:#7f96ae;font-size:9px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase
