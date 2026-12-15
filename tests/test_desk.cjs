@@ -16,7 +16,10 @@ assert.equal(M.rangeState('5Y',{imported:partial},true,true,now).label,'Partial 
 const full={first:now-1830*DAY,last:now-DAY,count:1000};
 assert.equal(M.rangeState('5Y',{imported:full},false,false,now).label,'Saved file');
 assert.equal(M.rangeState('5Y',{imported:{...full,last:now-11*DAY}},false,false,now).label,'Old file');
-assert.equal(M.rangeState('1Y',{imported:{...full,last:now-800*DAY}},true,true,now).label,'File outside range');
+// Anchored daily windows hang off the last close: a series ending 800 days ago
+// still intersects a 1Y length ending at that close, and is labelled Old file
+// (not "outside range") so tutors check the dated window instead of inventing fills.
+assert.equal(M.rangeState('1Y',{imported:{...full,last:now-800*DAY}},true,true,now).label,'Old file');
 const news=(headline,url='https://example.com/a',datetime=now/1000-60)=>({headline,url,datetime,source:'Synthetic test publisher'});
 assert.equal(M.headlines([news('Test'),news('duplicate'),news('future','https://example.com/b',now/1000+1),news('unsafe','javascript:alert(1)'),news('credential','https://name:secret@example.com')],now).length,1);
 assert.equal(M.companyHeadlines([news('Red Rock Resorts report'),news('Take-Two reports results','https://example.com/b'),news('GTA VI report','https://example.com/c')],'TTWO','Take-Two Interactive',now).length,2);

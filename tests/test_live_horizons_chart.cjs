@@ -153,18 +153,23 @@ function loadApp(apiImpl) {
     encodeURIComponent,
     document,
     window: {
-      ChartResearch: {
-        normaliseDaily: (rows) => (rows || []).map((x) => ({ t: Number(x.t), p: Number(x.p) })),
-        chartSegments: (points) => (points?.length ? [points] : []),
-        chartGaps: () => [],
-        coverage: (points) => ({
-          count: points.length,
-          first: points[0]?.t || null,
-          last: points.at?.(-1)?.t || null,
-          days: 0,
-        }),
-        describeCoverage: (packet) => packet ? `${packet.freshness || 'saved'} · ${packet.source || ''}` : '',
-      },
+      ChartResearch: (() => {
+        const research = require(path.join(root, 'site/chart-research.js'));
+        return {
+          normaliseDaily: (rows) => (rows || []).map((x) => ({ t: Number(x.t), p: Number(x.p) })),
+          chartSegments: (points) => (points?.length ? [points] : []),
+          chartGaps: () => [],
+          coverage: (points) => ({
+            count: points.length,
+            first: points[0]?.t || null,
+            last: points.at?.(-1)?.t || null,
+            days: 0,
+          }),
+          describeCoverage: (packet) => packet ? `${packet.freshness || 'saved'} · ${packet.source || ''}` : '',
+          dailyRangeMs: research.dailyRangeMs,
+          dailyChartWindow: research.dailyChartWindow,
+        };
+      })(),
       MarketDeskHost: undefined,
       Chart43: undefined,
       Look43: { refresh() {} },

@@ -78,6 +78,26 @@ console.log('Chart research v1.6.4: source gates, contextual news, curved trend,
 
 assert.equal(C.chartSegments(night,'1H').length,4);
 
+// Daily Overview windows hang off the last EOD stamp so short ranges stay populated
+// when wall-clock drifts past the free-tier cache / weekend — no invented closes.
+{
+  const asOf=Date.UTC(2026,11,3,5); // 3 Dec 2026 05:00 UTC session label
+  const daily=Array.from({length:20},(_,i)=>({t:asOf-(19-i)*day,p:200+i}));
+  // Drop weekends from the synthetic series (Sat/Sun) so 1W ≈ 5 sessions.
+  const sessions=daily.filter(pt=>{const d=new Date(pt.t).getUTCDay();return d!==0&&d!==6});
+  const wall=asOf+12*day;
+  assert.equal(sessions.filter(pt=>pt.t>=wall-7*day&&pt.t<=wall).length,0,'wall-clock 1W empty when EOD lags');
+  const week=C.dailyChartWindow(sessions,'1W',wall);
+  assert.equal(week.asOf,sessions.at(-1).t);
+  assert.ok(week.anchored);
+  assert.ok(week.points.length>=4&&week.points.length<=6,week.points.length);
+  assert.equal(week.points.at(-1).p,sessions.at(-1).p);
+  assert.ok(week.points.every(pt=>sessions.some(row=>row.t===pt.t&&row.p===pt.p)));
+  const month=C.dailyChartWindow(sessions,'1M',wall);
+  assert.equal(month.points.at(-1).p,sessions.at(-1).p);
+  assert.ok(month.points.length>week.points.length);
+}
+
 // A recurring observed regime yields chronological comparisons and a deterministic centre.
 const recurring=Array.from({length:620},(_,i)=>({
  t:now-2*day-(619-i)*day,p:100*Math.exp(.0001*i+.035*Math.sin(i*2*Math.PI/40)+.012*Math.cos(i*2*Math.PI/10))

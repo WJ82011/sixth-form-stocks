@@ -1385,10 +1385,12 @@ function ytdWindowMs(now=nowMs()){
   const start=Date.UTC(d.getUTCFullYear(),0,1);
   return Math.max(86400000, now-start);
 }
-function timeWindow(range){
+function timeWindow(range,now=nowMs()){
   const day=86400000;
-  if(range==='YTD')return ytdWindowMs();
-  // 5D uses ~7 calendar days so weekends still leave ~5 EOD sessions on the plot.
+  if(range==='YTD')return ytdWindowMs(now);
+  // 5D / 1W use ~7 calendar days so weekends still leave ~5 EOD sessions on the plot.
+  // Daily Overview ranges re-anchor that window to the last authentic close via
+  // ChartResearch.dailyChartWindow — wall-clock alone empties 1W when EOD lags.
   return ({'1H':1/24,'1D':1,'5D':7,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]||1)*day;
 }
 function forecastHorizon(range){return ({'1W':5,'1M':10,'3M':20,'YTD':60,'1Y':60,'2Y':60,'5Y':60,'10Y':60,'6M':30,'5D':3})[range]||0}
@@ -1652,6 +1654,7 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   }
   const haveDaily=!['1H','1D'].includes(range)&&historical?.status==='ok'&&historical.points?.length;
   let source=E.demoMode?'BUNDLED DEMO OBSERVATIONS':'LOCALLY RECORDED FINNHUB OBSERVATIONS';
+  let dailyAnchored=false;
   if(haveMacProvider1D){
     source='MASSIVE · '+(macIntraday.day||'SESSION')+' NEW YORK DATE · COMPLETED SESSION MINUTES';
   }else if(haveDaily){
@@ -1660,7 +1663,22 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
     // two frequencies previously created spikes/triangles that looked like prices.
     // The separately displayed latest Finnhub quote is intentionally NOT a candle.
     const candleSource=historical.provider==='imported'?'user_imported_daily':historical.provider==='massive'?'massive_daily':'finnhub_candle';
-    actual=historical.points.filter(valid).map(x=>({...x,source:candleSource}));
+    if(E.heatmapWindow){
+      actual=historical.points.filter(valid).map(x=>({...x,source:candleSource}));
+    }else{
+      // Anchor 5D/1W/… to the last authentic EOD stamp. Wall-clock cutoffs empty
+      // short windows when Massive/Finnhub cache or the session calendar lags "now"
+      // (weekends, holidays) while 1M/1Y still show — no synthetic fills, no time shift.
+      const win=ChartResearch.dailyChartWindow(historical.points,range,end);
+      if(win.asOf!=null){
+        end=win.to;
+        cutoff=win.from;
+        E.chartDomain={from:cutoff,to:end,range};
+        dailyAnchored=Boolean(win.anchored);
+      }
+      actual=(win.points||[]).filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.p>0&&x.p<=1e9&&x.t>=cutoff&&x.t<=end+60000)
+        .map(x=>({...x,source:candleSource}));
+    }
     if(E.demoMode){
       if(historical.live||historical.mode==='live'||(historical.demoMode===false&&(historical.provider==='finnhub'||historical.provider==='massive'))){
         // Tutor-facing: label the *chart series*, not the large quote mark beside it.
@@ -1741,6 +1759,10 @@ async function loadChart(fetchHistorical=true,refreshDaily=false){
   }
   if(['1H','1D'].includes(range)&&offlineGapCount)note+=' '+offlineGapCount+' recording gap'+(offlineGapCount===1?'':'s')+' detected; no intermediate prices invented.';
   if(['1H','1D'].includes(range)&&coverage.count<2&&!(chartMacDesk()&&range==='1D'&&!haveMacProvider1D))note+=' This chart only shows prices recorded while Market Desk was running. Choose 1M or 1Y for daily prices recorded by a provider.';
+  if(dailyAnchored&&haveDaily&&!['1H','1D'].includes(range)){
+    const asOfLabel=new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    note+=' Window ends on the latest recorded daily close ('+asOfLabel+' UTC session label). No closes are invented for later calendar days.';
+  }
   if(incomplete && !['1H','1D'].includes(range))note+=' SOME HISTORY IS MISSING: this is not a complete '+range+' history.';
   if(['5Y','10Y'].includes(range)&&historical?.provider==='massive')note+=' Massive Basic supplies about 2 years. Import a longer daily-price CSV below for this range.';
   if(historical?.notice)note+=' '+historical.notice;

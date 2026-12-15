@@ -55,6 +55,39 @@
     const span=sorted.length>1?sorted[sorted.length-1].t-sorted[0].t:0;
     return {count:sorted.length,days:span/DAY,first:sorted[0]?.t||null,last:sorted[sorted.length-1]?.t||null};
   }
+  /** Calendar length of an Overview daily range, anchored at `asOf` for YTD. */
+  function dailyRangeMs(range,asOf=Date.now()){
+    if(range==='YTD'){
+      const d=new Date(asOf);
+      const start=Date.UTC(d.getUTCFullYear(),0,1);
+      return Math.max(DAY, asOf-start);
+    }
+    return ({'5D':7,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]||1)*DAY;
+  }
+  /**
+   * Daily Overview windows (5D/1W/…) must hang off the last authentic EOD stamp,
+   * not wall-clock "now". A weekend, holiday, or cached Massive/Finnhub lag of a
+   * few days otherwise empties 1W/5D while 1M/1Y still plot — without inventing
+   * fills. Timestamps are never shifted; only the cutoff moves with the series.
+   */
+  function dailyChartWindow(rawPoints,range,now=Date.now()){
+    const ordered=normaliseDaily(rawPoints,now);
+    if(!ordered.length)return {points:[],from:null,to:null,asOf:null,anchored:false,rangeMs:0};
+    const asOf=ordered[ordered.length-1].t;
+    const rangeMs=dailyRangeMs(range,asOf);
+    const from=asOf-rangeMs;
+    const points=ordered.filter(point=>point.t>=from&&point.t<=asOf+60000);
+    return {
+      points,
+      from,
+      to:asOf,
+      asOf,
+      rangeMs,
+      // True when the latest close is older than "now" by more than a minute —
+      // typical after a session ends, over a weekend, or when the free EOD cache lags.
+      anchored:asOf+60000<now
+    };
+  }
   function headlineSignal(items,asOf=Date.now()){
     const seen=new Set();let weighted=0,weight=0,used=0,positive=0,negative=0;
     for(const item of Array.isArray(items)?items:[]){
@@ -189,7 +222,7 @@
       directionAccuracy:directions.length?100*directions.reduce((a,b)=>a+b,0)/directions.length:null,
       beatBaseline:mean(errors)<mean(baseline),newsTested:false};
   }
-  const API={normaliseDaily,coverage,describeCoverage,chartSegments,chartGaps,headlineSignal,model,walkForward};
+  const API={normaliseDaily,coverage,describeCoverage,chartSegments,chartGaps,dailyRangeMs,dailyChartWindow,headlineSignal,model,walkForward};
   if(typeof module!=='undefined'&&module.exports)module.exports=API;
   root.ChartResearch=API;
 })(typeof window!=='undefined'?window:globalThis);
