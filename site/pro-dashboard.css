@@ -157,7 +157,11 @@ body[data-edition="professional"] .tape-metric{
 #pd-chart-mount{min-height:320px}
 #pd-chart-mount #main-chart-panel{background:transparent;border:0;box-shadow:none;padding:0}
 /* Keep TA + measure/compare/export chrome visible in Professional. Hide other Standard clutter. */
-#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar):not(.chart-research-toolbar):not(.chart-observed-summary):not(#chart-forecast-legend):not(#overview-chart-note){display:none!important}
+#pd-chart-mount #main-chart-panel > :not(.chart-wrap):not(.range-switch):not(#overview-chart-price):not(.panel-head):not(#ta-desk-bar):not(.chart-research-toolbar):not(.chart-observed-summary):not(#chart-forecast-legend):not(#overview-chart-note):not(#chart-mac-status){display:none!important}
+#pd-chart-mount #chart-mac-status{display:grid!important;margin:6px 0 8px;padding:8px 10px}
+#pd-chart-mount #chart-mac-status[hidden]{display:none!important}
+#pd-chart-mount .chart-mac-status-grid{gap:6px 10px}
+#pd-chart-mount .chart-mac-status-grid strong{font-size:10px}
 #pd-chart-mount .panel-head{margin:0 0 4px;padding:0;border:0}
 #pd-chart-mount .panel-head h3{font:700 12px/1.15 var(--font,system-ui)}
 #pd-chart-mount #overview-chart-price{font:700 18px/1.1 var(--font,system-ui);margin:0 0 5px}
