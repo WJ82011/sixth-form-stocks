@@ -263,7 +263,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Phase 5 | Slice 3 merged via #112 / `bbb0632` (Chromium smoke + Learning cold directory); slices 1–2 via #110 / #111 |
 | 23/5 Overnight (#114) | **Merged** via #114 / `9317654` · overnight live prints still unverified |
 | Live Horizons slice 1 | **Merged** via #115 / `52f563a` · Mac Safari refresh + overnight still unverified |
-| Live Horizons slice 2 | **In PR** — `cursor/live-horizons-chart-aapl-e9c8` (Mac AAPL Overview 1D/1M/1Y chart honesty) |
+| Live Horizons slice 2 | **Merged** via #116 / `547bad4` (`bf24ce1`) · Safari 1D/1M/1Y verified before merge |
+| Live Horizons 1W fix | **Draft** — `cursor/live-horizons-1w-chart-e9c8` · EOD-anchored daily windows (do not merge until reviewed) |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -975,9 +976,21 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ---
 
-## Active: Live Horizons · slice 2 (Mac AAPL Overview chart · 1D / 1M / 1Y)
+## Active: Live Horizons · 1W chart discrepancy (EOD-anchored daily windows)
 
-**Branch:** `cursor/live-horizons-chart-aapl-e9c8` from `main` @ `52f563a` (#115 merged).
+**Branch:** `cursor/live-horizons-1w-chart-e9c8` from `main` @ `547bad4` (#116 merged). **Do not merge until William reviews.**
+
+**Root cause:** Daily Overview ranges used a **wall-clock** cutoff (`now − 7d` for 1W/5D). When the last Massive/Finnhub EOD stamp lags “now” (weekend, holiday, free-tier cache, or a dated demo bundle), **1W/5D filter to zero points** while **1M/1Y still plot**. Verified Mac 1D (session minutes / honest empty) was a separate path and stayed fine.
+
+**Fix:** `ChartResearch.dailyChartWindow` hangs 5D/1W/1M/… off the **last authentic daily close** (no time-shifted prices, no invented fills). Note when the window is anchored. `Desk.rangeState` matches. Cache-bust `6.11.7-1w`.
+
+**Protect:** 1D path unchanged; fresh 1M/1Y last close stays the same series close; tests lock authentic prices only.
+
+---
+
+## Completed: Live Horizons · slice 2 (Mac AAPL Overview chart · 1D / 1M / 1Y)
+
+**Merged** #116 / `547bad4` (`bf24ce1`). Mac Safari 1D/1M/1Y verified before merge.
 
 **Goal (Mac desk only · Live Tape + public demo untouched):** One Overview chart path for AAPL focusing on **1D**, **1M**, and **1Y**. Crosshair shows **price and time**. Use real bars from existing free providers; show **source** and **freshness**; leave gaps where data is missing. If the free feed cannot supply 1D bars, say so rather than inventing fills. Test range switching, reload, and recovery after a failed request. No paid APIs, forecasts, merge, or deploy.
 

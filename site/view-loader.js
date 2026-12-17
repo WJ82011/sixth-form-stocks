@@ -11,7 +11,7 @@
   const BOOT_SCRIPTS = [
     '/navigation.js',
     '/market-hours.js?v=6.11.5-p5o2',
-    '/chart-research.js',
+    '/chart-research.js?v=6.11.7-1w',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
     '/look43.js?v=6.11.5-p4f',
@@ -22,7 +22,7 @@
     '/terminal.js?v=6.9.6',
     '/pro-dashboard.js?v=6.11.1',
     '/movers.js?v=6.11.2',
-    '/desk.js?v=6.11.1',
+    '/desk.js?v=6.11.7-1w',
     '/home-market-overview.js?v=1.1.0',
     '/v3.js?v=6.11.5-p4f',
     '/desk50.js?v=6.5.0',
@@ -200,7 +200,7 @@
   /** Scripts that used to ship in index.html — tests can grep this list. */
   const LEGACY_INDEX_SCRIPTS = [
     '/market-hours.js?v=6.11.5-p5o2',
-    '/chart-research.js',
+    '/chart-research.js?v=6.11.7-1w',
     '/tape.js',
     '/compare.js',
     '/reports.js',

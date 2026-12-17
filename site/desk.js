@@ -17,8 +17,12 @@ const DeskMath=(()=>{
     ?Math.max(1,Math.ceil((now-Date.UTC(new Date(now).getUTCFullYear(),0,1))/DAY))
     :({'5D':7,'1W':7,'1M':30,'3M':90,'6M':183,'1Y':365,'2Y':730,'5Y':1826,'10Y':3653}[range]);
   if(range==='1H'||range==='1D')return {label:info.intraday?.count>1?'Local records':'Recordings needed',detail:'Only timestamped observations recorded while this Mac was running. Gaps stay visible.'};
-  const source=info.imported||info.daily,imported=Boolean(info.imported),start=now-days*DAY;
-  const intersects=source?.count>1&&finite(source.first)&&finite(source.last)&&source.first<=now&&source.last>=start;
+  const source=info.imported||info.daily,imported=Boolean(info.imported);
+  // Match Overview dailyChartWindow: hang the calendar length off the last close so
+  // a weekend / EOD-cache lag does not claim 1W has no intersecting saved sessions.
+  const asOf=finite(source?.last)&&source.last<=now?source.last:now;
+  const start=asOf-days*DAY;
+  const intersects=source?.count>1&&finite(source.first)&&finite(source.last)&&source.first<=asOf&&source.last>=start;
   if(intersects){
    if(source.last<now-10*DAY)return {label:imported?'Old file':'Old saved data',detail:'The last saved daily price is more than 10 days old. Check the actual dates before comparing.'};
    if(source.first>start+14*DAY)return {label:imported?'Partial file':'Partial saved data',detail:'The saved series starts after this range begins. Earlier prices are missing; source-date coverage does not guarantee every trading day.'+(!imported&&days>730?' Import a longer daily-price file for a full '+range+' series.':'')};
