@@ -24,9 +24,10 @@ def _fixture_now_ms() -> int:
 
 
 def _daily_points(now_ms: int):
-    # Dense closes inside the last ~40 sessions so 1M/1Y windows keep them.
+    # Dense closes ending at "now" so EOD-anchored 1W/1M/1Y windows (dailyChartWindow)
+    # keep authentic fixtures after reload — last stamp must not sit outside the window.
     return [
-        {'t': now_ms - (40 - i) * 86_400_000, 'p': 180.0 + i * 0.8}
+        {'t': now_ms - (39 - i) * 86_400_000, 'p': 180.0 + i * 0.8}
         for i in range(40)
     ]
 
@@ -379,7 +380,12 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             )
             page.evaluate(
                 '''() => {
-                  if (typeof E !== "undefined") E.forecastEnabled = false;
+                  if (typeof E !== "undefined") {
+                    E.forecastEnabled = false;
+                    // Drop any boot-time empty/error candle cache so 1Y reloads Massive fixtures.
+                    if (E.candles && typeof E.candles.clear === "function") E.candles.clear();
+                    if (typeof historyRevision === "number") historyRevision++;
+                  }
                   const cb = document.getElementById("chart-show-forecast");
                   if (cb) cb.checked = false;
                   if (typeof openStock === "function") openStock("AAPL");
@@ -396,6 +402,16 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                 timeout_ms=60000,
             )
             self._click_range(page, '1Y')
+            _poll(
+                page,
+                '''() => {
+                  const probe = window.MarketDeskChartProbe?.state?.() || {};
+                  const src = document.getElementById("chart-mac-source")?.textContent || "";
+                  return probe.range === "1Y" && probe.points > 5
+                    && /MASSIVE|EOD|DAILY/i.test(src);
+                }''',
+                timeout_ms=60000,
+            )
             after = self._chart_state(page)
             self.assertEqual(after['macRange'], '1Y')
             self.assertRegex(after['macSource'], r'MASSIVE|EOD|DAILY', after)
