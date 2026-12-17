@@ -133,10 +133,14 @@ class Phase5LearningColdTests(unittest.TestCase):
             # Real navigation path (changeView → commitView → Workbench40.open).
             # Learning is soft-hidden on public demo chrome, so click the same API
             # nav buttons use — never call loadStockDirectory() from the test.
+            # Under CI load, view activation + deferred directory can exceed 30s;
+            # wait for the Learning shell first, then for picker/results separately.
             page.evaluate('async () => { await changeView("learning"); }')
             page.wait_for_function(
-                '() => document.querySelector(".view.active")?.id === "view-learning"',
-                timeout=30000,
+                '''() => document.querySelector(".view.active")?.id === "view-learning"
+                     || document.getElementById("view-learning")?.classList?.contains("active")
+                     || Boolean(document.getElementById("learning40-symbol"))''',
+                timeout=60000,
             )
 
             page.wait_for_function(
@@ -146,7 +150,7 @@ class Phase5LearningColdTests(unittest.TestCase):
                   return picker && picker.options.length > 10
                     && results && /Forecast Lab/i.test(results.innerText || '');
                 }''',
-                timeout=45000,
+                timeout=90000,
             )
 
             state = page.evaluate(

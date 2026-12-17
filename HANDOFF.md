@@ -264,7 +264,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | 23/5 Overnight (#114) | **Merged** via #114 / `9317654` · overnight live prints still unverified |
 | Live Horizons slice 1 | **Merged** via #115 / `52f563a` · Mac Safari refresh + overnight still unverified |
 | Live Horizons slice 2 | **Merged** via #116 / `547bad4` (`bf24ce1`) · Safari 1D/1M/1Y verified before merge |
-| Live Horizons 1W fix | **Draft** — `cursor/live-horizons-1w-chart-e9c8` · EOD-anchored daily windows (do not merge until reviewed) |
+| Live Horizons 1W fix | **Merged** via #117 / `2b7a521` (`cf610cc`) · Safari chart verification + CI green |
+| **Clean baseline (next major phase)** | **`main` @ `2b7a521`** — Live Horizons closed; **do not start next phase until William says so** |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -976,9 +977,17 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ---
 
-## Active: Live Horizons · 1W chart discrepancy (EOD-anchored daily windows)
+## Clean baseline — next major phase (not started)
 
-**Branch:** `cursor/live-horizons-1w-chart-e9c8` from `main` @ `547bad4` (#116 merged). **Do not merge until William reviews.**
+**Baseline:** `main` @ **`2b7a521`** (merge of #117). Live Horizons (Tape status, Mac Overview 1D/1M/1Y, 1W EOD window) is closed. **No further development until William opens the next major phase.**
+
+Still open from earlier eras (not blockers for this baseline): Mac Safari Live Tape overnight delivery unverified; optional Phase 4 snapshot preload deferral; broader Phase 3 chrome calm-down.
+
+---
+
+## Completed: Live Horizons · 1W chart discrepancy (EOD-anchored daily windows)
+
+**Merged** #117 / `2b7a521` (`cf610cc`). Safari chart verification passed; CI green before merge.
 
 **Root cause:** Daily Overview ranges used a **wall-clock** cutoff (`now − 7d` for 1W/5D). When the last Massive/Finnhub EOD stamp lags “now” (weekend, holiday, free-tier cache, or a dated demo bundle), **1W/5D filter to zero points** while **1M/1Y still plot**. Verified Mac 1D (session minutes / honest empty) was a separate path and stayed fine.
 
