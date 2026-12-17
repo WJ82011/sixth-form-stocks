@@ -29,6 +29,18 @@ Overview (honest chart) → Heatmap → Stock Browser → Intelligence brief →
 
 **Preserve explicitly:** Mac Tape session/feed/last-trade stack; Mac chart status + 1D honesty; EOD-anchored daily windows; public DEMO / DEMO REPLAY labels; no REST quote fills into empty 1D paths.
 
+### Audit addenda (read-only inventory)
+
+Corroborating detail from a full-surface audit (no code changed for the audit itself):
+
+| Finding | Implication for stages |
+|---------|-------------------------|
+| First-paint JS ≈ **947 KB** (`tools/measure_boot_payload.py`); directory/listings already deferred (Phase 4) | Stage **F**: optional second boot tier only with contract + Playwright locks — high risk, do late |
+| Edge vs handler **Cache-Control** mismatches on some crypto/movers routes (`docs/PHASE2-ROUTE-CACHE-MAP.md`) | Stage **B**: unify headers without changing honesty label semantics |
+| Two forecast tracks: Overview purple = **`forecast61`/`learning40`**; Indicators exploratory = **`chart-research.js` model** | Stage **D**: one provenance object on every forecast packet; do not let exploratory model silently replace withheld/learned |
+| Public Intelligence can **realign day window to Massive** while narrative stays DEMO (`lib/intelligence-api.js`) | Stage **A**: keep that split labelled; never promote DEMO narrative to LIVE |
+| `cloud-host.js` remains the public fallback monolith (~2.7k lines) | Extraction stays deferred; Intelligence stages consume its contracts, do not rewrite the host |
+
 ---
 
 ## 3. Design principles for this phase
@@ -65,6 +77,7 @@ Overview (honest chart) → Heatmap → Stock Browser → Intelligence brief →
 | Deliverable | Primary files | Acceptance criteria |
 |-------------|---------------|---------------------|
 | B1. Quote freshness strip on Intelligence + Overview | `site/app.js`, `site/intelligence.js`, quotes helpers | Shows provider, cache age, and `LIVE · CACHED` vs stale; never presents REST as tick tape |
+| B1b. Cache-Control alignment | `vercel.json`, movers/crypto serverless helpers, `docs/PHASE2-ROUTE-CACHE-MAP.md` | Edge and handler TTLs agree; labels unchanged |
 | B2. Mac collector / status clarity | `server.py`, Settings / Sources | Single Sources matrix row for Finnhub WS, Finnhub REST, Massive EOD with last success time (boolean key presence only) |
 | B3. Tape ↔ Intelligence handoff | `site/tape.js`, `site/intelligence.js` | From Tape, “Open in Intelligence” carries symbol; last trade print shown as evidence with original timestamp when size &gt; 0 |
 | B4. Overnight / session labels (docs + UI only if safe) | `site/market-hours.js`, HANDOFF | Session badge matches verified 23/5 + Christmas Eve rules; overnight live delivery remains labelled unverified until William confirms |
@@ -94,7 +107,8 @@ Overview (honest chart) → Heatmap → Stock Browser → Intelligence brief →
 
 | Deliverable | Primary files | Acceptance criteria |
 |-------------|---------------|---------------------|
-| D1. Intelligence forecast card | Forecast61 / journal APIs, `intelligence.js` | Shows learned path **or** explicit withhold reason (thin history / does not beat unchanged); never a decorative purple line |
+| D1. Intelligence forecast card | Forecast61 / journal APIs, `intelligence.js` | Shows learned path **or** explicit withhold reason (thin history / does not beat unchanged); never a decorative purple line; packet always carries method / observations / anchorDate / status / notice |
+| D1b. Provenance lock vs exploratory model | `forecast61` / `learning40` vs `chart-research.js` | Indicators exploratory model must not override Forecast Lab / Overview withheld-or-learned status |
 | D2. Cross-link Forecast Lab ↔ Intelligence | `site` forecast + intelligence | Same symbol; journal “last scored” summary visible on Intelligence when rows exist |
 | D3. Accuracy view polish | `site/macro.js` accuracy bits / accuracy view | Clear: model error vs unchanged baseline; sample count; “not trading advice” |
 | D4. News-gated language only | `chart-research.js` headlineSignal | Headlines may annotate narrative; **must not** move scenario prices (already enforced — keep locked in tests) |
