@@ -265,7 +265,8 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Live Horizons slice 1 | **Merged** via #115 / `52f563a` · Mac Safari refresh + overnight still unverified |
 | Live Horizons slice 2 | **Merged** via #116 / `547bad4` (`bf24ce1`) · Safari 1D/1M/1Y verified before merge |
 | Live Horizons 1W fix | **Merged** via #117 / `2b7a521` (`cf610cc`) · Safari chart verification + CI green |
-| **Clean baseline (next major phase)** | **`main` @ `2b7a521`** — Live Horizons closed; **do not start next phase until William says so** |
+| **Clean baseline** | **`main` @ `4998e41`** (#118 docs after #117) — Live Horizons closed |
+| **Market Desk Intelligence (proposed)** | `docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md` — **awaiting William’s approval; no implementation yet** |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
 ---
@@ -977,11 +978,13 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ---
 
-## Clean baseline — next major phase (not started)
+## Proposed: Market Desk Intelligence (major phase)
 
-**Baseline:** `main` @ **`2b7a521`** (merge of #117). Live Horizons (Tape status, Mac Overview 1D/1M/1Y, 1W EOD window) is closed. **No further development until William opens the next major phase.**
+**Baseline:** `main` @ **`4998e41`** (#118 after Live Horizons #117). Full proposal: [`docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md`](docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md).
 
-Still open from earlier eras (not blockers for this baseline): Mac Safari Live Tape overnight delivery unverified; optional Phase 4 snapshot preload deferral; broader Phase 3 chrome calm-down.
+Stages A–F (Intelligence Hub → Live honesty → Charts in Intelligence → Forecast card → Macro strip → UX/demo). **Awaiting William’s approval — no implementation until signed off.** Preserves Live Horizons (#115–#117).
+
+Still open from earlier eras (not blockers): Mac Safari Live Tape overnight delivery unverified; optional Phase 4 snapshot preload deferral; broader Phase 3 chrome calm-down (folded into roadmap Stage F).
 
 ---
 
@@ -989,11 +992,9 @@ Still open from earlier eras (not blockers for this baseline): Mac Safari Live T
 
 **Merged** #117 / `2b7a521` (`cf610cc`). Safari chart verification passed; CI green before merge.
 
-**Root cause:** Daily Overview ranges used a **wall-clock** cutoff (`now − 7d` for 1W/5D). When the last Massive/Finnhub EOD stamp lags “now” (weekend, holiday, free-tier cache, or a dated demo bundle), **1W/5D filter to zero points** while **1M/1Y still plot**. Verified Mac 1D (session minutes / honest empty) was a separate path and stayed fine.
+**Root cause:** Daily Overview ranges used a **wall-clock** cutoff (`now − 7d` for 1W/5D). When the last Massive/Finnhub EOD stamp lags “now”, **1W/5D emptied** while **1M/1Y still plotted**.
 
-**Fix:** `ChartResearch.dailyChartWindow` hangs 5D/1W/1M/… off the **last authentic daily close** (no time-shifted prices, no invented fills). Note when the window is anchored. `Desk.rangeState` matches. Cache-bust `6.11.7-1w`.
-
-**Protect:** 1D path unchanged; fresh 1M/1Y last close stays the same series close; tests lock authentic prices only.
+**Fix:** `ChartResearch.dailyChartWindow` hangs 5D/1W/1M/… off the **last authentic daily close** (no invented fills).
 
 ---
 

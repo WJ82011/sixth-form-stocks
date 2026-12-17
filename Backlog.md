@@ -28,6 +28,7 @@ Constraints (do not backlog paid work): free-tier Finnhub + Massive only; honest
 - [x] **Live Horizons · slice 1 — Live Tape status clarity** — merged PR #115 (`52f563a`): Mac-only session/feed/last-trade stack; shared `tapeFreshLiveTrade` LIVE gate; public Tape unchanged. Mac Safari refresh + overnight still unverified.
 - [x] **Live Horizons · slice 2 — Mac AAPL Overview chart (1D/1M/1Y)** — merged PR #116 (`547bad4` / `bf24ce1`): Mac-only source/freshness panel, honest 1D free-feed messaging, Mac Price·Time tip; Safari verification + CI green before merge.
 - [x] **Live Horizons · 1W chart window** — merged PR #117 (`2b7a521` / `cf610cc`): EOD-anchored daily Overview windows; Safari chart verification + CI green before merge.
+- [ ] **Market Desk Intelligence (major phase)** — proposal in `docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md` (stages A–F). **Awaiting approval before any implementation.** Baseline `main` @ `4998e41` (#118 docs after #117).
 - [ ] Prefer honesty / live-wiring / accessibility fixes over unrelated side projects.
 - [ ] When adding UI that uses a framework, CSS toolkit, or chart library, query Context7 first; verify pages/charts with Playwright MCP when practical.
 
