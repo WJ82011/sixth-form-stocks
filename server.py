@@ -12,6 +12,7 @@ import desk
 import price_alerts
 import journal49
 import intelligence
+import events42
 import hashlib
 import collections
 import csv
@@ -1409,11 +1410,50 @@ def handle_api(path, qs):
         observations=get_history(sym,0,5000)
         with LOCK, contextlib.closing(db_connection()) as con:
             rows=con.execute('SELECT ts_ms,c FROM massive_daily_bars WHERE symbol=? ORDER BY ts_ms', (sym,)).fetchall()
+            screening.init(con)
+            quote_at,quote_body=screening.snapshot(con,sym,'quote')
         daily=[{'t':t,'p':p,'source':'massive_daily'} for t,p in rows]
-        return {'symbol':sym,'asOf':now,'hour':intelligence.overview(observations,now,1),
-                'day':intelligence.overview(observations,now,24),'model':intelligence.daily_model(daily,now),
-                'financial':{'summary':statements3.summary(sec_saved(sym)),'sources':statements3.evidence(sec_saved(sym))+financials.evidence(sec_saved(sym))},
-                'retention':'At most 5000 local observations per symbol; older observations may have been removed.'}
+        hour=intelligence.overview(observations,now,1)
+        day=intelligence.overview(observations,now,24)
+        # Prefer Massive EOD last close for the day card when intraday ticks are thin.
+        if rows and (not day.get('last') or day.get('count',0)<2):
+            last_t,last_c=rows[-1]
+            day=dict(day,last={'t':last_t,'p':last_c,'source':'massive_daily'},
+                     first=day.get('first') or {'t':rows[0][0],'p':rows[0][1],'source':'massive_daily'})
+            if day.get('count',0)<1:
+                day['count']=1
+        model=intelligence.daily_model(daily,now)
+        financial={'summary':statements3.summary(sec_saved(sym)),'sources':statements3.evidence(sec_saved(sym))+financials.evidence(sec_saved(sym))}
+        packet={'symbol':sym,'asOf':now,'hour':hour,'day':day,'model':model,'financial':financial,
+                'retention':'At most 5000 local observations per symbol; older observations may have been removed.',
+                'label':'SAVED RECORDS','notice':'Mac workstation intelligence · local observations and cached provider figures only.'}
+        quote_payload=None
+        if isinstance(quote_body,dict) and quote_body:
+            quote_payload={**quote_body,'asOf':quote_at,'honesty':'SAVED',
+                           'source':'Saved Finnhub quote snapshot on this Mac · not a WebSocket tick tape',
+                           'provider':'finnhub','live':False}
+        elif hour.get('last') and isinstance(hour['last'],dict):
+            last=hour['last']
+            quote_payload={'c':last.get('p'),'t':last.get('t'),'asOf':last.get('t'),'honesty':'SAVED',
+                           'source':'Last locally recorded Finnhub observation · not a live tape print unless Tape confirms size>0',
+                           'provider':'finnhub','live':False}
+        profile_at,profile=ai_cache('stock/profile2',sym)
+        metric_at,metrics=ai_cache('stock/metric',sym)
+        news_at,news=ai_cache('company-news',sym)
+        news_items=news if isinstance(news,list) else []
+        next_ev=None
+        try:
+            saved_events=events42.load({'db_connection':db_connection,'LOCK':LOCK,'sec_saved':sec_saved},sym)
+            if isinstance(saved_events,dict):
+                next_ev=events42.next_event(saved_events.get('events') or [])
+        except Exception:
+            next_ev=None
+        packet['brief']=intelligence.build_brief(
+            packet,now=now,quote=quote_payload,profile=profile if isinstance(profile,dict) else None,
+            metrics=metrics if isinstance(metrics,dict) else None,profile_at=profile_at,metric_at=metric_at,
+            next_event=next_ev,news_items=news_items,host='mac')
+        packet['hubVersion']=1
+        return packet
     if path == '/api/desk':
         return desk_snapshot([x for x in qs.get('symbols',[''])[0].split(',') if x.strip()])
     if path == '/api/screener':

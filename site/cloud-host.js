@@ -1497,7 +1497,18 @@
       const sym = qs.get('symbol') || 'AAPL';
       const packet = snapshot?.intelligence?.[sym] || snapshot?.intelligence?.AAPL;
       if (!packet) return { error: 'No intelligence bundle for this symbol.', demoMode: true };
-      return { ...normaliseIntelligencePacket(packet), demoMode: true };
+      return attachDemoIntelligenceBrief(
+        {
+          ...normaliseIntelligencePacket({
+            ...packet,
+            symbol: packet.symbol || sym,
+            label: packet.label || 'DEMO / SNAPSHOT',
+          }),
+          demoMode: true,
+        },
+        snapshot,
+        sym
+      );
     }
     if (p === '/api/imported-history') return { status: 'no_data', demoMode: true };
     if (p === '/api/desk') {
@@ -2386,6 +2397,204 @@
       hour: normaliseIntelligenceWindow(packet.hour),
       day: normaliseIntelligenceWindow(packet.day),
     };
+  }
+
+  /** Stage A: attach a cited company brief on the public DEMO host (no invented fields). */
+  function attachDemoIntelligenceBrief(packet, snap, sym) {
+    if (!packet || packet.error) return packet;
+    const now = Date.now();
+    const symbol = String(sym || packet.symbol || 'AAPL').toUpperCase();
+    const row = (snap?.screener?.rows || []).find((r) => String(r.symbol || '').toUpperCase() === symbol) || null;
+    const q = snap?.quotes?.[symbol] || null;
+    const price = Number(q?.c);
+    const prev = Number(q?.pc);
+    const quoteOk = Number.isFinite(price) && price > 0;
+    const eodClose = Number(packet?.day?.last?.p);
+    const eodAsOf = Number(packet?.day?.last?.t);
+    const events = (snap?.calendar?.events || []).filter((ev) => String(ev.symbol || '').toUpperCase() === symbol);
+    const today = new Date(now).toISOString().slice(0, 10);
+    const nextEvent = events
+      .filter((ev) => String(ev.date || '') >= today && !/cancelled|completed/i.test(String(ev.status || '')))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0] || null;
+    const newsRaw = (snap?.newsBySymbol && snap.newsBySymbol[symbol]) || snap?.news || [];
+    const evidence = [];
+    evidence.push({
+      id: 'src-quote',
+      tab: 'sources',
+      title: 'Last quote',
+      detail: quoteOk ? 'Bundled portfolio quote · labelled SNAPSHOT / DEMO DATA' : 'No authentic quote in this packet',
+      asOf: quoteOk ? Number(row?.quoteTime) || null : null,
+      asOfLabel: quoteOk && row?.quoteTime ? new Date(row.quoteTime).toISOString().slice(0, 10) : null,
+      honesty: quoteOk ? 'SNAPSHOT' : 'UNAVAILABLE',
+      url: row?.quoteUrl || null,
+    });
+    evidence.push({
+      id: 'src-eod',
+      tab: 'sources',
+      title: 'Last EOD close',
+      detail: Number.isFinite(eodClose) ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
+      asOf: Number.isFinite(eodAsOf) ? eodAsOf : null,
+      asOfLabel: packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null),
+      honesty: Number.isFinite(eodClose) ? 'SNAPSHOT' : 'UNAVAILABLE',
+      url: null,
+    });
+    evidence.push({
+      id: 'src-profile',
+      tab: 'sources',
+      title: 'Company profile / metric',
+      detail: row ? 'Finnhub profile/metric fields via portfolio screener snapshot' : 'Unavailable',
+      asOf: row?.profileFetchedAt || null,
+      asOfLabel: row?.profileFetchedAt ? new Date(row.profileFetchedAt).toISOString().slice(0, 10) : null,
+      honesty: row ? 'SNAPSHOT' : 'UNAVAILABLE',
+      url: row?.profileUrl || null,
+    });
+    if (nextEvent) {
+      evidence.push({
+        id: 'src-event',
+        tab: 'sources',
+        title: 'Next calendar event',
+        detail: `${nextEvent.title || 'Event'} · ${nextEvent.source || ''}`.trim(),
+        asOf: null,
+        asOfLabel: nextEvent.date || null,
+        honesty: String(nextEvent.source || '').toLowerCase().includes('demo') ? 'DEMO' : 'SNAPSHOT',
+        url: null,
+      });
+    }
+    (Array.isArray(newsRaw) ? newsRaw : []).slice(0, 8).forEach((item, index) => {
+      if (!item?.headline && !item?.title) return;
+      const published = Number(item.datetime);
+      const asOf = Number.isFinite(published) ? (published > 1e11 ? published : published * 1000) : null;
+      evidence.push({
+        id: `news-${index + 1}`,
+        tab: 'news',
+        title: item.headline || item.title,
+        detail: item.source || 'Publisher unreported',
+        asOf,
+        asOfLabel: asOf ? new Date(asOf).toISOString().slice(0, 10) : null,
+        honesty: item.label || 'DEMO DATA',
+        url: typeof item.url === 'string' && /^https?:/i.test(item.url) ? item.url : null,
+      });
+    });
+    (packet.financial?.sources || []).slice(0, 8).forEach((rowSec, index) => {
+      if (!rowSec?.title) return;
+      let url = null;
+      try {
+        const u = new URL(String(rowSec.url || ''));
+        if (u.protocol === 'https:' && u.hostname === 'www.sec.gov') url = u.href;
+      } catch {
+        url = null;
+      }
+      evidence.push({
+        id: `sec-${index + 1}`,
+        tab: 'sec',
+        title: rowSec.title,
+        detail: rowSec.published ? `Filed ${rowSec.published}` : 'Filing date unreported',
+        asOf: null,
+        asOfLabel: rowSec.published || null,
+        honesty: url ? 'SEC' : 'DEMO',
+        url,
+      });
+    });
+    ['hour', 'day'].forEach((key) => {
+      const win = packet[key];
+      if (!win) return;
+      evidence.push({
+        id: `chart-${key}`,
+        tab: 'chart',
+        title: key === 'hour' ? 'Past ~1 hour window' : 'Past ~24 hour / day window',
+        detail: `${win.count || 0} recorded prices · ${win.occupiedMinutes || 0}/${win.requestedMinutes || '?'} minutes occupied`,
+        asOf: win.last?.t || null,
+        asOfLabel: win.last?.t ? new Date(win.last.t).toISOString().slice(0, 10) : packet.asOfDay || null,
+        honesty: win.label || 'DEMO',
+        url: null,
+      });
+    });
+    const brief = {
+      symbol,
+      name: row?.name || null,
+      honesty: packet.label || 'DEMO / SNAPSHOT',
+      asOf: packet.asOf || now,
+      asOfDay: packet.asOfDay || (snap?.heatmap?.end && String(snap.heatmap.end).slice(0, 10)) || null,
+      quote: {
+        price: quoteOk ? price : null,
+        previousClose: Number.isFinite(prev) ? prev : null,
+        changePct: quoteOk && Number.isFinite(prev) && prev > 0 ? ((price / prev - 1) * 100) : null,
+        asOf: row?.quoteTime || null,
+        honesty: quoteOk ? 'SNAPSHOT' : 'UNAVAILABLE',
+        source: quoteOk ? 'Bundled portfolio quote · labelled SNAPSHOT / DEMO DATA' : 'No authentic quote',
+        provider: quoteOk ? 'snapshot' : null,
+      },
+      eod: {
+        close: Number.isFinite(eodClose) ? eodClose : null,
+        asOf: Number.isFinite(eodAsOf) ? eodAsOf : null,
+        asOfDay: packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null),
+        honesty: Number.isFinite(eodClose) ? 'SNAPSHOT' : 'UNAVAILABLE',
+        source: Number.isFinite(eodClose) ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
+        provider: Number.isFinite(eodClose) ? 'snapshot' : null,
+      },
+      profile: row
+        ? {
+            status: 'ok',
+            name: row.name || null,
+            industry: row.category || null,
+            exchange: row.exchange || null,
+            country: null,
+            currency: row.listingCurrency || row.marketCapCurrency || null,
+            marketCapMillions: Number.isFinite(Number(row.marketCapMillions)) ? Number(row.marketCapMillions) : null,
+            peTTM: Number.isFinite(Number(row.pe)) ? Number(row.pe) : null,
+            week52High: null,
+            week52Low: null,
+            asOf: row.profileFetchedAt || null,
+            honesty: 'SNAPSHOT',
+            source: 'Finnhub profile/metric fields via portfolio screener snapshot',
+            notice: 'Profile retrieval is not a financial reporting period. Missing metrics stay Unavailable.',
+          }
+        : {
+            status: 'unavailable',
+            name: null,
+            industry: null,
+            exchange: null,
+            country: null,
+            currency: null,
+            marketCapMillions: null,
+            peTTM: null,
+            week52High: null,
+            week52Low: null,
+            asOf: null,
+            honesty: 'UNAVAILABLE',
+            source: 'Unavailable',
+            notice: 'Company profile/metric not present in this packet.',
+          },
+      nextEvent: nextEvent
+        ? {
+            title: nextEvent.title || null,
+            date: nextEvent.date || null,
+            status: nextEvent.status || null,
+            source: nextEvent.source || 'Portfolio calendar',
+            note: nextEvent.note || null,
+            honesty: String(nextEvent.source || '').toLowerCase().includes('demo') ? 'DEMO' : 'SNAPSHOT',
+            window: nextEvent.window || null,
+          }
+        : null,
+      sec: {
+        summary: packet.financial?.summary || null,
+        sources: packet.financial?.sources || [],
+        honesty: (packet.financial?.sources || []).some((s) => String(s?.url || '').includes('sec.gov'))
+          ? 'SEC'
+          : (packet.financial?.sources || []).length
+            ? 'DEMO'
+            : 'UNAVAILABLE',
+      },
+      evidence,
+      freshness: {
+        checkedAt: now,
+        quoteAgeMs: row?.quoteTime ? Math.max(0, now - Number(row.quoteTime)) : null,
+        eodAgeMs: Number.isFinite(eodAsOf) ? Math.max(0, now - eodAsOf) : null,
+        notice:
+          'Timestamps are provider or bundle retrieval times. REST quotes are not a tick tape. Missing fields stay blank.',
+      },
+    };
+    return { ...packet, brief, hubVersion: 1 };
   }
 
   async function tryLiveAsk48Api(pathname, options) {

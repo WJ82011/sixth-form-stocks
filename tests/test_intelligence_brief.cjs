@@ -1,0 +1,189 @@
+/* Stage A — unified Intelligence company brief (public API + UI chrome). */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const briefApi = require('../lib/intelligence-brief');
+const intelligenceApi = require('../lib/intelligence-api');
+const ask48Api = require('../lib/ask48-api');
+
+intelligenceApi.resetIntelligenceApiState();
+ask48Api.resetAsk48ApiState();
+
+const snapshot = JSON.parse(fs.readFileSync(path.join(root, 'site/demo/snapshot.json'), 'utf8'));
+const packet = snapshot.intelligence.AAPL;
+assert.ok(packet, 'AAPL intelligence fixture');
+
+const demoBrief = briefApi.buildCompanyBrief(
+  { ...packet, symbol: 'AAPL', label: 'DEMO / SNAPSHOT', asOfDay: '2026-09-09' },
+  { snapshot, now: Date.parse('2026-09-10T12:00:00Z'), host: 'public' }
+);
+assert.equal(demoBrief.symbol, 'AAPL');
+assert.equal(demoBrief.quote.honesty, 'SNAPSHOT');
+assert.ok(Number.isFinite(demoBrief.quote.price), 'snapshot quote price');
+assert.ok(Number.isFinite(demoBrief.eod.close) || demoBrief.eod.honesty === 'UNAVAILABLE');
+assert.equal(demoBrief.profile.status, 'ok');
+assert.ok(demoBrief.nextEvent === null || demoBrief.nextEvent.date);
+assert.ok(Array.isArray(demoBrief.evidence) && demoBrief.evidence.length >= 3);
+assert.ok(demoBrief.evidence.every((row) => row.honesty && row.tab));
+assert.match(demoBrief.freshness.notice, /tick tape/i);
+
+const liveBrief = briefApi.buildCompanyBrief(
+  { ...packet, symbol: 'AAPL', label: 'DEMO · price window LIVE · CACHED', day: { ...packet.day, provider: 'massive', liveCloses: true, label: 'LIVE · CACHED Massive last close 2026-09-09' } },
+  {
+    snapshot,
+    now: Date.parse('2026-09-10T12:00:00Z'),
+    host: 'public',
+    liveQuote: { c: 350.1, pc: 348.5, t: Date.parse('2026-09-10T15:30:00Z') / 1000, live: true, label: 'LIVE · CACHED' },
+  }
+);
+assert.equal(liveBrief.quote.honesty, 'LIVE · CACHED');
+assert.equal(liveBrief.eod.honesty, 'LIVE · CACHED');
+assert.match(String(liveBrief.honesty), /LIVE|DEMO/i);
+
+async function main() {
+  const intel = await intelligenceApi.handleIntelligenceRequest({
+    cwd: root,
+    query: { symbol: 'AAPL' },
+    env: {},
+  });
+  assert.equal(intel.statusCode, 200);
+  assert.ok(intel.body.brief, 'serverless intelligence attaches brief');
+  assert.equal(intel.body.hubVersion, 1);
+  assert.ok(intel.body.brief.quote);
+  assert.ok(['SNAPSHOT', 'DEMO', 'LIVE · CACHED', 'UNAVAILABLE'].includes(intel.body.brief.quote.honesty));
+  assert.ok(Array.isArray(intel.body.brief.evidence));
+  assert.ok(intel.body.brief.evidence.some((row) => row.tab === 'sources'));
+  assert.ok(intel.body.brief.evidence.some((row) => row.tab === 'chart'));
+
+  const askDemo = await ask48Api.handleAsk48Request({
+    cwd: root,
+    query: { question: 'What does the chart show for this stock?', symbol: 'AAPL' },
+    env: {},
+  });
+  assert.equal(askDemo.statusCode, 200);
+  assert.equal(askDemo.body.kind, 'move');
+  assert.match(askDemo.body.label || '', /DEMO|SNAPSHOT/i);
+  assert.ok(askDemo.body.honesty);
+
+  const askLive = await ask48Api.handleAsk48Request({
+    cwd: root,
+    query: { question: 'What does the chart show for this stock?', symbol: 'AAPL' },
+    env: { FINNHUB_API_KEY: 'test-key-not-used-for-network-in-this-path' },
+  });
+  assert.equal(askLive.statusCode, 200);
+  assert.equal(askLive.body.kind, 'move');
+  assert.equal(askLive.body.label, 'LIVE QUOTES (CACHED)');
+  assert.match(askLive.body.honesty || '', /LIVE cached quotes/i);
+
+  const indexHtml = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
+  assert.match(indexHtml, /id="mdi-brief"/);
+  assert.match(indexHtml, /id="mdi-evidence-rail"/);
+  assert.match(indexHtml, /data-evidence-tab="sources"/);
+  assert.match(indexHtml, /data-evidence-tab="news"/);
+  assert.match(indexHtml, /data-evidence-tab="sec"/);
+  assert.match(indexHtml, /data-evidence-tab="chart"/);
+
+  const intelligenceJs = fs.readFileSync(path.join(root, 'site/intelligence.js'), 'utf8');
+  assert.match(intelligenceJs, /function renderBrief/);
+  assert.match(intelligenceJs, /function renderEvidence/);
+  assert.match(intelligenceJs, /data-evidence-tab/);
+  assert.match(intelligenceJs, /packet\.honesty/);
+
+  const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
+  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a/);
+  assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a/);
+
+  const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
+  assert.match(css, /\.mdi-brief-grid/);
+  assert.match(css, /\.mdi-evidence-rail/);
+
+  const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
+  assert.match(cloud, /attachDemoIntelligenceBrief/);
+
+  // UI smoke: brief + evidence render from a packet with brief attached.
+  const nodes = new Map();
+  function el(id) {
+    if (!nodes.has(id)) {
+      nodes.set(id, {
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        hidden: false,
+        dataset: {},
+        onclick: null,
+        setAttribute() {},
+        getAttribute() { return null; },
+      });
+    }
+    return nodes.get(id);
+  }
+  const events = {};
+  const sandbox = {
+    window: {},
+    document: {
+      readyState: 'loading',
+      getElementById: el,
+      addEventListener: (k, f) => { events[k] = f; },
+      querySelectorAll: (sel) => {
+        if (sel === '[data-evidence-tab]') {
+          return ['sources', 'news', 'sec', 'chart'].map((tab) => ({
+            dataset: { evidenceTab: tab },
+            id: 'mdi-tab-' + tab,
+            setAttribute() {},
+            tabIndex: 0,
+            addEventListener() {},
+          }));
+        }
+        if (sel === `[data-evidence-tab="sources"]`) {
+          return [{ id: 'mdi-tab-sources', dataset: { evidenceTab: 'sources' } }];
+        }
+        return [];
+      },
+      querySelector: () => ({ id: 'mdi-tab-sources' }),
+      documentElement: { dataset: {} },
+      body: { dataset: {} },
+    },
+    E: { selected: 'AAPL', range: '1H' },
+    Date,
+    JSON,
+    Math,
+    URL,
+    Blob,
+    setTimeout,
+    fetch: async () => ({
+      ok: true,
+      json: async () => ({
+        symbol: 'AAPL',
+        asOf: Date.now(),
+        label: 'DEMO / SNAPSHOT',
+        hour: packet.hour,
+        day: packet.day,
+        model: packet.model,
+        financial: packet.financial,
+        retention: 'test',
+        brief: demoBrief,
+        hubVersion: 1,
+      }),
+    }),
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'site/intelligence.js'), 'utf8') + '\nglobalThis.mdi=MDI;', sandbox);
+  events.DOMContentLoaded();
+  el('mdi-symbol').value = 'AAPL';
+  await el('mdi-refresh').onclick();
+  assert.equal(el('mdi-brief').hidden, false);
+  assert.match(el('mdi-brief-grid').innerHTML, /Quote|EOD|Profile|event/i);
+  assert.equal(el('mdi-evidence-rail').hidden, false);
+  assert.match(el('mdi-evidence-panel').innerHTML, /As of|honesty|SNAPSHOT|quote/i);
+
+  console.log('Intelligence Stage A brief · Ask48 honesty parity · evidence rail PASS');
+}
+
+module.exports = main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
