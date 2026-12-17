@@ -1,7 +1,7 @@
 # Market Desk Intelligence — next major phase (proposal)
 
 **Status:** Proposal for William’s approval — **do not implement until approved.**  
-**Baseline:** `main` @ `2b7a521` (Live Horizons closed: #115 Tape status, #116 Mac Overview 1D/1M/1Y, #117 1W EOD window).  
+**Baseline:** `main` @ `4998e41` (#118 docs after Live Horizons closed at #117 / `2b7a521`: #115 Tape status, #116 Mac Overview 1D/1M/1Y, #117 1W EOD window).  
 **Constraints (non-negotiable):** free-tier Finnhub + Massive Basic (+ Coinbase / SEC / FRED / World Bank already wired); honesty labels; **no invented ticks/closes**; **no Yahoo scrape**; **no paid third-party APIs**; preserve verified Live Horizons behaviour on Mac and public DEMO REPLAY.
 
 ---

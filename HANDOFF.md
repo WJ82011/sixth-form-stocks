@@ -265,7 +265,7 @@ Phases 2–5, UI redesign, deleting/moving versioned modules or root `V*` archiv
 | Live Horizons slice 1 | **Merged** via #115 / `52f563a` · Mac Safari refresh + overnight still unverified |
 | Live Horizons slice 2 | **Merged** via #116 / `547bad4` (`bf24ce1`) · Safari 1D/1M/1Y verified before merge |
 | Live Horizons 1W fix | **Merged** via #117 / `2b7a521` (`cf610cc`) · Safari chart verification + CI green |
-| **Clean baseline** | **`main` @ `2b7a521`** — Live Horizons closed |
+| **Clean baseline** | **`main` @ `4998e41`** (#118 docs after #117) — Live Horizons closed |
 | **Market Desk Intelligence (proposed)** | `docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md` — **awaiting William’s approval; no implementation yet** |
 | Backend audit follow-up | **Folded in** from [Audit backend architecture](bc-9260620c-b78f-5543-96d8-90faca76a51b) |
 
@@ -980,9 +980,11 @@ Diff is **docs only** (`HANDOFF.md`, `Backlog.md`). **No** `site/`, `server.py`,
 
 ## Proposed: Market Desk Intelligence (major phase)
 
-**Baseline:** `main` @ **`2b7a521`**. Full proposal: [`docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md`](docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md).
+**Baseline:** `main` @ **`4998e41`** (#118 after Live Horizons #117). Full proposal: [`docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md`](docs/MARKET-DESK-INTELLIGENCE-ROADMAP.md).
 
 Stages A–F (Intelligence Hub → Live honesty → Charts in Intelligence → Forecast card → Macro strip → UX/demo). **Awaiting William’s approval — no implementation until signed off.** Preserves Live Horizons (#115–#117).
+
+Still open from earlier eras (not blockers): Mac Safari Live Tape overnight delivery unverified; optional Phase 4 snapshot preload deferral; broader Phase 3 chrome calm-down (folded into roadmap Stage F).
 
 ---
 
