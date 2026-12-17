@@ -1,7 +1,7 @@
 # Market Desk Intelligence — next major phase (proposal)
 
-**Status:** Proposal for William’s approval — **do not implement until approved.**  
-**Baseline:** `main` @ `4998e41` (#118 docs after Live Horizons closed at #117 / `2b7a521`: #115 Tape status, #116 Mac Overview 1D/1M/1Y, #117 1W EOD window).  
+**Status:** **Approved** (William, 2026-12-17 Europe/London) — implement **Stage A only** next; Stages B–F wait for Stage A review.  
+**Baseline:** `main` @ `8c0d35c` (#119 roadmap after #118 docs; Live Horizons closed at #117 / `2b7a521`: #115 Tape status, #116 Mac Overview 1D/1M/1Y, #117 1W EOD window).  
 **Constraints (non-negotiable):** free-tier Finnhub + Massive Basic (+ Coinbase / SEC / FRED / World Bank already wired); honesty labels; **no invented ticks/closes**; **no Yahoo scrape**; **no paid third-party APIs**; preserve verified Live Horizons behaviour on Mac and public DEMO REPLAY.
 
 ---
@@ -177,9 +177,9 @@ Each stage = **one PR series** (or stacked PRs), Safari checklist on Mac, offlin
 
 ## 8. Approval checklist
 
-- [ ] William approves overall vision and stage order (A→F)  
-- [ ] Confirm any stage to **defer** (e.g. overnight live proof stays docs-only)  
-- [ ] Confirm public vs Mac emphasis (recommend: Mac-deepen first, public honesty parity each stage)  
-- [ ] After approval: implement **Stage A only** on a new `cursor/mdi-stage-a-*-e9c8` branch  
+- [x] William approves overall vision and stage order (A→F)  
+- [x] Overnight live proof stays docs-only until separately verified  
+- [x] Public vs Mac emphasis: Mac-deepen first, public honesty parity each stage  
+- [x] Stage A implementation branch: `cursor/mdi-stage-a-hub-e9c8` (draft PR — **do not merge until William reviews**; do not begin Stage B)
 
-**No implementation starts until this document is approved.**
+**Stage A ships for review; later stages stay gated.**

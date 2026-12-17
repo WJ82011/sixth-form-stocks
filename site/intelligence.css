@@ -14,7 +14,31 @@
 .mdi-assistant-figures p{margin:0;padding:10px 12px;background:#101c24;border:1px solid #2a3944;color:#d5e2f2;font-variant-numeric:tabular-nums}
 .mdi-assistant-evidence{margin-top:12px;color:#b7c5d1;line-height:1.7}
 html[data-demo-mode="true"] #mdi-local-ai .ai-engine{opacity:.72}
-@media(max-width:760px){.mdi-grid{grid-template-columns:1fr}.mdi-card{padding:18px}.mdi-ask{flex-wrap:wrap}.mdi-ask input{flex-basis:100%}.mdi-assistant{padding:18px}.mdi-assistant-head h2{font-size:24px}}
+.mdi-brief{padding:26px;margin:0 0 18px}
+.mdi-brief-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.mdi-brief-head h2{margin:8px 0;font-size:28px;letter-spacing:-.03em}
+.mdi-brief-lead{color:#b7c5d1;line-height:1.6;max-width:42rem;margin:0}
+.mdi-brief-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.mdi-brief-cell{padding:14px 16px;background:#101c24;border:1px solid #2a3944;border-radius:12px;min-width:0}
+.mdi-brief-label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8aa0b5;margin-bottom:8px}
+.mdi-brief-cell strong{display:block;font-size:18px;line-height:1.35;color:#e8edf2;font-variant-numeric:tabular-nums}
+.mdi-brief-cell small{display:block;margin-top:10px;color:#9eb0c2;line-height:1.5}
+.mdi-evidence-rail{padding:22px 24px;margin:0 0 18px}
+.mdi-evidence-head h2{margin:8px 0;font-size:22px;letter-spacing:-.02em}
+.mdi-evidence-head p{color:#b7c5d1;margin:0 0 12px;line-height:1.6}
+.mdi-evidence-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mdi-evidence-tabs button{background:#182b33;color:#bde7dc;border:1px solid #395b60;padding:8px 12px;border-radius:10px;cursor:pointer}
+.mdi-evidence-tabs button[aria-selected="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.mdi-evidence-panel{display:flex;flex-direction:column;gap:10px}
+.mdi-evidence-item{padding:12px 14px;background:#101c24;border:1px solid #2a3944;border-radius:10px}
+.mdi-evidence-item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.mdi-evidence-item p{margin:8px 0;color:#c5d2e0;line-height:1.55}
+.mdi-evidence-item small{color:#9eb0c2}
+.mdi-evidence-item a{color:#8edcce}
+.mdi-evidence-badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#182b33;color:#bde7dc;font-size:11px;white-space:nowrap}
+.mdi-evidence-empty{color:#9eb0c2;margin:0}
+@media(max-width:980px){.mdi-brief-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.mdi-grid{grid-template-columns:1fr}.mdi-card{padding:18px}.mdi-ask{flex-wrap:wrap}.mdi-ask input{flex-basis:100%}.mdi-assistant{padding:18px}.mdi-assistant-head h2{font-size:24px}.mdi-brief{padding:18px}.mdi-brief-grid{grid-template-columns:1fr}.mdi-brief-head h2{font-size:24px}.mdi-evidence-rail{padding:16px}}
 
 progress.mdi-meter{display:block;width:100%;appearance:none;border:0;background:#28323b}progress.mdi-meter::-webkit-progress-bar{background:#28323b}progress.mdi-meter::-webkit-progress-value{background:#68d5ba}progress.mdi-meter::-moz-progress-bar{background:#68d5ba}
 .ask48{margin:0 0 18px;padding:18px 20px}.ask48 h2{margin:6px 0 8px}.ask48-context{color:#d6e2f5;line-height:1.5}.ask48 form{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}.ask48 textarea{flex:1;min-width:220px;background:#0b1015;color:#e8edf2;border:1px solid #43515c;border-radius:7px;padding:12px}.ask48-answer{font-size:18px;line-height:1.5;margin:8px 0}.ask48 details{margin-top:8px}.ask48-saved{display:flex;flex-direction:column;gap:8px;margin-top:12px}.ask48-saved button{text-align:left}
