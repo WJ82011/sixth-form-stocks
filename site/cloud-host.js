@@ -1495,8 +1495,8 @@
     }
     if (p === '/api/intelligence') {
       const sym = qs.get('symbol') || 'AAPL';
-      const packet = snapshot?.intelligence?.[sym] || snapshot?.intelligence?.AAPL;
-      if (!packet) return { error: 'No intelligence bundle for this symbol.', demoMode: true };
+      const packet = snapshot?.intelligence?.[sym];
+      if (!packet || packet.symbol !== sym) return { symbol: sym, error: 'Saved research unavailable for ' + sym + '.', demoMode: true };
       return { ...normaliseIntelligencePacket(packet), demoMode: true };
     }
     if (p === '/api/imported-history') return { status: 'no_data', demoMode: true };
@@ -2407,7 +2407,8 @@
       const res = await nativeFetch(pathname, options);
       if (!res || !res.ok) return null;
       const data = await res.json();
-      if (!data || data.error || !data.hour) return null;
+      const requested = new URL(pathname, location.origin).searchParams.get('symbol') || 'AAPL';
+      if (!data || data.error || !data.hour || data.symbol !== requested.toUpperCase()) return null;
       return jsonFetchResponse(normaliseIntelligencePacket(data), 200);
     } catch {
       return null;
