@@ -30,7 +30,7 @@ There is **no root `package.json`**, no npm dependency tree, and no TypeScript /
 | **Local data (Mac)** | `~/.marketdesk-reborn/` (`finnhub_key`, `massive_key`, `observations.sqlite3`, `workspace.json`) |
 | **Public demo bundle** | `site/demo/snapshot.json` (+ `lib/demo-quotes-fallback.json` for serverless) |
 | **Tests** | Offline Python: `python3 tests/run_all.py`. Node (stdlib only): `node tests/run_javascript.cjs`. Reliability wrapper: `python3 tests/run_reliability.py` / `Run Reliability Tests.command` |
-| **CI / deploy** | `.github/workflows/ci.yml` (PR quality gates), `vercel-production.yml` (main → Vercel), `refresh-demo-snapshot.yml` (Finnhub+Massive snapshot export) |
+| **CI / deploy** | `.github/workflows/ci.yml` (PR quality gates), `refresh-demo-snapshot.yml` (Finnhub+Massive snapshot export). Production deploys come from the Vercel Git integration on merges to `main`; manual redeploy is the Vercel dashboard |
 
 Hybrid production path: **public Vercel desk** (serverless quotes + snapshot fallback) **plus** full Mac `server.py` workstation. Do not rely on `*.tmp.now` for admissions demos.
 
@@ -54,7 +54,7 @@ UI direction to preserve: soft curved corners (`--radius` / card radii) and gree
 ├── tools/                 # Snapshot export, catalog/listings helpers, verify servers
 ├── docs/                  # Deploy notes (DEPLOY-VERCEL.md)
 ├── .cursor/mcp.json       # Context7 + Playwright MCP for local Cursor agents
-├── .github/workflows/     # ci.yml, vercel-production.yml, refresh-demo-snapshot.yml
+├── .github/workflows/     # ci.yml, refresh-demo-snapshot.yml
 └── vercel.json            # Static output + function includeFiles + rewrites/headers
 ```
 
@@ -147,4 +147,4 @@ python3 -m py_compile server.py
 
 ### Deploy / secrets checklist
 
-See `docs/DEPLOY-VERCEL.md`. Names only: `FINNHUB_API_KEY`, `MASSIVE_API_KEY`, plus deploy secrets `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` (or `VERCEL_DEPLOY_HOOK`).
+See `docs/DEPLOY-VERCEL.md`. Production is published by the Vercel Git integration; manual redeploy is Vercel → Deployments → Redeploy. Secret names only: `FINNHUB_API_KEY`, `MASSIVE_API_KEY`.
