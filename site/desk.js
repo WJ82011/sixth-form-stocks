@@ -319,7 +319,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  function setMode(next){
   if(!['briefing','stock','advanced'].includes(next))return;
   if($('main-chart-panel')?.classList.contains('is-expanded'))toggleExpandedChart(false);
-  mode=next;document.body.dataset.deskMode=next;$('desk-page-title').innerHTML=next==='briefing'?'A little context.<br><span>A clearer picture.</span>':next==='stock'?'Your company.<span> In focus.</span>':'Your detailed workspace.';$('desk-briefing').hidden=next!=='briefing';$('desk-stock').hidden=next!=='stock';$('desk-legacy').hidden=next!=='advanced';
+  mode=next;document.body.dataset.deskMode=next;$('desk-page-title').innerHTML=next==='briefing'?'Daily briefing':next==='stock'?'Company overview':'Research workspace';$('desk-briefing').hidden=next!=='briefing';$('desk-stock').hidden=next!=='stock';$('desk-legacy').hidden=next!=='advanced';
   document.querySelectorAll('[data-desk-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.deskMode===next)));
   window.dispatchEvent(new CustomEvent('marketdesk:edition-change',{detail:{edition:document.body.dataset.edition}}));
   memory();requestAnimationFrame(()=>{if(next!=='briefing')drawChart()});

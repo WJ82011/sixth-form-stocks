@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Desk — Independent stock research</title>
+  <meta name="description" content="Follow share prices, read filings and compare companies in Market Desk’s free research workstation.">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/edition.css">
+  <link rel="stylesheet" href="/welcome.css">
+  <script defer src="/welcome.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="wordmark" href="#top">Market Desk</a>
+    <nav aria-label="Main">
+      <a href="#snapshot">Market snapshot</a>
+      <a href="#workstation">Workstation</a>
+      <a href="#sources">Data sources</a>
+    </nav>
+    <button id="appearance" aria-label="Switch appearance"></button>
+    <a href="/index.html" class="action small">Open desk <span aria-hidden="true">→</span></a>
+  </header>
+  <main>
+    <section class="hero">
+      <img src="/range.webp" alt="" fetchpriority="high">
+      <div class="wrap">
+        <div class="label">Independent stock research</div>
+        <h1>Markets in<br><em>perspective.</em></h1>
+        <p>Follow share prices, compare companies and trace the numbers back to their sources.</p>
+        <div class="links">
+          <a href="/index.html" class="action">Open Market Desk <span aria-hidden="true">→</span></a>
+          <a href="#workstation">Take a tour <span>↓</span></a>
+        </div>
+      </div>
+    </section>
+    <section id="snapshot" class="wrap" aria-label="Market snapshot">
+      <div class="caption"><h2>Market snapshot</h2><span id="stamp">Loading saved prices…</span></div>
+      <div id="prices"></div>
+    </section>
+    <section id="workstation">
+      <div class="wrap tour">
+        <div>
+          <div class="label">The workstation</div>
+          <h2>Start with<br>a <em>company.</em></h2>
+          <p>Search for a ticker. Check its price against the past year, then open Intelligence to see the filings and headlines behind the chart.</p>
+          <p>Save companies to your watchlist and come back to a daily briefing on the moves you follow.</p>
+          <a class="action" href="/index.html">Explore the desk <span aria-hidden="true">→</span></a>
+        </div>
+        <a href="/workstation.jpg" aria-label="Enlarge the Apple demo workstation screenshot">
+          <img loading="lazy" src="/workstation.jpg" alt="Apple snapshot in Market Desk, showing key statistics, a year of prices and trading volume." width="1768" height="1378">
+        </a>
+      </div>
+    </section>
+    <section id="sources" class="wrap">
+      <h2>Where the<br>numbers <em>come from.</em></h2>
+      <div>
+        <details open><summary>Quotes and daily closes</summary>
+          <p>Finnhub supplies quotes. Massive supplies daily price history when available. Check the date beside each figure. A quote can be newer than the last close on the chart.</p>
+        </details>
+        <details><summary>Company filings</summary>
+          <p>Open Intelligence and look under SEC for links to original company filings. Missing figures are marked Unavailable.</p>
+        </details>
+        <details><summary>Live, cached and demo data</summary>
+          <p>LIVE · CACHED marks a recent provider response. SNAPSHOT marks saved figures from the date shown. DEMO REPLAY plays back recorded examples.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="#top" class="wordmark">Market Desk</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
