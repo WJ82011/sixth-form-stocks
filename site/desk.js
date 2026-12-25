@@ -314,7 +314,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
       if(id===sequence)adoptNews(liveNews);
      }catch(_){/* keep labelled DEMO desk pack if Finnhub news fails */}
     }
-    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Saved data checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
+    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Desk checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
  }
  function setMode(next){
   if(!['briefing','stock','advanced'].includes(next))return;

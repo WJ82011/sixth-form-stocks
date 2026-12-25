@@ -121,8 +121,141 @@ let syncing=false;
  return {setup,page,chart,company,toggleTheme,detailOpen,detailClose,normalise,flush,current:()=>({...prefs})};
 })();
 
+ function snapshotDateLabel(){
+  const feed=document.getElementById('look43-feed')?.textContent||'';
+  const stamped=feed.match(/SNAPSHOT\s*·\s*(\d{4}-\d{2}-\d{2})/);
+  if(stamped)return 'SNAPSHOT · '+stamped[1];
+  const quote=typeof quoteFor==='function'&&typeof E!=='undefined'?quoteFor(E.selected):null;
+  const quoteDay=quote&&Number.isFinite(quote.t)?new Date(quote.t).toISOString().slice(0,10):'';
+  if(/SNAPSHOT/.test(feed))return quoteDay?'SNAPSHOT · '+quoteDay:'';
+  if(quoteDay)return 'QUOTE · '+quoteDay;
+  return '';
+ }
+ function paintSnapshotDate(){
+  const price=document.getElementById('overview-chart-price');
+  if(!price)return;
+  let stamp=document.getElementById('desk-snapshot-date');
+  if(!stamp){
+    stamp=document.createElement('span');
+    stamp.id='desk-snapshot-date';
+    stamp.className='desk-snapshot-date';
+  }
+  const label=snapshotDateLabel();
+  const badge=price.querySelector('.quote-mode-badge')?.textContent||'';
+  const shown=badge&&label.startsWith(badge+' · ')?label.slice(badge.length+3):label;
+  if(stamp.textContent!==shown)stamp.textContent=shown;
+  stamp.hidden=!shown;
+  const meta=price.querySelector('.chart-price-meta')||price;
+  if(stamp.parentNode!==meta)meta.append(stamp);
+ }
+ function placeQuotePrice(hero){
+  const price=document.getElementById('overview-chart-price');
+  const panel=document.getElementById('main-chart-panel');
+  if(!price||!panel)return;
+  const professional=document.body.dataset.edition==='professional';
+  if(professional){
+    const head=panel.querySelector('.panel-head');
+    if(price.parentNode!==panel)head?head.after(price):panel.prepend(price);
+    return;
+  }
+  if(hero&&price.parentNode!==hero){
+    const top=hero.querySelector('.desk-company-top');
+    if(top)top.after(price);
+    else hero.append(price);
+  }
+ }
+ function placeDeskStatus(hero){
+  const status=document.getElementById('desk-status');
+  const start=document.getElementById('desk-start');
+  if(!status)return;
+  status.classList.add('desk-checked');
+  const stockMode=document.body.dataset.deskMode==='stock'&&document.body.dataset.edition!=='professional';
+  if(stockMode&&hero){if(status.parentNode!==hero)hero.append(status)}
+  else if(start&&status.parentNode!==start)start.append(status);
+ }
+ function placeChartControls(){
+  const panel=document.getElementById('main-chart-panel');
+  const plot=panel?.querySelector('.chart-wrap');
+  const ranges=document.getElementById('overview-ranges');
+  if(!panel||!plot||!ranges)return;
+  const price=document.getElementById('overview-chart-price');
+  if(document.body.dataset.edition==='professional'){
+    if(price&&price.parentNode===panel&&ranges.previousElementSibling!==price)price.after(ranges);
+    return;
+  }
+  const compact=window.matchMedia('(max-width: 900px)').matches;
+  if(compact){
+    if(ranges.previousElementSibling!==plot)plot.after(ranges);
+    const series=panel.querySelector('.look43-series, .chart43-series');
+    const quoteDate=document.getElementById('desk-quote-date');
+    if(series&&series.previousElementSibling!==ranges)ranges.after(series);
+    if(quoteDate&&quoteDate.previousElementSibling!==(series||ranges))(series||ranges).after(quoteDate);
+  }else{
+    const head=panel.querySelector('.panel-head');
+    if(head&&ranges.previousElementSibling!==head)head.after(ranges);
+    const hint=document.getElementById('desk-range-hint');
+    const quoteDate=document.getElementById('desk-quote-date');
+    if(hint&&quoteDate&&quoteDate.previousElementSibling!==hint)hint.after(quoteDate);
+  }
+ }
+ function arrangeCompanyFocus(){
+  const stock=document.getElementById('desk-stock');
+  const company=stock?.querySelector('.desk-company');
+  const mount=document.getElementById('desk-chart-mount');
+  const tools=stock?.querySelector('.desk-stock-tools');
+  if(!stock||!company||!mount)return;
+  const details=company.querySelector('.desk-details');
+  const about=document.getElementById('desk-company-about');
+  const source=document.getElementById('desk-company-description-source');
+  if(details&&about&&about.parentNode!==details)details.insertBefore(about,details.firstChild.nextSibling);
+  if(details&&source&&source.parentNode!==details)about?.after(source);
+  let hero=document.getElementById('desk-quote-hero');
+  if(!hero){
+    hero=document.createElement('div');
+    hero.id='desk-quote-hero';
+    hero.className='desk-quote-hero';
+  }
+  const top=document.querySelector('#desk-quote-hero .desk-company-top')||company.querySelector('.desk-company-top');
+  if(top&&top.parentNode!==hero)hero.append(top);
+  placeQuotePrice(hero);
+  placeDeskStatus(hero);
+  if(tools){if(tools.nextElementSibling!==hero)tools.after(hero)}
+  else if(typeof stock.insertBefore==='function'&&stock.firstElementChild!==hero)stock.insertBefore(hero,stock.firstChild);
+  else if(hero.parentNode!==stock&&typeof stock.append==='function')stock.append(hero);
+  const layout=document.querySelector('.focus-chart-layout');
+  if(layout&&hero.nextElementSibling!==layout)hero.after(layout);
+  if(company.parentNode===stock&&(layout||hero).nextElementSibling!==company)(layout||hero).after(company);
+  placeChartControls();
+  paintSnapshotDate();
+  let tray=document.getElementById('desk-secondary-tools');
+  if(!tray){
+    tray=document.createElement('details');
+    tray.id='desk-secondary-tools';
+    tray.className='desk-details desk-secondary-tools';
+    tray.innerHTML='<summary>Desk tools</summary><div class="desk-secondary-tools-body"></div>';
+  }
+  const body=tray.querySelector('.desk-secondary-tools-body');
+  if(body)for(const node of [
+    document.getElementById('tutor-start'),
+    document.getElementById('demo-first-run-cta'),
+    document.querySelector('.v3-entry-links'),
+    document.getElementById('desk-refresh-company'),
+    document.getElementById('desk-follow'),
+    document.getElementById('desk-history-link'),
+    document.getElementById('desk-open-heat')
+  ]) if(node&&node.parentNode!==body)body.append(node);
+  const walk=document.querySelector('.tutor-walkthrough');
+  if(walk&&!walk.querySelector('#tutor-start')&&!walk.querySelector('#tutor-guide:not([hidden])'))walk.hidden=true;
+  const headlines=document.getElementById('desk-company-headlines');
+  if(headlines){if(headlines.nextElementSibling!==tray)headlines.after(tray)}
+  else if(tray.parentNode!==stock)stock.append(tray);
+ }
  const boot=()=>{
   AppDesign.setup();
+  const price=document.getElementById('overview-chart-price');
+  if(price)new MutationObserver(paintSnapshotDate).observe(price,{childList:true,subtree:true});
+  const feed=document.getElementById('look43-feed');
+  if(feed)new MutationObserver(paintSnapshotDate).observe(feed,{childList:true,subtree:true});
   window.Desk68?.regroup();
   const tools=document.getElementById('focus-tools-dialog'),grid=document.getElementById('focus-tools-grid');let opener;
   function close(){tools.close();opener?.focus({preventScroll:true})}
@@ -183,13 +316,22 @@ let syncing=false;
   const stock=document.getElementById('desk-stock'),company=stock.querySelector('.desk-company'),mount=document.getElementById('desk-chart-mount');
   const layout=document.createElement('div');layout.className='focus-chart-layout';mount.before(layout);layout.append(mount);
   const chart=document.getElementById('main-chart-panel'),plot=chart.querySelector('.chart-wrap');if(plot)plot.after(chart.querySelector('.chart-research-toolbar'),document.getElementById('desk-range-hint'));
+  const stats=document.getElementById('overview-key-stats');if(plot&&stats)plot.after(stats);
   const context=document.createElement('aside');context.className='focus-context';layout.append(context);
-  const stockTools=stock.querySelector('.desk-stock-tools');
-  if(stockTools&&company)stockTools.after(company);
+  arrangeCompanyFocus();
+  window.addEventListener('load',arrangeCompanyFocus);
+  window.addEventListener('resize',arrangeCompanyFocus);
+  new MutationObserver(arrangeCompanyFocus).observe(document.body,{attributes:true,attributeFilter:['data-edition','data-desk-mode']});
+  if(typeof window.setTimeout==='function'){
+    window.setTimeout(arrangeCompanyFocus,400);
+    window.setTimeout(arrangeCompanyFocus,1600);
+    window.setTimeout(arrangeCompanyFocus,3200);
+  }
   const ai=document.createElement('article');ai.className='focus-intelligence';ai.innerHTML='<p class="desk-eyebrow">MARKET DESK INTELLIGENCE</p><h2>A clearer view of your company.</h2><p>Explore recorded price moves, ask about a company or read the evidence behind an answer.</p><button type="button" class="primary-btn">Ask Intelligence ↗</button><small>Answers depend on available sources. Forecasts can be wrong.</small>';ai.querySelector('button').addEventListener('click',()=>changeView('intelligence'));context.append(ai);const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='ghost-btn focus-health-link';healthButton.textContent='Explore financial health ↗';healthButton.addEventListener('click',()=>{openStockResearch('company')});ai.append(healthButton);
   const entries=document.createElement('div');entries.className='focus-entries';
   for(const [view,title,desc] of [['news','The latest context','Read publisher headlines and their dates.'],['heatmap','Your market, in colour','Explore the moves across your watchlist.'],['research','Make it your own','Keep your notes and build your research.']]){const b=document.createElement('button');b.type='button';b.className='focus-entry';const h=document.createElement('strong');h.textContent=title;const p=document.createElement('span');p.textContent=desc;b.append(h,p);b.addEventListener('click',()=>changeView(view));entries.append(b)}
   stock.append(entries);
+  arrangeCompanyFocus();
   const sync=()=>{
     if(typeof window.MarketDeskDemo?.syncFocusNav==='function')window.MarketDeskDemo.syncFocusNav(E.view);
     syncFocusButtons();
