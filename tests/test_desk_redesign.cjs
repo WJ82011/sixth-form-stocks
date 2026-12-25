@@ -12,8 +12,10 @@ const lookJs = fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8');
 const designJs = fs.readFileSync(path.join(root, 'site/design.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 
-assert.match(index, /desk-edition\.css\?v=16/);
-assert.match(loader, /desk-edition\.css\?v=16/);
+assert.match(index, /desk-edition\.css\?v=17/);
+assert.match(loader, /desk-edition\.css\?v=17/);
+assert.match(deskCss, /\.movers-tab\[aria-pressed="true"\]/);
+assert.match(deskCss, /#tutor-start/);
 assert.match(deskCss, /#desk-brief-sub/);
 assert.match(deskCss, /overview-range52-track/);
 assert.match(deskCss, /scroll-padding-top/);

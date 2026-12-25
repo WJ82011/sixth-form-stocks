@@ -1158,3 +1158,58 @@ html[data-theme] body.look43-on .md-site-footer em,
 html[data-theme] body.look43-on .md-site-footer small {
   color: var(--quiet) !important;
 }
+
+/* Older navy fills still sat on demo and movers chrome. */
+html[data-theme] body.look43-on #tutor-start {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .movers-tab {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on .movers-tab:hover {
+  border-color: var(--pine) !important;
+}
+html[data-theme] body.look43-on .movers-tab[aria-pressed="true"] {
+  background: var(--solid) !important;
+  border-color: var(--solid) !important;
+  color: #fff !important;
+}
+html[data-theme] body.look43-on .movers-badge,
+html[data-theme] body.look43-on .movers-badge-demo,
+html[data-theme] body.look43-on .movers-badge-snapshot {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .movers-badge-live,
+html[data-theme] body.look43-on .movers-badge-session {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--pine) !important;
+}
+html[data-theme] body.look43-on .focus-health-link,
+html[data-theme] body.look43-on #view-overview .ghost-btn {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-tools button:hover {
+  background: var(--wash) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-movers .movers-board {
+  background: var(--panel) !important;
+}
+:root[data-theme="light"] body.look43-on[data-edition="professional"] .pd-index-cell .pd-c.up {
+  color: var(--desk-up) !important;
+}
+:root[data-theme="light"] body.look43-on[data-edition="professional"] .pd-index-cell .pd-c.down {
+  color: var(--desk-down) !important;
+}
