@@ -6,30 +6,29 @@ The repo root ships static files from `site/` via `vercel.json` (`outputDirector
 
 Public mode auto-enables on `*.vercel.app`, `*.tmp.now`, `*.now.sh`, and hosts containing `sixth-form-stocks` — **no `?demo=1` required**. Cold load of bare `/` should show Overview with prices. Status pill reads **LIVE QUOTES (CACHED)** when the serverless proxy has a Finnhub key, otherwise honest **SNAPSHOT · YYYY-MM-DD** (or **SNAPSHOT · DEMO DATA**) from the bundled snapshot. Keep `?demo=1` only for local static checks; Mac `server.py` on `localhost:8765` stays live; `?demo=local` on loopback forces Mac-shaped static.
 
-## One-time fix (recommended): connect GitHub
+## Production path: Vercel Git integration
+
+The Vercel project **sixth-form-stocks** is linked to GitHub `wj82011/sixth-form-stocks`. Merges and pushes to `main` create production deployments automatically. Pull-request branches get preview deployments from the same Git integration.
+
+Confirm the link if production stops updating:
 
 1. Open [Vercel → sixth-form-stocks](https://vercel.com/dashboard) → **Settings** → **Git**.
 2. **Connect** repository `wj82011/sixth-form-stocks` if it is not linked.
 3. Set **Root Directory** to `.` (repository root, not `site/` alone) so both `site/` and `api/` deploy.
 4. Set **Production Branch** to `main`.
 5. Turn off **Include files outside the root** only if Root Directory is wrong; with root `.`, defaults are fine.
-6. Click **Deployments** → **Redeploy** latest (or push to `main` after merge).
 
-## GitHub Action (auto + manual redeploy)
+GitHub Actions does not publish production. Do not add repository secrets named `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, or `VERCEL_DEPLOY_HOOK` for this path.
 
-Workflow: `.github/workflows/vercel-production.yml` runs on every `main` push and supports **Run workflow** in the Actions tab.
+## Manual redeploy: Vercel dashboard
 
-Add these **repository secrets** (Settings → Secrets and variables → Actions):
+1. Open [Vercel → sixth-form-stocks](https://vercel.com/dashboard) → **Deployments**.
+2. Open the latest **Production** deployment of `main` (or the Git deployment for the commit you need).
+3. Click **Redeploy**. After changing Vercel environment variables, redeploy so serverless functions pick up the new values.
 
-| Secret | Where to find it |
-|--------|------------------|
-| `VERCEL_TOKEN` | Vercel → Account Settings → **Tokens** → Create |
-| `VERCEL_ORG_ID` | Project → Settings → General → **Project ID** section (Team / Personal ID) |
-| `VERCEL_PROJECT_ID` | Same page → **Project ID** |
+## Optional local CLI check
 
-**Alternative (hook only):** Project → Settings → **Deploy Hooks** → Create hook for `main` → save URL as `VERCEL_DEPLOY_HOOK`. Requires the project already linked to this GitHub repo.
-
-## Local one-shot redeploy (CLI)
+The dashboard is the manual production redeploy path. A local CLI deploy is optional for a machine that is already logged in and linked:
 
 ```bash
 npm install -g vercel
