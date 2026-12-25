@@ -1494,14 +1494,15 @@
       };
     }
     if (p === '/api/intelligence') {
-      const sym = qs.get('symbol') || 'AAPL';
-      const packet = snapshot?.intelligence?.[sym] || snapshot?.intelligence?.AAPL;
-      if (!packet) return { error: 'No intelligence bundle for this symbol.', demoMode: true };
+      const rawSym = String(qs.get('symbol') || 'AAPL').trim().toUpperCase();
+      const sym = /^[A-Z0-9][A-Z0-9.\-:_]{0,23}$/.test(rawSym) ? rawSym : '';
+      if (!sym) return { error: 'Enter a valid stock symbol, such as AAPL.', demoMode: true };
+      const packet = demoIntelligencePacket(snapshot, sym);
       return attachDemoIntelligenceBrief(
         {
           ...normaliseIntelligencePacket({
             ...packet,
-            symbol: packet.symbol || sym,
+            symbol: sym,
             label: packet.label || 'DEMO / SNAPSHOT',
           }),
           demoMode: true,
@@ -2399,11 +2400,90 @@
     };
   }
 
+  function emptyIntelligenceWindow(hours) {
+    const requested = Number(hours) || 24;
+    return {
+      hours: requested,
+      start: null,
+      end: null,
+      count: 0,
+      occupiedMinutes: 0,
+      requestedMinutes: requested * 60,
+      gaps: [],
+      first: null,
+      last: null,
+      sources: [],
+      stale: true,
+      complete: false,
+      points: [],
+    };
+  }
+
+  function intelligenceWindowFromPoints(points, hours) {
+    const window = emptyIntelligenceWindow(hours);
+    const rows = Array.isArray(points) ? points.filter((row) => row && Number.isFinite(Number(row.p))) : [];
+    if (!rows.length) return window;
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    return {
+      ...window,
+      start: first.t,
+      end: last.t,
+      count: rows.length,
+      occupiedMinutes: rows.length,
+      first,
+      last,
+      low: rows.reduce((best, row) => (Number(row.p) < Number(best.p) ? row : best), rows[0]),
+      high: rows.reduce((best, row) => (Number(row.p) > Number(best.p) ? row : best), rows[0]),
+      sources: [...new Set(rows.map((row) => row.source).filter(Boolean))],
+      points: rows,
+      changePct: rows.length >= 2 && Number(first.p) > 0 ? ((Number(last.p) / Number(first.p) - 1) * 100) : undefined,
+    };
+  }
+
+  /** Snapshot packet for the requested symbol only — never substitute AAPL. */
+  function demoIntelligencePacket(snap, sym) {
+    const existing = snap?.intelligence?.[sym];
+    if (existing && typeof existing === 'object') return { ...existing, symbol: sym };
+    const bars = snap?.dailyBars?.[sym];
+    const times = Array.isArray(bars?.t) ? bars.t : [];
+    const closes = Array.isArray(bars?.c) ? bars.c : [];
+    const n = Math.min(times.length, closes.length);
+    const points = [];
+    for (let i = 0; i < n; i += 1) {
+      const p = Number(closes[i]);
+      const tSec = Number(times[i]);
+      if (!(p > 0) || !Number.isFinite(tSec) || tSec <= 0) continue;
+      points.push({ t: tSec * 1000, p, source: 'snapshot_daily' });
+    }
+    const asOf = points.length ? points[points.length - 1].t : Date.now();
+    return {
+      symbol: sym,
+      asOf,
+      hour: emptyIntelligenceWindow(1),
+      day: intelligenceWindowFromPoints(points, 24),
+      model: {
+        status: 'insufficient',
+        count: points.length,
+        required: 90,
+        source: 'Bundled snapshot daily closes',
+        method: 'Uses the last daily price change to estimate the next one (ridge AR(1), penalty 0.01). Each past test learns only from earlier data',
+        computedAt: asOf,
+        notice:
+          'No bundled intelligence model packet for this symbol. Missing estimates are not filled in, and another company is never substituted.',
+      },
+      financial: { summary: null, sources: [] },
+      retention: 'Public snapshot intelligence is limited to bundled packets and labelled quote / daily-bar fields for the requested symbol.',
+      missingIntelligencePacket: true,
+      notice: `Labelled DEMO intelligence for ${sym}. No bundled hour/day packet; missing fields stay Unavailable. Another symbol is never substituted.`,
+    };
+  }
+
   /** Stage A: attach a cited company brief on the public DEMO host (no invented fields). */
   function attachDemoIntelligenceBrief(packet, snap, sym) {
     if (!packet || packet.error) return packet;
     const now = Date.now();
-    const symbol = String(sym || packet.symbol || 'AAPL').toUpperCase();
+    const symbol = String(sym || packet.symbol || '').toUpperCase();
     const row = (snap?.screener?.rows || []).find((r) => String(r.symbol || '').toUpperCase() === symbol) || null;
     const q = snap?.quotes?.[symbol] || null;
     const price = Number(q?.c);
@@ -2416,7 +2496,7 @@
     const nextEvent = events
       .filter((ev) => String(ev.date || '') >= today && !/cancelled|completed/i.test(String(ev.status || '')))
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0] || null;
-    const newsRaw = (snap?.newsBySymbol && snap.newsBySymbol[symbol]) || snap?.news || [];
+    const newsRaw = (snap?.newsBySymbol && snap.newsBySymbol[symbol]) || [];
     const evidence = [];
     evidence.push({
       id: 'src-quote',

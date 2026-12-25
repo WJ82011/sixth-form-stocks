@@ -52,11 +52,55 @@ async function main() {
   assert.equal(intel.statusCode, 200);
   assert.ok(intel.body.brief, 'serverless intelligence attaches brief');
   assert.equal(intel.body.hubVersion, 1);
+  assert.equal(intel.body.symbol, 'AAPL');
+  assert.equal(intel.body.brief.symbol, 'AAPL');
   assert.ok(intel.body.brief.quote);
   assert.ok(['SNAPSHOT', 'DEMO', 'LIVE · CACHED', 'UNAVAILABLE'].includes(intel.body.brief.quote.honesty));
   assert.ok(Array.isArray(intel.body.brief.evidence));
   assert.ok(intel.body.brief.evidence.some((row) => row.tab === 'sources'));
   assert.ok(intel.body.brief.evidence.some((row) => row.tab === 'chart'));
+
+  // Wrong-symbol fallback regression: missing intelligence packets must not become AAPL.
+  const brkQuote = snapshot.quotes['BRK.B'];
+  assert.ok(brkQuote && Number.isFinite(Number(brkQuote.c)), 'snapshot has a BRK.B quote');
+  const brk = await intelligenceApi.handleIntelligenceRequest({
+    cwd: root,
+    query: { symbol: 'BRK.B' },
+    env: {},
+  });
+  assert.equal(brk.statusCode, 200);
+  assert.equal(brk.body.symbol, 'BRK.B');
+  assert.equal(brk.body.brief.symbol, 'BRK.B');
+  assert.notEqual(String(brk.body.brief.name || '').toLowerCase(), 'apple');
+  assert.match(String(brk.body.brief.name || ''), /Berkshire/i);
+  assert.equal(Number(brk.body.brief.quote.price), Number(brkQuote.c));
+  assert.notEqual(Number(brk.body.brief.quote.price), Number(snapshot.quotes.AAPL.c));
+  assert.ok(['SNAPSHOT', 'DEMO', 'LIVE · CACHED'].includes(brk.body.brief.quote.honesty));
+  assert.ok(Array.isArray(brk.body.brief.evidence) && brk.body.brief.evidence.length >= 3);
+  assert.ok(
+    brk.body.brief.evidence.every((row) => !/AAPL|Apple/i.test(`${row.title || ''} ${row.detail || ''}`)),
+    'BRK.B evidence must not carry Apple / AAPL copy'
+  );
+  assert.match(String(brk.body.brief.freshness?.notice || ''), /tick tape/i);
+  assert.equal(String(brk.body.financial?.summary || '').includes('AAPL'), false);
+
+  const missing = await intelligenceApi.handleIntelligenceRequest({
+    cwd: root,
+    query: { symbol: 'BF.B' },
+    env: {},
+  });
+  assert.equal(missing.statusCode, 200);
+  assert.equal(missing.body.symbol, 'BF.B');
+  assert.equal(missing.body.brief.symbol, 'BF.B');
+  assert.equal(missing.body.brief.quote.price, null);
+  assert.equal(missing.body.brief.quote.honesty, 'UNAVAILABLE');
+  assert.equal(missing.body.brief.profile.status, 'unavailable');
+  assert.equal(missing.body.brief.eod.honesty, 'UNAVAILABLE');
+  assert.notEqual(String(missing.body.brief.name || '').toLowerCase(), 'apple');
+  assert.ok(
+    (missing.body.brief.evidence || []).every((row) => !/AAPL|Apple/i.test(`${row.title || ''} ${row.detail || ''}`)),
+    'missing-field symbol must not inherit Apple evidence'
+  );
 
   const askDemo = await ask48Api.handleAsk48Request({
     cwd: root,
@@ -102,6 +146,9 @@ async function main() {
 
   const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
   assert.match(cloud, /attachDemoIntelligenceBrief/);
+  assert.doesNotMatch(cloud, /intelligence\?\.\[sym\]\s*\|\|\s*snapshot\?\.intelligence\?\.AAPL/);
+  const intelApiSrc = fs.readFileSync(path.join(root, 'lib/intelligence-api.js'), 'utf8');
+  assert.doesNotMatch(intelApiSrc, /intelligence\?\.\[sym\]\s*\|\|\s*snapshot\?\.intelligence\?\.AAPL/);
 
   // UI smoke: brief + evidence render from a packet with brief attached.
   const nodes = new Map();
