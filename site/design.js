@@ -224,8 +224,6 @@ let syncing=false;
     if(typeof top.append==='function')top.append(more);
   }
   if(!more)return;
-  nav.style.width='';
-  nav.style.maxWidth='';
   const mobile=typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 900px)').matches;
   const overflow=mobile&&nav.scrollWidth>nav.clientWidth+2;
   const atEnd=overflow&&nav.scrollLeft+nav.clientWidth>=nav.scrollWidth-4;
@@ -241,20 +239,6 @@ let syncing=false;
   nav.classList.toggle('nav-partial',Boolean(partial));
   nav.classList.toggle('nav-at-end',Boolean(atEnd));
   nav.classList.toggle('nav-scrolled',overflow&&nav.scrollLeft>4);
-  if(overflow&&nav.scrollLeft<2){
-    const edge=nav.getBoundingClientRect();
-    let lastFull=null;
-    for(const el of nav.querySelectorAll('button, #look43-search')){
-      const box=el.getBoundingClientRect();
-      if(box.left>=edge.left-1&&box.right<=edge.right-1)lastFull=el;
-      else break;
-    }
-    if(lastFull){
-      const width=Math.ceil(lastFull.getBoundingClientRect().right-edge.left+4);
-      nav.style.width=width+'px';
-      nav.style.maxWidth=width+'px';
-    }
-  }
   if(overflow&&nav.dataset.navCued!=='1'){
     nav.dataset.navCued='1';
     cueMobileNav();
