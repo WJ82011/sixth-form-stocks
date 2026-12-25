@@ -32,6 +32,8 @@ html[data-demo-mode="true"] #mdi-local-ai .ai-engine{opacity:.72}
 .mdi-evidence-panel{display:flex;flex-direction:column;gap:10px}
 .mdi-evidence-item{padding:12px 14px;background:#101c24;border:1px solid #2a3944;border-radius:10px}
 .mdi-evidence-item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.mdi-evidence-item-head strong{color:#e8edf2}
+html[data-theme] body.look43-on .mdi-evidence-item-head strong{color:#e8edf2}
 .mdi-evidence-item p{margin:8px 0;color:#c5d2e0;line-height:1.55}
 .mdi-evidence-item small{color:#9eb0c2}
 .mdi-evidence-item a{color:#8edcce}

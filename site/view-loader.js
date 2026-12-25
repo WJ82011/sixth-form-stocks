@@ -87,7 +87,7 @@
       ],
       styles: [
         '/analyst34.css?v=6.11.0-phase1',
-        '/intelligence.css?v=6.11.8-mdi-a',
+        '/intelligence.css?v=6.11.8-mdi-a5',
         '/ai-research.css',
       ],
       after: () => {

@@ -160,6 +160,7 @@ async function main() {
   const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
   assert.match(css, /\.mdi-brief-grid/);
   assert.match(css, /\.mdi-evidence-rail/);
+  assert.match(css, /\.mdi-evidence-item-head strong\{color:#e8edf2\}/);
 
   const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
   assert.match(cloud, /attachDemoIntelligenceBrief/);
