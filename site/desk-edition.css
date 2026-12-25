@@ -187,6 +187,46 @@ html[data-theme] body.look43-on .look43-suggest-empty p {
 }
 
 @media (min-width: 901px) {
+  html[data-theme] body.look43-on #desk-chart-mount .panel-head {
+    margin-bottom: 2px !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #overview-ranges {
+    margin: 2px 0 0 !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button {
+    padding: 6px 0 !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 2px 0 4px !important;
+    min-width: 0;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools .look43-series,
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools .chart43-series {
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    padding: 2px;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
+    margin-top: 4px !important;
+  }
+  html[data-theme] body.look43-on .desk-nav-more {
+    display: none !important;
+  }
   html[data-theme] body.look43-on .look43-rail {
     display: none !important;
   }
@@ -453,6 +493,19 @@ html[data-theme] body.look43-on #overview-chart-price {
   letter-spacing: -.04em;
   color: var(--ink) !important;
   margin: 4px 0 16px !important;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-meta,
+html[data-theme] body.look43-on #overview-chart-price .chart-price-meta {
+  gap: 10px 12px;
+  align-items: baseline;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
+html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
+  letter-spacing: .01em;
+  font: 650 15px/1.25 var(--sans) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 2px;
 }
 html[data-theme] body.look43-on #desk-chart-mount .chart-price-change.positive,
 html[data-theme] body.look43-on .up,
@@ -1378,6 +1431,45 @@ html[data-theme] body.look43-on .desk-ribbon {
   html[data-theme] body.look43-on .look43-desk-nav {
     flex-wrap: nowrap;
     overflow-x: auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-right: 8px;
+    scroll-padding-inline: 14px 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-overflow {
+    width: calc(100% - 56px);
+    max-width: calc(100% - 56px);
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-partial {
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-scrolled.nav-partial {
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 14px), transparent 100%);
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-at-end {
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+  }
+  html[data-theme] body.look43-on .desk-nav-more {
+    position: absolute;
+    right: 8px;
+    bottom: 5px;
+    z-index: 2;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 0;
+    background: var(--paper);
+    color: var(--pine);
+    font: 700 12px/1 var(--sans);
+    box-shadow: -10px 0 12px var(--paper);
+  }
+  html[data-theme] body.look43-on .desk-nav-more[hidden] {
+    display: none !important;
   }
   html[data-theme] body.look43-on .look43-desk-nav #look43-search {
     flex: 0 0 108px;
@@ -1385,6 +1477,10 @@ html[data-theme] body.look43-on .desk-ribbon {
     margin: 0 0 0 8px;
     order: 0;
     border-top: 0;
+  }
+  html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
+  html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
+    font-size: 14px !important;
   }
   html[data-theme] body.look43-on .page-scroll,
   html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
@@ -1396,6 +1492,23 @@ html[data-theme] body.look43-on .desk-ribbon {
 }
 
 @media (max-width: 420px) {
+  html[data-theme] body.look43-on .look43-desk-nav {
+    gap: 6px;
+    padding-left: 10px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-theme] body.look43-on .look43-desk-nav {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    font-size: 11px;
+  }
   html[data-theme] body.look43-on .look43-mast {
     padding-left: 8px !important;
     padding-right: 8px !important;

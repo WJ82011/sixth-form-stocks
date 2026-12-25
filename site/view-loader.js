@@ -15,7 +15,7 @@
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
     '/look43.js?v=6.11.8-desk4',
-    '/design.js?v=6.11.8-desk4',
+    '/design.js?v=6.11.8-desk5',
     '/desk68.js?v=6.8.0',
     '/signal.js',
     '/pro.js?v=6.9.18',
@@ -41,7 +41,7 @@
     '/v3.css?v=6.11.0-pnl1',
     '/v43.css?v=6.9.7',
     '/evidence69.css?v=6.11.0-evidence1',
-    '/desk-edition.css?v=21',
+    '/desk-edition.css?v=22',
   ];
 
   const BUNDLES = {
