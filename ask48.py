@@ -481,10 +481,23 @@ def answer(g, question, context=None, now_ms=None):
                 'supportedQuestions': list(SUPPORTED)}
     ctx, kind = _context(g, question, context, now_ms)
     fresh = _freshness(g, ctx['symbol'])
+    # Honesty parity with public Ask48 / Intelligence assistant (same kind + label vocabulary).
+    live_quotes = bool(g.get('get_key') and g['get_key']())
+    mode_label = 'LIVE QUOTES (CACHED)' if live_quotes else 'SAVED RECORDS'
+    mode_honesty = (
+        'Answers use records saved on this Mac plus LIVE cached Finnhub quotes when configured. Estimates stay labelled — never promises.'
+        if live_quotes else
+        'Answers use records saved on this Mac (quotes, closes, events). Estimates stay labelled — never promises.'
+    )
     base = {
         'question': question, 'context': ctx, 'kind': kind, 'offline': True,
         'supported': kind != 'unsupported', 'freshness': fresh,
         'supportedQuestions': list(SUPPORTED),
+        'label': mode_label,
+        'honesty': mode_honesty,
+        'mode': 'live' if live_quotes else 'local',
+        'live': live_quotes,
+        'demoMode': False,
     }
     if kind == 'advice':
         base.update({

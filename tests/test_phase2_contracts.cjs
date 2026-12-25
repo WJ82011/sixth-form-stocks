@@ -56,9 +56,13 @@ async function main() {
   assert.equal(intel.statusCode, 200);
   assert.equal(intel.body.symbol, 'AAPL');
   const missing = await intelligence.handleIntelligenceRequest({...offline, query:{symbol:'BF.B'}});
-  assert.equal(missing.statusCode, 404);
+  assert.equal(missing.statusCode, 200);
   assert.equal(missing.body.symbol, 'BF.B');
-  assert.equal(missing.body.day, undefined);
+  assert.notEqual(missing.body.symbol, 'AAPL');
+  assert.equal(missing.body.brief.symbol, 'BF.B');
+  assert.equal(missing.body.brief.eod.close, null);
+  assert.equal(missing.body.brief.eod.asOfDay, null);
+  assert.equal(missing.body.asOfDay, null);
   assert.ok(intel.body.hour && intel.body.day && intel.body.model);
   assert.match(intel.body.label, /DEMO|SNAPSHOT/);
 

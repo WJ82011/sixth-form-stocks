@@ -790,7 +790,8 @@ function setSelected(sym){
   if(typeof window.Desk!=='undefined')window.Desk.selected();renderOverview();loadChart();window.Look43?.refresh();
   // Public demo / REST rotation only fills six symbols per cycle — fetch the
   // newly selected ticker immediately so Overview does not stay on "No saved price".
-  if(E.configured&&E.watch.includes(sym)&&!quoteFor(sym)) loadQuotes([sym]);
+  // Briefing ?company= can select a directory symbol that is not on the watchlist.
+  if(E.configured&&safeSymbol(sym)&&!quoteFor(sym)) loadQuotes([sym]);
 }
 function companyChoices(){return [...new Set([...STOCK_DIRECTORY.map(x=>x.symbol),...E.watch,...(E.selected?[E.selected]:[])])]}
 function browseSymbols(){return [...new Set([...(E.selected?[E.selected]:[]),...E.watch])].slice(0,60)}
@@ -932,11 +933,13 @@ function updateTicker(){
 function renderAll(){renderOverview();renderMarkets();renderPickers();updateTicker();syncConnectionUI();if(typeof tapeOnMarketData==='function')tapeOnMarketData()}
 async function loadQuotes(symbols){
  if(!E.configured||!symbols?.length||E.fetching)return;
- // Watchlist always; on LIVE public host also allow a bounded heatmap depth set (not unbounded floods).
+ // Watchlist always; keep the selected company even when briefing opened it off-watch.
+ // On LIVE public host also allow a bounded heatmap depth set (not unbounded floods).
  const heatApi=typeof Heatmap!=='undefined'?Heatmap:null;
  const heatDepth=heatApi&&typeof heatApi.liveDepthSymbols==='function'?heatApi.liveDepthSymbols():[];
  const heatAllow=new Set(publicLiveQuotes()?heatDepth:[]);
- symbols=[...new Set(symbols.filter(sym=>safeSymbol(sym)&&(E.watch.includes(sym)||heatAllow.has(sym))))].slice(0,PUBLIC_QUOTE_MAX);
+ const keepQuote=sym=>E.watch.includes(sym)||sym===E.selected;
+ symbols=[...new Set(symbols.filter(sym=>safeSymbol(sym)&&(keepQuote(sym)||heatAllow.has(sym))))].slice(0,PUBLIC_QUOTE_MAX);
  if(!symbols.length)return;
  E.fetching=true;const errors=[];
  try{
@@ -945,11 +948,11 @@ async function loadQuotes(symbols){
    try{
     const data=await api('/api/quotes?symbols='+encodeURIComponent(chunk.join(','))),items=new Map((data.items||[]).map(item=>[item.symbol,item]));
     for(const sym of chunk){
-     const onWatch=E.watch.includes(sym);
-     if(!onWatch&&!heatAllow.has(sym)){E.quoteChecks.delete(sym);continue;}
+     const onWatch=E.watch.includes(sym),kept=keepQuote(sym);
+     if(!kept&&!heatAllow.has(sym)){E.quoteChecks.delete(sym);continue;}
      const item=items.get(sym),q=item?.quote,valid=q&&Number.isFinite(q.c)&&q.c>0&&q.c<=1e9&&Number.isInteger(q.t)&&q.t>=946684800&&q.t*1000<=nowMs()+60000;
      if(valid){
-      if(onWatch){
+      if(kept){
        const older=(E.quotes.get(sym)?.quote?.t||0)>q.t;
        if(!older)E.quotes.set(sym,{...item,receivedAt:nowMs()});
        E.quoteChecks.set(sym,{busy:false,attemptedAt:E.quoteChecks.get(sym)?.attemptedAt,checkedAt:nowMs(),cached:Boolean(item.cached),error:older?'Provider returned an older quote; keeping the later recorded price.':''});
@@ -957,9 +960,9 @@ async function loadQuotes(symbols){
       }else{
        E.quoteChecks.set(sym,{busy:false,attemptedAt:E.quoteChecks.get(sym)?.attemptedAt,checkedAt:nowMs(),cached:Boolean(item.cached),error:''});
       }
-     }else{const message=item?.error||'No valid price was returned for this stock.';if(onWatch){E.quoteFailures.set(sym,message);errors.push(sym+': '+message);}E.quoteChecks.set(sym,{...E.quoteChecks.get(sym),busy:false,error:message});}
+     }else{const message=item?.error||'No valid price was returned for this stock.';if(kept){E.quoteFailures.set(sym,message);errors.push(sym+': '+message);}E.quoteChecks.set(sym,{...E.quoteChecks.get(sym),busy:false,error:message});}
     }
-   }catch(e){for(const sym of chunk){if(!E.watch.includes(sym)&&!heatAllow.has(sym)){E.quoteChecks.delete(sym);continue;}E.quoteFailures.set(sym,e.message);E.quoteChecks.set(sym,{...E.quoteChecks.get(sym),busy:false,error:e.message});}errors.push(e.message);break;}
+   }catch(e){for(const sym of chunk){if(!keepQuote(sym)&&!heatAllow.has(sym)){E.quoteChecks.delete(sym);continue;}E.quoteFailures.set(sym,e.message);E.quoteChecks.set(sym,{...E.quoteChecks.get(sym),busy:false,error:e.message});}errors.push(e.message);break;}
    if(errors.some(x=>/rate limit|budget|cooldown/i.test(x)))break;
   }
   E.lastQuoteError=errors[0]||'';alertBanner(E.lastQuoteError&&E.quotes.size===0?E.lastQuoteError:'');
@@ -985,7 +988,7 @@ async function autoQuoteCycle(){
  }
  // Snapshot/demo hosts: fill missing watch prices first (including TTWO) so Overview is not blank.
  if(E.demoMode){
-   const missing=[...new Set([E.selected,...E.watch].filter(sym=>safeSymbol(sym)&&E.watch.includes(sym)&&!quoteFor(sym)))].slice(0,PUBLIC_QUOTE_MAX);
+   const missing=[...new Set([E.selected,...E.watch].filter(sym=>safeSymbol(sym)&&(E.watch.includes(sym)||sym===E.selected)&&!quoteFor(sym)))].slice(0,PUBLIC_QUOTE_MAX);
    if(missing.length){await loadQuotes(missing);return;}
  }
  const visible=E.watch.slice(),start=E.refreshStep%visible.length,batch=[];

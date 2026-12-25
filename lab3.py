@@ -116,7 +116,19 @@ def get(path,qs,g):
  if path=='/api/v3/ask48':
   if qs.get('saved',[''])[0]=='1':return {'saved':ask48.saved(g,qs.get('symbol',[''])[0] or None)}
   context={'symbol':qs.get('symbol',[''])[0],'range':qs.get('range',[''])[0],'start':qs.get('start',[''])[0],'end':qs.get('end',[''])[0],'kind':qs.get('kind',[''])[0],'capturedAt':qs.get('capturedAt',[''])[0],'originalPrice':qs.get('originalPrice',[''])[0],'expectation':qs.get('expectation',[''])[0],'journalStatus':qs.get('journalStatus',[''])[0],'compareSymbols':qs.get('compareSymbols',[''])[0],'scenarioId':qs.get('scenarioId',[''])[0],'scanId':qs.get('scanId',[''])[0],'product':qs.get('product',[''])[0],'stressId':qs.get('stressId',[''])[0],'packId':qs.get('packId',[''])[0],'investigationId':qs.get('investigationId',[''])[0],'practiceId':qs.get('practiceId',[''])[0]}
-  return ask48.answer(g,qs.get('question',[''])[0],context)
+  packet=ask48.answer(g,qs.get('question',[''])[0],context)
+  # Stage A: stamp honesty chrome so Ask48 panel and Intelligence assistant share label vocabulary.
+  if isinstance(packet,dict) and 'error' not in packet:
+   live_quotes=bool(g.get('get_key') and g['get_key']())
+   packet.setdefault('label','LIVE QUOTES (CACHED)' if live_quotes else 'SAVED RECORDS')
+   packet.setdefault('honesty',
+    'Answers use records saved on this Mac plus LIVE cached Finnhub quotes when configured. Estimates stay labelled — never promises.'
+    if live_quotes else
+    'Answers use records saved on this Mac (quotes, closes, events). Estimates stay labelled — never promises.')
+   packet.setdefault('mode','live' if live_quotes else 'local')
+   packet.setdefault('live',live_quotes)
+   packet.setdefault('demoMode',False)
+  return packet
  if path=='/api/v3/crypto-chart':return crypto38.packet(g,qs.get('product',['BTC-USD'])[0],qs.get('range',['1D'])[0])
  if path=='/api/v3/crypto-quote':return crypto38.packet(g,qs.get('product',['BTC-USD'])[0],'quote')
  if path=='/api/v3/crypto-board':return crypto38.board(g)
