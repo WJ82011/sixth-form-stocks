@@ -307,7 +307,10 @@ function loadApp(apiImpl) {
     sandbox.E.demoMode = false;
     sandbox.E.range = '1Y';
     sandbox.E.selected = 'AAPL';
-    await sandbox.loadChart(true, false);
+    // A quote refresh may finish while daily history is still in flight.
+    const loading = sandbox.loadChart(true, false);
+    await sandbox.loadChart(false);
+    await loading;
     assert.equal(elements.get('chart-mac-status').hidden, false);
     assert.match(elements.get('chart-mac-range').textContent, /1Y/);
     assert.match(elements.get('chart-mac-source').textContent, /MASSIVE|EOD|DAILY/i);

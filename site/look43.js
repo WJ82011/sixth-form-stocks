@@ -352,7 +352,22 @@ const Look43=window.Look43=(()=>{
         event.preventDefault();
         document.getElementById('md-shortcuts-dialog')?.showModal?.();
       });
-      top.querySelector('#look43-brand')?.addEventListener('click',event=>{
+      const brand=top.querySelector('#look43-brand');
+      if (window.MarketDeskHost?.demoMode) {
+        brand.href='/welcome.html';
+        brand.setAttribute('aria-label','Back to the Market Desk briefing');
+      }
+      brand.addEventListener('click',event=>{
+        if (window.MarketDeskHost?.demoMode) {
+          const briefing = new URL('/welcome.html', location.origin);
+          if (new URLSearchParams(location.search).get('demo') === '1') briefing.searchParams.set('demo','1');
+          if (E.selected && safeSymbol(E.selected)) {
+            briefing.searchParams.set('company', E.selected);
+            briefing.hash = 'research';
+          }
+          brand.href = briefing.href;
+          return;
+        }
         event.preventDefault();
         const demoHost=document.documentElement.dataset.demoMode==='true'||window.MarketDeskHost?.demoMode;
         changeView(demoHost||document.body.dataset.edition==='professional'?'overview':'home');

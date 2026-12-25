@@ -308,6 +308,19 @@ def run_demo_nav():
             assert 'Forecast Lab' in lab, f'learning ({lab[:80]!r})'
             picker_n = page.evaluate('() => document.getElementById("learning40-symbol")?.options.length || 0')
             assert picker_n > 10, f'learning picker empty ({picker_n})'
+            # Public briefing → workstation → same listing on a narrow screen.
+            page.set_viewport_size({'width': 390, 'height': 844})
+            page.goto(BARE + 'welcome.html?demo=1', wait_until='domcontentloaded')
+            page.wait_for_selector('#rows button')
+            page.locator('#browse').click()
+            page.locator('dialog input').fill('BRK.B')
+            page.locator('#matches button').first.click()
+            assert 'BRK.B' in page.locator('#listing').inner_text()
+            page.locator('#visit').click()
+            page.wait_for_function("() => document.querySelector('#desk-stock-value')?.textContent.includes('BRK.B')")
+            page.locator('#look43-brand').click()
+            page.wait_for_function("() => document.querySelector('#listing')?.textContent.includes('BRK.B')")
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             browser.close()
         desk_errs = [e for e in errors if 'Desk is not defined' in e]
         assert not desk_errs, f'Desk race still present: {desk_errs}'

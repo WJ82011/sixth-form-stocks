@@ -2703,7 +2703,8 @@
       const res = await nativeFetch(pathname, options);
       if (!res || !res.ok) return null;
       const data = await res.json();
-      if (!data || data.error || !data.hour) return null;
+      const requested = new URL(pathname, location.origin).searchParams.get('symbol') || 'AAPL';
+      if (!data || data.error || !data.hour || data.symbol !== requested.toUpperCase()) return null;
       return jsonFetchResponse(normaliseIntelligencePacket(data), 200);
     } catch {
       return null;
