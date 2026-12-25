@@ -1,0 +1,153 @@
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('/fonts/source-serif-4.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('/fonts/italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f8f8f3;
+  --panel: #fff;
+  --wash: #eef1eb;
+  --ink: #142c26;
+  --quiet: #536660;
+  --rule: #d8dfd8;
+  --pine: #126047;
+  --solid: #104f3c;
+  --sans: 'DM Sans', Arial, sans-serif;
+  --book: 'Source Serif 4', Georgia, serif;
+}
+:root[data-theme="dark"] {
+  --paper: #101916;
+  --panel: #17231f;
+  --wash: #20332c;
+  --ink: #f2f5ed;
+  --quiet: #b2c3bb;
+  --rule: #34473f;
+  --pine: #91d6b3;
+  --solid: #24654e;
+}
+#look43-brand strong::before, .wordmark::before {
+  content: '';
+  display: inline-block;
+  width: 1.15em;
+  height: 1em;
+  margin-right: .4em;
+  vertical-align: -.08em;
+  background: var(--pine);
+  clip-path: polygon(0 100%,0 57%,26% 41%,26% 100%,37% 100%,37% 33%,63% 17%,63% 100%,74% 100%,74% 9%,100% 0,100% 100%);
+}
+@media screen {
+
+  html[data-theme] body.look43-on {
+    --look43-bg: var(--paper);
+    --look43-rail: var(--panel);
+    --look43-surf: var(--panel);
+    --look43-line: var(--rule);
+    --look43-muted: var(--quiet);
+    --look43-ink: var(--ink);
+    --look43-blue: var(--solid);
+    --look43-blue-soft: var(--pine);
+    --desk-line: var(--rule);
+    --bg: var(--paper);
+    --surf: var(--panel);
+    --surf2: var(--wash);
+    --text: var(--ink);
+    --line: var(--rule);
+    --muted: var(--quiet);
+    --font: var(--sans);
+    font-family: var(--sans);
+    background: var(--paper) !important;
+  }
+  html[data-theme] body.look43-on :is(#look43-top,#look43-rail,.desk-ribbon,#main-chart-panel,.desk-company) {
+    background: var(--panel) !important;
+    border-color: var(--rule) !important;
+    box-shadow: none !important;
+    color: var(--ink) !important;
+  }
+  html[data-theme] body.look43-on :is(#look43-brand,#look43-brand strong,#desk-start,#desk-stock,#desk-briefing,.panel-head h2,.desk-company h2,.overview-chart-price) {
+    font-family: var(--sans) !important;
+    color: var(--ink) !important;
+  }
+  html[data-theme] body.look43-on :is(#look43-query,#look43-mode,.desk-modes,.overview-key-stats,.desk-company-details,.demo-first-run-cta) {
+    background: var(--wash) !important;
+    border-color: var(--rule) !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+  }
+  html[data-theme] body.look43-on :is(#look43-top,#look43-rail,#desk-start,.desk-stock-tools,.demo-first-run-cta) button:not([aria-pressed=true],[aria-current=page],.active,.primary-btn,#demo-first-run-start) {
+    background: var(--panel) !important;
+    color: var(--ink) !important;
+    border-color: var(--rule) !important;
+  }
+  html[data-theme] body.look43-on :is(#look43-mode,#look43-rail,.desk-modes,.demo-first-run-cta) :is(button[aria-pressed=true],button[aria-current=page],#demo-first-run-start,button:hover) {
+    background: var(--solid) !important;
+    color: white !important;
+  }
+  html[data-theme] body.look43-on #desk-page-title {
+    font: 500 clamp(32px,3.4vw,54px)/1.1 var(--book) !important;
+    letter-spacing: -.045em !important;
+    color: var(--ink) !important;
+  }
+  html[data-theme] body.look43-on :is(.desk-intro p,.desk-date,.demo-first-run-copy p,.desk-company p,.overview-key-stat small) {
+    color: var(--quiet) !important;
+  }
+  html[data-theme] body.look43-on :is(.demo-first-run-copy strong,#look43-feed,.desk-eyebrow,.section-tag) {
+    color: var(--pine) !important;
+  }
+  #view-overview .desk-intro {padding: 8px 0 20px}
+  #view-overview .desk-mode-bar {padding-bottom: 10px}
+  #view-overview .demo-first-run-cta {margin: 0 0 16px; padding: 12px 18px}
+  #view-overview .desk-stock-tools {margin: 10px 0 18px}
+  @media (min-width: 980px) {
+    #view-overview .desk-stock-tools {align-items: center}
+    #view-overview .desk-stock-trigger {min-width: 240px}
+  }
+
+  html[data-theme] body.look43-on :is(.desk-ribbon-left *,#desk-stock-picker-label,.desk-local,.overview-key-stats *) {
+    color: var(--quiet) !important;
+  }
+  html[data-theme] body.look43-on #overview-key-stats .overview-key-stat strong {
+    color: var(--ink) !important;
+  }
+  html[data-theme] body.look43-on #look43-query::placeholder {color: var(--quiet) !important}
+  html[data-theme] body.look43-on #demo-first-run-start {
+    background: var(--solid) !important;
+    color: white !important;
+    box-shadow: none !important;
+  }
+  html[data-theme=light] body.look43-on #main-chart-panel .chart-price-change.positive {color: var(--pine) !important}
+  html[data-theme=light] body.look43-on #main-chart-panel .chart-price-change.negative {color: #a03732 !important}
+  html[data-theme] body.look43-on #desk-stock-picker {display: block; text-align: left}
+
+  html[data-theme]:has(body.look43-on) {background: var(--paper) !important}
+  html[data-theme] body.look43-on #main-chart-panel :is(.range-switch,.chart43-series,.chart43-tools button,.chart-expand-btn) {
+    background: var(--wash) !important;
+    border-color: var(--rule) !important;
+    color: var(--ink) !important;
+  }
+  html[data-theme] body.look43-on #main-chart-panel :is(.range-switch,.chart43-series) button {
+    color: var(--quiet) !important;
+    background: transparent !important;
+  }
+  html[data-theme] body.look43-on #main-chart-panel :is(.range-switch,.chart43-series) button:is(.active,[aria-pressed=true],:hover),
+  html[data-theme] body.look43-on .focus-context .primary-btn {
+    background: var(--solid) !important;
+    color: white !important;
+  }
+}

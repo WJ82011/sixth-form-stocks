@@ -1,5 +1,7 @@
 # Market Desk — backlog
 
+- [x] Public homepage and adaptive workstation design on the redesign branch, pending review.
+
 Living checklist for Cursor / Codex agents. **Update this file when you complete work** (move items to Done, or strike through with the PR link).
 
 This repo has no separate issue board required for day-to-day agent work. Current practice:
