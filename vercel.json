@@ -58,8 +58,10 @@
       "includeFiles": "{site/demo/snapshot.json,lib/demo-quotes-fallback.json}"
     }
   },
+  "redirects": [
+    { "source": "/", "destination": "/welcome.html", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/", "destination": "/welcome.html" },
     { "source": "/api/v3/crypto-quote", "destination": "/api/crypto-quote" },
     { "source": "/api/v3/crypto-chart", "destination": "/api/crypto-chart" },
     { "source": "/api/v3/crypto-board", "destination": "/api/crypto-board" },
