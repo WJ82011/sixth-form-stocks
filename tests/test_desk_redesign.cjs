@@ -1,0 +1,47 @@
+/* Desk redesign keeps briefing chrome IDs, honesty labels, and front-page files separate. */
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const root = path.join(__dirname, '..');
+const index = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
+const welcome = fs.readFileSync(path.join(root, 'site/welcome.html'), 'utf8');
+const welcomeCss = fs.readFileSync(path.join(root, 'site/welcome.css'), 'utf8');
+const deskCss = fs.readFileSync(path.join(root, 'site/desk-edition.css'), 'utf8');
+const lookJs = fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8');
+const designJs = fs.readFileSync(path.join(root, 'site/design.js'), 'utf8');
+const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
+
+assert.match(index, /desk-edition\.css\?v=16/);
+assert.match(loader, /desk-edition\.css\?v=16/);
+assert.match(deskCss, /#desk-brief-sub/);
+assert.match(deskCss, /overview-range52-track/);
+assert.match(deskCss, /scroll-padding-top/);
+assert.match(deskCss, /#pd-chart-mount #overview-ranges button\.active/);
+assert.match(deskCss, /#look43-top \.look43-desk-nav button:not\(#look43-query\)/);
+assert.match(deskCss, /tr\[aria-current="true"\] td/);
+assert.match(deskCss, /#overview-ranges::after/);
+assert.doesNotMatch(welcome, /desk-edition\.css/);
+assert.match(welcomeCss, /--book/);
+assert.match(lookJs, /look43-mast/);
+assert.match(lookJs, /look43-desk-nav/);
+assert.match(lookJs, /look43-london/);
+assert.match(lookJs, /id="look43-brand"/);
+assert.match(lookJs, /id="look43-query"/);
+assert.match(lookJs, /id="look43-mode"/);
+assert.match(lookJs, /id="look43-feed"/);
+assert.match(designJs, /stockTools\.after\(company\)/);
+assert.doesNotMatch(designJs, /context\.append\(company\)/);
+assert.match(deskCss, /Source Serif 4|var\(--book\)/);
+assert.match(deskCss, /--desk-up/);
+assert.match(deskCss, /--desk-down/);
+assert.match(deskCss, /border-radius: calc\(var\(--desk-radius\)/);
+assert.match(loader, /look43\.js\?v=6\.11\.8-desk4/);
+assert.match(lookJs, /--desk-chrome-h/);
+assert.match(deskCss, /#overview-ranges/);
+assert.match(deskCss, /flex-wrap: wrap !important/);
+assert.match(deskCss, /min-width: max-content !important/);
+assert.match(deskCss, /#desk-range-hint/);
+assert.match(deskCss, /#chart43-status/);
+assert.match(loader, /design\.js\?v=6\.11\.8-desk1/);
+console.log('desk redesign chrome, honesty tokens and front-page isolation PASS');
