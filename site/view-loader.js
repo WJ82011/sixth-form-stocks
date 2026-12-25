@@ -81,13 +81,13 @@
     intelligence: {
       scripts: [
         '/analyst34.js?v=6.11.0-phase1',
-        '/intelligence.js?v=6.11.8-mdi-a3',
+        '/intelligence.js?v=6.11.8-mdi-a6',
         '/ai-research.js',
         '/ask48.js?v=6.9.3-mdi-a',
       ],
       styles: [
         '/analyst34.css?v=6.11.0-phase1',
-        '/intelligence.css?v=6.11.8-mdi-a5',
+        '/intelligence.css?v=6.11.8-mdi-a6',
         '/ai-research.css',
       ],
       after: () => {

@@ -260,7 +260,7 @@ def build_brief(packet, *, now=None, quote=None, profile=None, metrics=None,
         'symbol': sym,
         'name': prof.get('name'),
         'honesty': overall,
-        'asOf': (packet or {}).get('asOf') or now,
+        'asOf': eod_asof or q_asof,
         'asOfDay': _day_iso(eod_asof) or _day_iso(q_asof),
         'quote': {
             'price': q_price, 'previousClose': q_prev, 'changePct': q_chg,

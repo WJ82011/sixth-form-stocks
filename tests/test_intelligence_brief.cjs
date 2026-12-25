@@ -100,6 +100,9 @@ async function main() {
   assert.equal(missing.body.brief.eod.asOf, null);
   assert.equal(missing.body.brief.eod.asOfDay, null, 'unavailable EOD must not keep a snapshot as-of day');
   assert.equal(missing.body.asOfDay, null, 'BF.B packet must not inherit the bundle snapshot date');
+  assert.equal(missing.body.asOf, null, 'BF.B packet must not stamp the request time as the data date');
+  assert.equal(missing.body.brief.asOf, null, 'BF.B brief must not stamp the request time as the data date');
+  assert.ok(Number.isFinite(missing.body.brief.freshness.checkedAt), 'BF.B still records when the request was checked');
   assert.doesNotMatch(
     String(missing.body.notice || ''),
     /as of \d{4}-\d{2}-\d{2}|price window as of/i,
@@ -154,13 +157,17 @@ async function main() {
   assert.match(intelligenceJs, /packet\.honesty/);
 
   const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
-  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a3/);
-  assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a/);
+  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a6/);
+  assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a6/);
 
   const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
   assert.match(css, /\.mdi-brief-grid/);
   assert.match(css, /\.mdi-evidence-rail/);
   assert.match(css, /\.mdi-evidence-item-head strong\{color:#e8edf2\}/);
+  assert.match(css, /html\[data-theme=light\] #mdi-status\{color:#182521\}/);
+  assert.match(css, /html\[data-theme=light\] \.mdi-brief-lead/);
+  assert.match(css, /#mdi-brief-freshness/);
+  assert.match(css, /\.mdi-evidence-head p/);
 
   const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
   assert.match(cloud, /attachDemoIntelligenceBrief/);
@@ -244,6 +251,9 @@ async function main() {
   assert.match(el('mdi-brief-grid').innerHTML, /Quote|EOD|Profile|event/i);
   assert.equal(el('mdi-evidence-rail').hidden, false);
   assert.match(el('mdi-evidence-panel').innerHTML, /As of|honesty|SNAPSHOT|quote/i);
+  assert.match(el('mdi-status').textContent, /checked at/i);
+  assert.match(el('mdi-status').textContent, /data as of/i);
+  assert.doesNotMatch(el('mdi-status').textContent, /data checked at/i);
 
   // Missing numeric fields must render as em dash, never as 0.00.
   el('mdi-symbol').value = 'BF.B';
@@ -260,6 +270,12 @@ async function main() {
   assert.doesNotMatch(el('mdi-brief-grid').innerHTML, /as of 2026-12-04|2026-12-04/i);
   assert.match(el('mdi-evidence-panel').innerHTML, /as-of unavailable/);
   assert.doesNotMatch(el('mdi-evidence-panel').innerHTML, /As of 2026-12-04/);
+  assert.match(el('mdi-status').textContent, /BF\.B/);
+  assert.match(el('mdi-status').textContent, /checked at/i);
+  assert.match(el('mdi-status').textContent, /data as-of unavailable/i);
+  assert.doesNotMatch(el('mdi-status').textContent, /data checked at/i);
+  assert.doesNotMatch(el('mdi-status').textContent, /data as of /i);
+  assert.doesNotMatch(el('mdi-brief-grid').innerHTML, /as of 2026-12-04|2026-12-04/i);
 
   console.log('Intelligence Stage A brief · Ask48 honesty parity · evidence rail PASS');
 }

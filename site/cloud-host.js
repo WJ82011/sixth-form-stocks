@@ -2456,7 +2456,7 @@
       if (!(p > 0) || !Number.isFinite(tSec) || tSec <= 0) continue;
       points.push({ t: tSec * 1000, p, source: 'snapshot_daily' });
     }
-    const asOf = points.length ? points[points.length - 1].t : Date.now();
+    const asOf = points.length ? points[points.length - 1].t : null;
     return {
       symbol: sym,
       asOf,
@@ -2596,7 +2596,11 @@
       symbol,
       name: row?.name || null,
       honesty: packet.label || 'DEMO / SNAPSHOT',
-      asOf: packet.asOf || now,
+      asOf: eodOk && Number.isFinite(eodAsOf)
+        ? eodAsOf
+        : quoteOk && row?.quoteTime
+          ? Number(row.quoteTime)
+          : null,
       asOfDay: eodOk
         ? packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null)
         : quoteOk && row?.quoteTime

@@ -28,6 +28,23 @@ function fmtAge(ms){
 function briefCell(label,value,meta){
  return `<div class="mdi-brief-cell"><span class="mdi-brief-label">${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(meta||'')}</small></div>`;
 }
+function recordedDataLabel(packet){
+ const b=packet?.brief||{},eod=b.eod||{},q=b.quote||{};
+ if(num(eod.close)!=null){
+  if(eod.asOfDay)return String(eod.asOfDay);
+  if(eod.asOf)return dt(eod.asOf);
+ }
+ if(num(q.price)!=null&&q.asOf)return dt(q.asOf);
+ if(b.asOfDay)return String(b.asOfDay);
+ return null;
+}
+function checkStatusLine(packet,sym){
+ const checked=packet?.brief?.freshness?.checkedAt;
+ const checkedText=checked?dt(checked):'Unavailable';
+ const recorded=recordedDataLabel(packet);
+ const dataText=recorded?('data as of '+recorded):'data as-of unavailable';
+ return `${sym} · checked at ${checkedText} · ${dataText} · no new data requested from providers`;
+}
 function renderBrief(){
  const pane=$('mdi-brief'),grid=$('mdi-brief-grid'),honesty=$('mdi-brief-honesty'),fresh=$('mdi-brief-freshness');
  if(!pane||!grid)return;
@@ -52,7 +69,7 @@ function renderBrief(){
  ].join('');
  if(fresh){
   const f=b.freshness||{};
-  fresh.textContent=`Checked ${dt(f.checkedAt||data.asOf)} · quote age ${fmtAge(f.quoteAgeMs)} · EOD age ${fmtAge(f.eodAgeMs)}. ${f.notice||''}`;
+  fresh.textContent=`Checked ${dt(f.checkedAt)} · quote age ${fmtAge(f.quoteAgeMs)} · EOD age ${fmtAge(f.eodAgeMs)}. ${f.notice||''}`;
  }
 }
 function renderEvidence(){
@@ -128,7 +145,7 @@ function clear(){
  if(brief){brief.hidden=true;if($('mdi-brief-grid'))$('mdi-brief-grid').innerHTML='';}
  if(rail){rail.hidden=true;if($('mdi-evidence-panel'))$('mdi-evidence-panel').innerHTML='';}
 }
-async function analyse(){const id=++seq,s=symbol();clear();modeBadge();if(!/^[A-Z0-9][A-Z0-9.\-:_]{0,23}$/.test(s)){$('mdi-status').textContent='Enter a valid stock symbol, such as AAPL.';return;}$('mdi-status').textContent='Checking data saved on this Mac…';try{let d=await get('/api/intelligence?symbol='+encodeURIComponent(s));if(id!==seq||s!==symbol())return;data=d;render();if(typeof AIResearch!=='undefined')AIResearch.open(s);let financialLinks=(data.financial?.sources||[]).filter(f=>{try{const u=new URL(f.url);return u.protocol==='https:'&&u.hostname==='www.sec.gov'}catch{return false}});$('mdi-sources').innerHTML=financialLinks.map(f=>`<p><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}</a> · filed ${esc(f.published)}</p>`).join('');$('mdi-status').textContent=`${s} · data checked at ${dt(d.asOf)} · no new data requested from providers`;}catch(e){if(id===seq)$('mdi-status').textContent=e.message;}}
+async function analyse(){const id=++seq,s=symbol();clear();modeBadge();if(!/^[A-Z0-9][A-Z0-9.\-:_]{0,23}$/.test(s)){$('mdi-status').textContent='Enter a valid stock symbol, such as AAPL.';return;}$('mdi-status').textContent='Checking data saved on this Mac…';try{let d=await get('/api/intelligence?symbol='+encodeURIComponent(s));if(id!==seq||s!==symbol())return;data=d;render();if(typeof AIResearch!=='undefined')AIResearch.open(s);let financialLinks=(data.financial?.sources||[]).filter(f=>{try{const u=new URL(f.url);return u.protocol==='https:'&&u.hostname==='www.sec.gov'}catch{return false}});$('mdi-sources').innerHTML=financialLinks.map(f=>`<p><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}</a> · filed ${esc(f.published)}</p>`).join('');$('mdi-status').textContent=checkStatusLine(d,s);}catch(e){if(id===seq)$('mdi-status').textContent=e.message;}}
 function valid(){return data?.symbol===symbol()&&context?.symbol===symbol();}
 function sources(){if(!valid())return;let html='<h3>Your loaded sources</h3>',c=context.company;if(c)html+=`<p>Finnhub /stock/profile2 and /stock/metric · retrieved ${esc(dt(c.retrieved_at))}; figures may cover different dates. ${esc(c.metrics_error||'')}</p>`;for(const a of context.news?.items||[]){let u;try{u=new URL(a.url);if(!['https:','http:'].includes(u.protocol))continue;}catch{continue;}html+=`<p><a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(a.headline)}</a><br><small>${esc(a.source)} · published ${esc(dt(a.datetime*1000))}</small></p>`;}for(const f of data?.financial?.sources||[]){let u;try{u=new URL(f.url);if(u.protocol!=='https:'||u.hostname!=='www.sec.gov')continue}catch{continue}html+=`<p><a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}</a><br><small>Filed ${esc(f.published)} · retrieved ${esc(dt(f.retrievedAt))}</small></p>`;}$('mdi-sources').innerHTML=html;}
 async function load(){if(data?.symbol!==symbol())await analyse();if(!data)return;const id=seq,s=symbol();$('mdi-status').textContent='Loading company details and news within your data plan’s limits…';let r=await Promise.allSettled([get('/api/company?symbol='+encodeURIComponent(s)),get('/api/news?symbol='+encodeURIComponent(s))]);if(id!==seq||s!==symbol())return;context={symbol:s,company:r[0].status==='fulfilled'?r[0].value:null,news:r[1].status==='fulfilled'?r[1].value:null,loadedAt:Date.now()};$('mdi-status').textContent=r.some(x=>x.status==='rejected')?r.filter(x=>x.status==='rejected').map(x=>x.reason.message).join(' · '):'Company and news loaded. Check source dates below.';sources();}

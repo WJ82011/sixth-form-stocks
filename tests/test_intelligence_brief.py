@@ -46,6 +46,8 @@ class IntelligenceBriefTests(unittest.TestCase):
         self.assertIsNone(eod_row['asOfLabel'])
         self.assertEqual(brief['profile']['status'], 'unavailable')
         self.assertIsNone(brief['nextEvent'])
+        self.assertIsNone(brief['asOf'], 'unavailable brief must not use the request time as the data date')
+        self.assertEqual(brief['freshness']['checkedAt'], NOW)
         self.assertTrue(any(row['tab'] == 'sources' for row in brief['evidence']))
 
     def test_build_brief_uses_saved_quote_and_eod(self):
