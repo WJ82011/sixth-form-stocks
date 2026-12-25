@@ -1,7 +1,7 @@
 const AppDesign=(()=>{
  'use strict';
  const KEY='md-reborn-design-v28',el=id=>document.getElementById(id),root=document.documentElement;
- const defaults={theme:'dark',accent:'blue',roundness:'soft',density:'airy',enabled:true,style:'soft',speed:'balanced',atmosphere:'glass',intensity:35,pointer:true,hover:true,reveal:true,chart:true,shell:'focus'};
+ const defaults={theme:'dark',accent:'blue',roundness:'soft',density:'airy',enabled:true,style:'soft',speed:'balanced',atmosphere:'none',intensity:35,pointer:true,hover:true,reveal:true,chart:true,shell:'focus'};
  const enums={theme:['dark','light','system'],accent:['blue','cyan','violet','mint','brass'],roundness:['soft','extra','compact'],density:['airy','compact','terminal'],shell:['focus','sidebar'],style:['soft','glide','depth'],speed:['relaxed','balanced','snappy'],atmosphere:['glow','glass','none']};
  const presets={quiet:{enabled:true,style:'glide',speed:'snappy',atmosphere:'none',intensity:10,pointer:false,hover:true,reveal:false,chart:true},balanced:{enabled:true,style:'soft',speed:'balanced',atmosphere:'glass',intensity:35,pointer:true,hover:true,reveal:true,chart:true},cinematic:{enabled:true,style:'depth',speed:'relaxed',atmosphere:'glass',intensity:75,pointer:true,hover:true,reveal:true,chart:true},off:{enabled:false}};
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),light=window.matchMedia('(prefers-color-scheme: light)'),coarse=window.matchMedia('(pointer: coarse)');
@@ -96,7 +96,7 @@ const AppDesign=(()=>{
  }
 let syncing=false;
  function syncLegacy(){if(!window.MarketDeskPreferences?.patch)return;const old=MarketDeskPreferences.current(),patch={colour:prefs.accent,density:prefs.density==='airy'?'balanced':prefs.density,motion:prefs.enabled};if(Object.keys(patch).some(k=>patch[k]!==old[k])){syncing=true;try{MarketDeskPreferences.patch(patch)}finally{syncing=false}}document.body.dataset.motion=enabled()?'on':'off';}
- function migrate(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}if(raw&&Object.keys(raw).length)return normalise(raw);const old=window.MarketDeskPreferences?.current?.()||{};return normalise({...defaults,accent:old.colour||'blue',density:old.density==='balanced'?'airy':old.density,enabled:typeof old.motion==='boolean'?old.motion:true});}
+ function migrate(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{}if(raw&&Object.keys(raw).length)return normalise(raw);const old=window.MarketDeskPreferences?.current?.()||{};return normalise({...defaults,theme:'system',accent:old.colour||'blue',density:old.density==='balanced'?'airy':old.density,enabled:typeof old.motion==='boolean'?old.motion:true});}
  function setup(){
   if(ready)return;prefs=migrate();
   ready=true;canvas=el('atmosphere');try{ctx=canvas.getContext('2d')}catch{ctx=null}
