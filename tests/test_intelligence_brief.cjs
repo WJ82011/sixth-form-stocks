@@ -137,7 +137,7 @@ async function main() {
   assert.match(intelligenceJs, /packet\.honesty/);
 
   const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
-  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a/);
+  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a2/);
   assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a/);
 
   const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
@@ -226,6 +226,18 @@ async function main() {
   assert.match(el('mdi-brief-grid').innerHTML, /Quote|EOD|Profile|event/i);
   assert.equal(el('mdi-evidence-rail').hidden, false);
   assert.match(el('mdi-evidence-panel').innerHTML, /As of|honesty|SNAPSHOT|quote/i);
+
+  // Missing numeric fields must render as em dash, never as 0.00.
+  el('mdi-symbol').value = 'BF.B';
+  sandbox.fetch = async () => ({
+    ok: true,
+    json: async () => missing.body,
+  });
+  await el('mdi-refresh').onclick();
+  assert.match(el('mdi-brief-title').textContent, /BF\.B/);
+  assert.doesNotMatch(el('mdi-brief-grid').innerHTML, /0\.00/);
+  assert.match(el('mdi-brief-grid').innerHTML, /UNAVAILABLE/);
+  assert.match(el('mdi-brief-grid').innerHTML, /—/);
 
   console.log('Intelligence Stage A brief · Ask48 honesty parity · evidence rail PASS');
 }

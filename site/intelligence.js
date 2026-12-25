@@ -1,7 +1,7 @@
 const MDI=(()=>{
 'use strict';
 let data=null,context=null,seq=0,cs=0,askSeq=0,evidenceTab='sources';
-const $=id=>document.getElementById(id),esc=v=>String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),n=v=>Number.isFinite(v)?v.toFixed(2):'Unavailable',dt=t=>t?new Date(t).toLocaleString('en-GB',{timeZoneName:'short'}):'Unavailable',day=t=>t?new Date(t).toLocaleDateString('en-GB',{timeZone:'UTC'}):'—',symbol=()=>$('mdi-symbol').value.trim().toUpperCase();
+const $=id=>document.getElementById(id),esc=v=>String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=v=>{if(v==null||v==='')return null;const x=typeof v==='number'?v:Number(v);return Number.isFinite(x)?x:null;},n=v=>{const x=num(v);return x==null?'Unavailable':x.toFixed(2);},dt=t=>t?new Date(t).toLocaleString('en-GB',{timeZoneName:'short'}):'Unavailable',day=t=>t?new Date(t).toLocaleDateString('en-GB',{timeZone:'UTC'}):'—',symbol=()=>$('mdi-symbol').value.trim().toUpperCase();
 async function get(url){let r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok||d.error)throw Error(d.error||'Request failed');return d;}
 function hostEnv(){
  const root=typeof document!=='undefined'?document.documentElement:null;
@@ -36,16 +36,17 @@ function renderBrief(){
  pane.hidden=false;
  if(honesty)honesty.textContent=b.honesty||data.label||'—';
  const q=b.quote||{},eod=b.eod||{},prof=b.profile||{},ev=b.nextEvent;
- const quoteVal=Number.isFinite(Number(q.price))?n(Number(q.price)):'—';
- const quoteChg=Number.isFinite(Number(q.changePct))?(Number(q.changePct)>=0?'+':'')+n(Number(q.changePct))+'%':'—';
- const eodVal=Number.isFinite(Number(eod.close))?n(Number(eod.close)):'—';
- const pe=Number.isFinite(Number(prof.peTTM))?n(Number(prof.peTTM)):'—';
- const cap=Number.isFinite(Number(prof.marketCapMillions))?Number(prof.marketCapMillions).toLocaleString('en-US')+'m':'—';
+ const quotePrice=num(q.price),quotePct=num(q.changePct),eodClose=num(eod.close),peNum=num(prof.peTTM),capNum=num(prof.marketCapMillions);
+ const quoteVal=quotePrice==null?'—':n(quotePrice);
+ const quoteChg=quotePct==null?'—':(quotePct>=0?'+':'')+n(quotePct)+'%';
+ const eodVal=eodClose==null?'—':n(eodClose);
+ const pe=peNum==null?'—':n(peNum);
+ const cap=capNum==null?'—':capNum.toLocaleString('en-US')+'m';
  const title=$('mdi-brief-title');
  if(title)title.textContent=(b.name||b.symbol||symbol())+' · company brief';
  grid.innerHTML=[
   briefCell('Quote',quoteVal+(quoteChg!=='—'?' · '+quoteChg:''),`${q.honesty||'UNAVAILABLE'} · ${q.asOf?dt(q.asOf):'as-of unavailable'} · ${q.source||''}`),
-  briefCell('Last EOD close',eodVal,`${eod.honesty||'UNAVAILABLE'} · ${eod.asOfDay||day(eod.asOf)} · ${eod.source||''}`),
+  briefCell('Last EOD close',eodVal,`${eod.honesty||'UNAVAILABLE'} · ${eodClose==null?'as-of unavailable':(eod.asOfDay||day(eod.asOf))} · ${eod.source||''}`),
   briefCell('Profile / metric',prof.status==='ok'?`${prof.industry||'Industry —'} · P/E ${pe} · Cap ${cap}`:'Unavailable',`${prof.honesty||'UNAVAILABLE'} · ${prof.asOf?dt(prof.asOf):'not cached'} · ${prof.source||''}`),
   briefCell('Next event',ev?(ev.title||'Event')+' · '+(ev.date||'—'):'None saved',ev?`${ev.honesty||'—'} · ${ev.source||''}`:'No upcoming calendar row in this packet'),
  ].join('');

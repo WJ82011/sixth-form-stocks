@@ -2584,8 +2584,8 @@
         title: key === 'hour' ? 'Past ~1 hour window' : 'Past ~24 hour / day window',
         detail: `${win.count || 0} recorded prices · ${win.occupiedMinutes || 0}/${win.requestedMinutes || '?'} minutes occupied`,
         asOf: win.last?.t || null,
-        asOfLabel: win.last?.t ? new Date(win.last.t).toISOString().slice(0, 10) : packet.asOfDay || null,
-        honesty: win.label || 'DEMO',
+        asOfLabel: win.last?.t ? new Date(win.last.t).toISOString().slice(0, 10) : ((win.count || 0) < 1 ? null : packet.asOfDay || null),
+        honesty: (win.count || 0) < 1 ? 'UNAVAILABLE' : (win.label || 'DEMO'),
         url: null,
       });
     });
