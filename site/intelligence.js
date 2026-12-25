@@ -75,8 +75,10 @@ function renderEvidence(){
  }
  panel.innerHTML=filtered.map(row=>{
   const link=row.url?`<a href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">Open source</a>`:'';
-  const when=row.asOfLabel||(row.asOf?dt(row.asOf):'—');
-  return `<article class="mdi-evidence-item"><div class="mdi-evidence-item-head"><strong>${esc(row.title||'Evidence')}</strong><span class="mdi-evidence-badge">${esc(row.honesty||'—')}</span></div><p>${esc(row.detail||'')}</p><small>As of ${esc(when)}${link?' · '+link:''}</small></article>`;
+  const unavailable=String(row.honesty||'').toUpperCase()==='UNAVAILABLE';
+  const when=unavailable&&!row.asOf?'as-of unavailable':(row.asOfLabel||(row.asOf?dt(row.asOf):'—'));
+  const asOfText=when==='as-of unavailable'?'as-of unavailable':'As of '+when;
+  return `<article class="mdi-evidence-item"><div class="mdi-evidence-item-head"><strong>${esc(row.title||'Evidence')}</strong><span class="mdi-evidence-badge">${esc(row.honesty||'—')}</span></div><p>${esc(row.detail||'')}</p><small>${esc(asOfText)}${link?' · '+link:''}</small></article>`;
  }).join('');
 }
 function extrema(d){

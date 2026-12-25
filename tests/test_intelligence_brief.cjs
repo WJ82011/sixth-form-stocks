@@ -96,11 +96,28 @@ async function main() {
   assert.equal(missing.body.brief.quote.honesty, 'UNAVAILABLE');
   assert.equal(missing.body.brief.profile.status, 'unavailable');
   assert.equal(missing.body.brief.eod.honesty, 'UNAVAILABLE');
+  assert.equal(missing.body.brief.eod.close, null);
+  assert.equal(missing.body.brief.eod.asOf, null);
+  assert.equal(missing.body.brief.eod.asOfDay, null, 'unavailable EOD must not keep a snapshot as-of day');
+  assert.equal(missing.body.asOfDay, null, 'BF.B packet must not inherit the bundle snapshot date');
+  assert.doesNotMatch(
+    String(missing.body.notice || ''),
+    /as of \d{4}-\d{2}-\d{2}|price window as of/i,
+    'BF.B notice must not imply a dated close that is not in the packet'
+  );
+  const missingEod = (missing.body.brief.evidence || []).find((row) => row.id === 'src-eod');
+  assert.ok(missingEod, 'BF.B sources include last EOD close');
+  assert.equal(missingEod.honesty, 'UNAVAILABLE');
+  assert.equal(missingEod.asOf, null);
+  assert.equal(missingEod.asOfLabel, null, 'unavailable EOD evidence must not keep a snapshot as-of label');
   assert.notEqual(String(missing.body.brief.name || '').toLowerCase(), 'apple');
   assert.ok(
     (missing.body.brief.evidence || []).every((row) => !/AAPL|Apple/i.test(`${row.title || ''} ${row.detail || ''}`)),
     'missing-field symbol must not inherit Apple evidence'
   );
+
+  assert.ok(brk.body.brief.eod.asOfDay, 'BRK.B with a snapshot close keeps an EOD as-of day');
+  assert.match(String(brk.body.notice || ''), /as of \d{4}-\d{2}-\d{2}/);
 
   const askDemo = await ask48Api.handleAsk48Request({
     cwd: root,
@@ -137,7 +154,7 @@ async function main() {
   assert.match(intelligenceJs, /packet\.honesty/);
 
   const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
-  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a2/);
+  assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a3/);
   assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a/);
 
   const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
@@ -238,6 +255,10 @@ async function main() {
   assert.doesNotMatch(el('mdi-brief-grid').innerHTML, /0\.00/);
   assert.match(el('mdi-brief-grid').innerHTML, /UNAVAILABLE/);
   assert.match(el('mdi-brief-grid').innerHTML, /—/);
+  assert.match(el('mdi-brief-grid').innerHTML, /as-of unavailable/);
+  assert.doesNotMatch(el('mdi-brief-grid').innerHTML, /as of 2026-12-04|2026-12-04/i);
+  assert.match(el('mdi-evidence-panel').innerHTML, /as-of unavailable/);
+  assert.doesNotMatch(el('mdi-evidence-panel').innerHTML, /As of 2026-12-04/);
 
   console.log('Intelligence Stage A brief · Ask48 honesty parity · evidence rail PASS');
 }

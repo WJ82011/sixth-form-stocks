@@ -81,7 +81,7 @@
     intelligence: {
       scripts: [
         '/analyst34.js?v=6.11.0-phase1',
-        '/intelligence.js?v=6.11.8-mdi-a2',
+        '/intelligence.js?v=6.11.8-mdi-a3',
         '/ai-research.js',
         '/ask48.js?v=6.9.3-mdi-a',
       ],

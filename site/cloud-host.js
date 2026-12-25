@@ -2489,8 +2489,11 @@
     const price = Number(q?.c);
     const prev = Number(q?.pc);
     const quoteOk = Number.isFinite(price) && price > 0;
-    const eodClose = Number(packet?.day?.last?.p);
-    const eodAsOf = Number(packet?.day?.last?.t);
+    const eodCloseRaw = packet?.day?.last?.p;
+    const eodAsOfRaw = packet?.day?.last?.t;
+    const eodClose = eodCloseRaw == null || eodCloseRaw === '' ? NaN : Number(eodCloseRaw);
+    const eodAsOf = eodAsOfRaw == null || eodAsOfRaw === '' ? NaN : Number(eodAsOfRaw);
+    const eodOk = Number.isFinite(eodClose);
     const events = (snap?.calendar?.events || []).filter((ev) => String(ev.symbol || '').toUpperCase() === symbol);
     const today = new Date(now).toISOString().slice(0, 10);
     const nextEvent = events
@@ -2512,10 +2515,10 @@
       id: 'src-eod',
       tab: 'sources',
       title: 'Last EOD close',
-      detail: Number.isFinite(eodClose) ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
-      asOf: Number.isFinite(eodAsOf) ? eodAsOf : null,
-      asOfLabel: packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null),
-      honesty: Number.isFinite(eodClose) ? 'SNAPSHOT' : 'UNAVAILABLE',
+      detail: eodOk ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
+      asOf: eodOk && Number.isFinite(eodAsOf) ? eodAsOf : null,
+      asOfLabel: eodOk ? packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null) : null,
+      honesty: eodOk ? 'SNAPSHOT' : 'UNAVAILABLE',
       url: null,
     });
     evidence.push({
@@ -2594,7 +2597,11 @@
       name: row?.name || null,
       honesty: packet.label || 'DEMO / SNAPSHOT',
       asOf: packet.asOf || now,
-      asOfDay: packet.asOfDay || (snap?.heatmap?.end && String(snap.heatmap.end).slice(0, 10)) || null,
+      asOfDay: eodOk
+        ? packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null)
+        : quoteOk && row?.quoteTime
+          ? new Date(row.quoteTime).toISOString().slice(0, 10)
+          : null,
       quote: {
         price: quoteOk ? price : null,
         previousClose: Number.isFinite(prev) ? prev : null,
@@ -2605,12 +2612,12 @@
         provider: quoteOk ? 'snapshot' : null,
       },
       eod: {
-        close: Number.isFinite(eodClose) ? eodClose : null,
-        asOf: Number.isFinite(eodAsOf) ? eodAsOf : null,
-        asOfDay: packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null),
-        honesty: Number.isFinite(eodClose) ? 'SNAPSHOT' : 'UNAVAILABLE',
-        source: Number.isFinite(eodClose) ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
-        provider: Number.isFinite(eodClose) ? 'snapshot' : null,
+        close: eodOk ? eodClose : null,
+        asOf: eodOk && Number.isFinite(eodAsOf) ? eodAsOf : null,
+        asOfDay: eodOk ? packet.asOfDay || (Number.isFinite(eodAsOf) ? new Date(eodAsOf).toISOString().slice(0, 10) : null) : null,
+        honesty: eodOk ? 'SNAPSHOT' : 'UNAVAILABLE',
+        source: eodOk ? (packet.day?.label || 'Bundled daily close') : 'No authentic EOD close',
+        provider: eodOk ? 'snapshot' : null,
       },
       profile: row
         ? {
@@ -2669,7 +2676,7 @@
       freshness: {
         checkedAt: now,
         quoteAgeMs: row?.quoteTime ? Math.max(0, now - Number(row.quoteTime)) : null,
-        eodAgeMs: Number.isFinite(eodAsOf) ? Math.max(0, now - eodAsOf) : null,
+        eodAgeMs: eodOk && Number.isFinite(eodAsOf) ? Math.max(0, now - eodAsOf) : null,
         notice:
           'Timestamps are provider or bundle retrieval times. REST quotes are not a tick tape. Missing fields stay blank.',
       },
