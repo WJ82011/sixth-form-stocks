@@ -198,6 +198,20 @@ let syncing=false;
     if(hint&&quoteDate&&quoteDate.previousElementSibling!==hint)hint.after(quoteDate);
   }
  }
+ function placeWalkthrough(){
+  const walk=document.querySelector('.tutor-walkthrough');
+  const scroll=document.querySelector('.page-scroll');
+  if(!walk||!scroll||typeof scroll.append!=='function')return;
+  walk.hidden=false;
+  const guide=document.getElementById('tutor-guide');
+  const touring=Boolean(guide&&!guide.hidden);
+  const overview=document.getElementById('view-overview')?.classList.contains('active');
+  if(touring||!overview){
+    if(scroll.firstElementChild!==walk)scroll.insertBefore(walk,scroll.firstElementChild);
+    return;
+  }
+  if(scroll.lastElementChild!==walk)scroll.append(walk);
+ }
  function arrangeCompanyFocus(){
   const stock=document.getElementById('desk-stock');
   const company=stock?.querySelector('.desk-company');
@@ -236,7 +250,6 @@ let syncing=false;
   }
   const body=tray.querySelector('.desk-secondary-tools-body');
   if(body)for(const node of [
-    document.getElementById('tutor-start'),
     document.getElementById('demo-first-run-cta'),
     document.querySelector('.v3-entry-links'),
     document.getElementById('desk-refresh-company'),
@@ -244,8 +257,7 @@ let syncing=false;
     document.getElementById('desk-history-link'),
     document.getElementById('desk-open-heat')
   ]) if(node&&node.parentNode!==body)body.append(node);
-  const walk=document.querySelector('.tutor-walkthrough');
-  if(walk&&!walk.querySelector('#tutor-start')&&!walk.querySelector('#tutor-guide:not([hidden])'))walk.hidden=true;
+  placeWalkthrough();
   const headlines=document.getElementById('desk-company-headlines');
   if(headlines){if(headlines.nextElementSibling!==tray)headlines.after(tray)}
   else if(tray.parentNode!==stock)stock.append(tray);
@@ -322,6 +334,9 @@ let syncing=false;
   window.addEventListener('load',arrangeCompanyFocus);
   window.addEventListener('resize',arrangeCompanyFocus);
   new MutationObserver(arrangeCompanyFocus).observe(document.body,{attributes:true,attributeFilter:['data-edition','data-desk-mode']});
+  document.querySelectorAll('.view').forEach(view=>new MutationObserver(arrangeCompanyFocus).observe(view,{attributes:true,attributeFilter:['class']}));
+  const guide=document.getElementById('tutor-guide');
+  if(guide)new MutationObserver(placeWalkthrough).observe(guide,{attributes:true,attributeFilter:['hidden']});
   if(typeof window.setTimeout==='function'){
     window.setTimeout(arrangeCompanyFocus,400);
     window.setTimeout(arrangeCompanyFocus,1600);

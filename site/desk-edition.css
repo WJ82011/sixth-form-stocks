@@ -1250,6 +1250,11 @@ html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-mod
 html[data-theme] body.look43-on .tutor-walkthrough[hidden] {
   display: none !important;
 }
+html[data-theme] body.look43-on .tutor-walkthrough,
+html[data-theme] body.look43-on #tutor-start {
+  scroll-margin-top: calc(var(--desk-chrome-h, 160px) + 16px);
+  scroll-margin-bottom: 84px;
+}
 html[data-theme] body.look43-on #desk-stock .desk-stock-tools {
   margin: 0 0 10px !important;
   padding-bottom: 10px;

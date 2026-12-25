@@ -98,6 +98,11 @@ def run_demo_nav():
                 '() => document.documentElement.dataset.demoMode === "true" && document.querySelector(".view.active")?.id === "view-overview"',
                 timeout=30000,
             )
+            page.wait_for_function(
+                '() => document.getElementById("demo-first-run-cta")?.closest("#desk-secondary-tools")',
+                timeout=15000,
+            )
+            page.evaluate('() => { const tray = document.getElementById("desk-secondary-tools"); if (tray) tray.open = true; }')
             page.wait_for_selector('#demo-first-run-cta', timeout=15000)
             status = page.locator('#top-status').inner_text()
             assert 'SNAPSHOT' in status or 'DEMO DATA' in status or 'LIVE QUOTES' in status, f'top status ({status!r})'
