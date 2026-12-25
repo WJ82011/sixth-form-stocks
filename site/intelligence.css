@@ -41,6 +41,8 @@ html[data-theme=light] #mdi-brief-freshness,
 html[data-theme=light] #view-intelligence .small-note,
 html[data-theme=light] .mdi-assistant-head p,
 html[data-theme=light] .mdi-assistant-evidence{color:#31443c}
+html[data-theme=light] .mdi-card p,
+html[data-theme=light] .mdi-card small{color:#31443c}
 .mdi-evidence-item p{margin:8px 0;color:#c5d2e0;line-height:1.55}
 .mdi-evidence-item small{color:#9eb0c2}
 .mdi-evidence-item a{color:#8edcce}

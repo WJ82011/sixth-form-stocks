@@ -158,7 +158,7 @@ async function main() {
 
   const viewLoader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
   assert.match(viewLoader, /intelligence\.js\?v=6\.11\.8-mdi-a6/);
-  assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a6/);
+  assert.match(viewLoader, /intelligence\.css\?v=6\.11\.8-mdi-a7/);
 
   const css = fs.readFileSync(path.join(root, 'site/intelligence.css'), 'utf8');
   assert.match(css, /\.mdi-brief-grid/);
@@ -168,6 +168,9 @@ async function main() {
   assert.match(css, /html\[data-theme=light\] \.mdi-brief-lead/);
   assert.match(css, /#mdi-brief-freshness/);
   assert.match(css, /\.mdi-evidence-head p/);
+  assert.match(css, /html\[data-theme=light\] \.mdi-card p/);
+  assert.match(css, /html\[data-theme=light\] \.mdi-card small\{color:#31443c\}/);
+  assert.match(css, /\.mdi-card p,\.mdi-card small\{line-height:1\.8;color:#b7c5d1\}/);
 
   const cloud = fs.readFileSync(path.join(root, 'site/cloud-host.js'), 'utf8');
   assert.match(cloud, /attachDemoIntelligenceBrief/);
