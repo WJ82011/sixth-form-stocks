@@ -14,7 +14,7 @@
     '/chart-research.js?v=6.11.7-1w',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
-    '/look43.js?v=6.11.5-p4f',
+    '/look43.js?v=6.11.7-edition2',
     '/design.js?v=6.11.7-edition1',
     '/desk68.js?v=6.8.0',
     '/signal.js',

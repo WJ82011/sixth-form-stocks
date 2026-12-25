@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Prototype two adds a snapshot briefing, ticker search and company links to the demo workstation.
 - [x] Public homepage and adaptive workstation design on the redesign branch, pending review.
 
 Living checklist for Cursor / Codex agents. **Update this file when you complete work** (move items to Done, or strike through with the PR link).

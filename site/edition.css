@@ -21,13 +21,13 @@
 }
 
 :root {
-  --paper: #f8f8f3;
+  --paper: #faf9f5;
   --panel: #fff;
   --wash: #eef1eb;
-  --ink: #142c26;
+  --ink: #182521;
   --quiet: #536660;
   --rule: #d8dfd8;
-  --pine: #126047;
+  --pine: #075942;
   --solid: #104f3c;
   --sans: 'DM Sans', Arial, sans-serif;
   --book: 'Source Serif 4', Georgia, serif;
@@ -42,15 +42,9 @@
   --pine: #91d6b3;
   --solid: #24654e;
 }
-#look43-brand strong::before, .wordmark::before {
-  content: '';
-  display: inline-block;
-  width: 1.15em;
-  height: 1em;
-  margin-right: .4em;
-  vertical-align: -.08em;
-  background: var(--pine);
-  clip-path: polygon(0 100%,0 57%,26% 41%,26% 100%,37% 100%,37% 33%,63% 17%,63% 100%,74% 100%,74% 9%,100% 0,100% 100%);
+html[data-theme] body.look43-on #look43-top #look43-brand strong {
+  font: 700 1.15em/1 var(--book) !important;
+  letter-spacing: -.065em;
 }
 @media screen {
 

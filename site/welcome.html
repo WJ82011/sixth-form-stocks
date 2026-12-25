@@ -1,72 +1,95 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Market Desk — Independent stock research</title>
-  <meta name="description" content="Follow share prices, read filings and compare companies in Market Desk’s free research workstation.">
+  <title>Market Desk — The briefing</title>
+  <meta name="description" content="Read the market briefing, compare saved US stock prices and open a company in the research workstation.">
   <link rel="icon" href="/favicon.svg">
-  <link rel="stylesheet" href="/edition.css">
-  <link rel="stylesheet" href="/welcome.css">
-  <script defer src="/welcome.js"></script>
+  <link rel="stylesheet" href="/edition.css?v=2">
+  <link rel="stylesheet" href="/welcome.css?v=2">
+  <script defer src="/welcome.js?v=2"></script>
 </head>
 <body>
-  <header class="wrap">
-    <a class="wordmark" href="#top">Market Desk</a>
-    <nav aria-label="Main">
-      <a href="#snapshot">Market snapshot</a>
-      <a href="#workstation">Workstation</a>
-      <a href="#sources">Data sources</a>
-    </nav>
-    <button id="appearance" aria-label="Switch appearance"></button>
-    <a href="/index.html" class="action small">Open desk <span aria-hidden="true">→</span></a>
-  </header>
-  <main>
-    <section class="hero">
-      <img src="/range.webp" alt="" fetchpriority="high">
-      <div class="wrap">
-        <div class="label">Independent stock research</div>
-        <h1>Markets in<br><em>perspective.</em></h1>
-        <p>Follow share prices, compare companies and trace the numbers back to their sources.</p>
-        <div class="links">
-          <a href="/index.html" class="action">Open Market Desk <span aria-hidden="true">→</span></a>
-          <a href="#workstation">Take a tour <span>↓</span></a>
-        </div>
+<header>
+  <div class="mast">
+    <div class="clocks"><span>London <time id="london"></time></span><span>New York <time id="ny"></time></span></div>
+    <a class="title" href="#top">Market Desk</a>
+    <div class="tools">
+      <button id="appearance" aria-label="Switch appearance"></button>
+      <a class="open" href="/index.html">Open desk <i aria-hidden="true"></i></a>
+    </div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#brief">The briefing</a><a href="#board">Markets</a><a href="#research">Companies</a><a href="#sources">Sources</a>
+    <button class="search">Search <kbd>/</kbd></button>
+  </nav>
+  <div class="dateline"><span id="date">Saved edition</span><span>Demo snapshot <b>·</b> USD</span></div>
+</header>
+<main>
+  <div class="front">
+    <article id="brief">
+      <figure>
+        <img src="/apple-park.jpg" alt="Apple’s circular headquarters surrounded by trees in Cupertino, California" width="1280" height="855" fetchpriority="high">
+        <figcaption>Apple Park, Cupertino <span>Daniel L. Lu / Wikimedia Commons</span></figcaption>
+      </figure>
+      <div class="kicker">US equities</div>
+      <h1>Apple and Nvidia in focus</h1>
+      <p id="story">Read the saved company figures in the research desk.</p>
+      <a href="#research" data-ticker="AAPL" class="read">See Apple’s price history <span>→</span></a>
+    </article>
+    <aside id="board">
+      <h2>Market board</h2>
+      <div class="tabs" aria-label="Select market list" role="group">
+        <button aria-pressed="true">Watchlist</button><button aria-pressed="false">Gainers</button><button aria-pressed="false">Losers</button>
       </div>
-    </section>
-    <section id="snapshot" class="wrap" aria-label="Market snapshot">
-      <div class="caption"><h2>Market snapshot</h2><span id="stamp">Loading saved prices…</span></div>
-      <div id="prices"></div>
-    </section>
-    <section id="workstation">
-      <div class="wrap tour">
-        <div>
-          <div class="label">The workstation</div>
-          <h2>Start with<br>a <em>company.</em></h2>
-          <p>Search for a ticker. Check its price against the past year, then open Intelligence to see the filings and headlines behind the chart.</p>
-          <p>Save companies to your watchlist and come back to a daily briefing on the moves you follow.</p>
-          <a class="action" href="/index.html">Explore the desk <span aria-hidden="true">→</span></a>
-        </div>
-        <a href="/workstation.jpg" aria-label="Enlarge the Apple demo workstation screenshot">
-          <img loading="lazy" src="/workstation.jpg" alt="Apple snapshot in Market Desk, showing key statistics, a year of prices and trading volume." width="1768" height="1378">
-        </a>
-      </div>
-    </section>
-    <section id="sources" class="wrap">
-      <h2>Where the<br>numbers <em>come from.</em></h2>
+      <div class="columns tiny"><span>Company</span><span>History</span><span>Price</span><span>Change</span></div>
+      <div id="rows"></div>
+      <button class="search read" id="browse">Browse companies <span>→</span></button>
+      <section class="breadth">
+        <h3>Market breadth</h3>
+        <div id="split"></div>
+        <div id="counts"></div>
+      </section>
+    </aside>
+  </div>
+  <section id="research">
+    <div class="heading"><h2>Company research</h2><button class="search">Find a company</button></div>
+    <div id="detail" hidden>
       <div>
-        <details open><summary>Quotes and daily closes</summary>
-          <p>Finnhub supplies quotes. Massive supplies daily price history when available. Check the date beside each figure. A quote can be newer than the last close on the chart.</p>
-        </details>
-        <details><summary>Company filings</summary>
-          <p>Open Intelligence and look under SEC for links to original company filings. Missing figures are marked Unavailable.</p>
-        </details>
-        <details><summary>Live, cached and demo data</summary>
-          <p>LIVE · CACHED marks a recent provider response. SNAPSHOT marks saved figures from the date shown. DEMO REPLAY plays back recorded examples.</p>
-        </details>
+        <div id="listing" class="tiny"></div>
+        <h3 id="name"></h3>
+        <div id="price"></div>
+        <dl></dl>
+        <a id="visit" class="open" href="/index.html">Open in desk <i aria-hidden="true"></i></a>
       </div>
-    </section>
-  </main>
-  <footer class="wrap"><a href="#top" class="wordmark">Market Desk</a><a href="#top">Back to top ↑</a></footer>
+      <div class="history">
+        <div class="heading">
+          <strong>Daily close</strong>
+          <div class="ranges" role="group" aria-label="Saved trading sessions">
+            <button value="21" aria-pressed="false">1M</button>
+            <button value="63" aria-pressed="false">3M</button>
+            <button value="126" aria-pressed="true">6M</button>
+            <button value="252" aria-pressed="false">1Y</button>
+          </div>
+        </div>
+        <output id="point"></output>
+        <canvas id="graph" tabindex="0" aria-label="Saved closing prices. Use left and right arrows to read prices."></canvas>
+        <div id="extent"></div>
+      </div>
+    </div>
+  </section>
+  <section id="sources">
+    <h2>Sources &amp; method</h2>
+    <details><summary>Prices and daily moves</summary><p>The public demo uses saved Finnhub quotes and historical prices. Each move compares the saved price with its supplied previous close. The watchlist is an editorial selection. Gainers, losers and breadth cover the USD listings with both figures available in this snapshot.</p></details>
+    <details><summary>Reading the charts</summary><p>The small charts show 30 saved closes. A dash means fewer than 30 closes are available. Colour reflects the move against the previous close. Daily history comes from Massive and bundled historical records. The chart may end earlier than the quote. The range buttons use 21 saved sessions per month.</p></details>
+    <details><summary>Photography</summary><p><a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_Apple_Park_dllu.jpg">Aerial view of Apple Park</a> by Daniel L. Lu, via Wikimedia Commons. Displayed with a landscape crop under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></details>
+  </section>
+</main>
+<footer><a href="#top" class="title">Market Desk</a><a href="#top">Back to top ↑</a></footer>
+<dialog aria-label="Find a company">
+  <form method="dialog"><input type="search" placeholder="Company or ticker" aria-label="Company or ticker" autofocus><button aria-label="Close search">×</button></form>
+  <div id="matches"></div>
+</dialog>
 </body>
 </html>
