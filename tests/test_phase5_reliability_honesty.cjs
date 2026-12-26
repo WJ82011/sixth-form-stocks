@@ -270,7 +270,7 @@ module.exports = (async () => {
     ok(!/LIVE · CACHED/.test(fresh.label), 'snapshot freshness is not LIVE · CACHED');
     q = run(`quoteFor('NVDA')`);
     ok(q && q.p === 120, 'snapshot still exposes bundled close');
-    ok(!/LIVE · CACHED/.test(q.source), 'snapshot quoteFor source is not LIVE · CACHED');
+    ok(/SNAPSHOT/.test(q.source) && !/FINNHUB|LIVE/.test(q.source), 'snapshot source identifies demo data');
     const heroSnap = run(`heroHTML('NVDA')`);
     ok(/SNAPSHOT|DEMO/.test(heroSnap), 'hero snapshot badge');
     ok(!/LIVE · CACHED/.test(heroSnap), 'hero does not stamp LIVE · CACHED on snapshot');

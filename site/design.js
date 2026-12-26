@@ -639,6 +639,12 @@ let syncing=false;
   }
   const ai=document.createElement('nav');ai.className='focus-intelligence focus-research-links';ai.setAttribute('aria-label','Company research');
   const links=[
+    ...(E.demoMode ? [['Compare performance',()=> {
+      const url = new URL('/performance.html',location.origin);
+      url.searchParams.set('company',E.selected);
+      if (new URLSearchParams(location.search).get('demo') === '1') url.searchParams.set('demo','1');
+      location.assign(url);
+    }]] : []),
     ['Company brief',()=>{if(typeof openStockResearch==='function')openStockResearch('intelligence');else changeView('intelligence')}],
     ['Financial health',()=>{if(typeof openStockResearch==='function')openStockResearch('company');else changeView('company')}],
     ['Ask Intelligence',()=>changeView('intelligence')],

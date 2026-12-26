@@ -160,8 +160,11 @@ function renderKeyStats(sym,data){
   ];
   // Honesty lives once in the as-of chip — avoid a truncated duplicate "Honesty" cell (#82).
   const honesty=(E.demoMode||window.MarketDeskHost?.demoMode)?keyStatsHonesty():(data.label||keyStatsHonesty());
+  const note=data.demoMode
+    ? 'These figures come from the demo snapshot. The 52-week range uses saved daily bars. Updating the quote leaves these figures unchanged.'
+    : 'The market cap is provider-reported and may lag the latest quote.';
   const range=rangeBar52(sym,m['52WeekHigh'],m['52WeekLow'],last);
-  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof" title="${escapeHtml(honesty)}">${escapeHtml(honesty)}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(String(value))}">${escapeHtml(String(value))}</strong></div>`).join('')}</div>${range}<p class="overview-key-stats-note">Finnhub profile + metric (DEMO uses screener + dailyBars 52-week). Figures can lag the quote — market cap is provider-reported, not recomputed from the live last. Missing values are not filled in.${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
+  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof" title="${escapeHtml(honesty)}">${escapeHtml(honesty)}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(String(value))}">${escapeHtml(String(value))}</strong></div>`).join('')}</div>${range}<p class="overview-key-stats-note">${note}${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
 }
 async function loadKeyStats(sym){
   const want=String(sym||E.selected||'').toUpperCase();
@@ -510,27 +513,29 @@ function quoteFor(sym){
   if(E.wsOpen&&t&&t.v>0&&time-t.receivedAt<180000&&time-t.t<300000&&t.t<=time+60000&&(!q||t.t>=(q.quote?.t||0)*1000))
     return {p:t.p,t:t.t,source:'VERIFIED FINNHUB TRADE',type:'live',receivedAt:t.receivedAt,change:q?.quote?.pc?100*(t.p-q.quote.pc)/q.quote.pc:null};
   if(q?.quote){
-    const providerTime=q.quote.t*1000;
+    const providerTime=q.quote.t>0?q.quote.t*1000:null;
+    const snapshot=q.demoMode||q.mode==='snapshot';
     const age=time-providerTime;
     const livePublic=publicLiveQuotes()&&!q.demoMode&&q.live!==false;
     let stale;
-    if(livePublic){
+    if(snapshot)stale=false;
+    else if(livePublic){
       // Trust serverless session-aware freshness — overnight last-close is LIVE · CACHED, not STALE.
       stale=Boolean(q.stale||q.mode==='stale');
     }else{
       const sessionOpen=typeof marketSessionFor==='function'?Boolean(marketSessionFor(sym,new Date(time)).isOpen):true;
       stale=sessionOpen&&age>15*60000;
     }
-    const source=livePublic
+    const source=snapshot?'SNAPSHOT · DEMO DATA':livePublic
       ?(stale?'STALE FINNHUB QUOTE':'LIVE · CACHED FINNHUB QUOTE')
       :(stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE');
     // Pass through Finnhub quote day fields already in the cached payload (no extra calls / no invented ticks).
     return {
       p:q.quote.c,t:providerTime,source,type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale,
       session:q.session||q.sessionLabel||'',
-      o:Number.isFinite(q.quote.o)?q.quote.o:null,
-      h:Number.isFinite(q.quote.h)?q.quote.h:null,
-      l:Number.isFinite(q.quote.l)?q.quote.l:null,
+      o:!q.syntheticOhlc&&Number.isFinite(q.quote.o)?q.quote.o:null,
+      h:!q.syntheticOhlc&&Number.isFinite(q.quote.h)?q.quote.h:null,
+      l:!q.syntheticOhlc&&Number.isFinite(q.quote.l)?q.quote.l:null,
       pc:Number.isFinite(q.quote.pc)?q.quote.pc:null
     };
   }

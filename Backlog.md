@@ -1,5 +1,8 @@
 # Market Desk — backlog
 
+- [x] Keep recorded crypto and quote dates, and return no chart history when only an undated price pair is available.
+- [x] Preserve screener timestamps and missing fundamentals, clarify demo stats, and handle unavailable comparisons and saved selections.
+- [x] Public desk comparison on shared trading dates, with shareable selections and saved-close CSV export.
 - [x] Public market briefing, ticker search, company links and adaptive workstation design.
 
 Living checklist for Cursor / Codex agents. **Update this file when you complete work** (move items to Done, or strike through with the PR link).
