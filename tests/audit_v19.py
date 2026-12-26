@@ -2,20 +2,20 @@
 """Browser audit of v1.9 new features, strictly offline fixture-only data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from audit_browser import HTML,FAKE_JS,JS_FILES
+from audit_browser import HTML,FAKE_JS,JS_FILES,launch_chromium,audit_nav_to_view
 ROOT=Path(__file__).resolve().parents[1]
 passes=[]
 def check(name,condition):
  if not condition: raise AssertionError(name)
  passes.append(name);print('PASS',name,flush=True)
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(pw)
  page=browser.new_page(viewport={'width':1512,'height':980},accept_downloads=True)
  errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
  page.set_content(HTML,wait_until='domcontentloaded');page.evaluate(FAKE_JS)
  for js in JS_FILES: page.add_script_tag(content=(ROOT/'site'/js).read_text())
  page.wait_for_timeout(800)
- page.locator('[data-view="indicators"]').click()
+ audit_nav_to_view(page,'indicators')
  check('Chart Indicators navigation',page.locator('#view-indicators').is_visible())
  page.locator('#ind-symbol').select_option('AAPL')
  page.locator('#ind-run').click();page.wait_for_timeout(240)
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
  page.locator('[data-indicator="bb"]').check()
  check('Bollinger Bands render only when requested',page.locator('#ind-chart svg polygon').count()==1)
  page.screenshot(path='/mnt/data/MarketDesk-v1.9-Indicators-Preview.png',full_page=False)
- page.locator('[data-view="valuation"]').click()
+ audit_nav_to_view(page,'valuation')
  check('Company Valuation navigation',page.locator('#view-valuation').is_visible())
  page.locator('#dcf-run').click()
  check('No DCF valuation without supplied financial inputs','Fill in every required' in page.locator('#dcf-state').inner_text())
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
  with page.expect_download() as info:page.locator('#dcf-export').click()
  check('DCF assumptions can be exported to Markdown',info.value.suggested_filename.endswith('.md'))
  page.screenshot(path='/mnt/data/MarketDesk-v1.9-Valuation-Preview.png',full_page=False)
- page.locator('[data-view="portfolio"]').click()
+ audit_nav_to_view(page,'portfolio')
  check('Practice Portfolio navigation',page.locator('#view-portfolio').is_visible())
  page.locator('#port-symbol').fill('AAPL')
  page.locator('#port-qty').fill('2');page.locator('#port-price').fill('125');page.locator('#port-add').click()

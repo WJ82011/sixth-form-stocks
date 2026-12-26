@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from audit_browser import HTML, FAKE_JS, JS_FILES, SITE
+from audit_browser import HTML, FAKE_JS, JS_FILES, SITE, launch_chromium
 ROOT=Path(__file__).parents[1]
 
 def main():
@@ -12,7 +12,7 @@ def main():
     # Mock provider-specific key POST and real test separately. No credentials leave browser.
     fake=fake.replace("else if(path==='/api/token'||path==='/api/ticks')", "else if(path==='/api/massive-diagnose')payload={ok:true,kind:'daily_bars_received',count:12,latency_ms:17,latest_bar_time_ms:start-86400000,message:'Offline Massive EOD test fixture'};\n  else if(path==='/api/massive-token')payload={configured:true,provider:'Massive'};\n  else if(path==='/api/token'||path==='/api/ticks')")
     with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        b=launch_chromium(p)
         page=b.new_page(viewport={'width':1440,'height':960})
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))

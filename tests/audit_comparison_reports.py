@@ -4,7 +4,7 @@ import sys,json,re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from audit_browser import ROOT,SITE,FAKE_JS
+from audit_browser import ROOT,SITE,FAKE_JS,launch_chromium,audit_nav_to_view
 CSS=['styles.css','tape.css','signal.css','pro.css','terminal.css','research-v17.css','research-v18.css']
 JS=['market-hours.js','chart-research.js','tape.js','compare.js','reports.js','macro.js','app.js','signal.js','pro.js','terminal.js']
 html=(SITE/'index.html').read_text()
@@ -16,13 +16,13 @@ def ok(name,check=True):
  assert check,name
  checks.append(name);print('PASS',name,flush=True)
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p)
  page=browser.new_page(viewport={'width':1512,'height':982},accept_downloads=True)
  errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
  page.set_content(html,wait_until='domcontentloaded');page.evaluate(FAKE_JS)
  for name in JS:page.add_script_tag(content=(SITE/name).read_text())
  page.wait_for_timeout(1200)
- page.locator('[data-view="comparison"]').click();ok('Comparison view available',page.locator('#view-comparison').is_visible())
+ audit_nav_to_view(page,'comparison');ok('Comparison view available',page.locator('#view-comparison').is_visible())
  ok('Two preselected distinct peers',page.locator('#compare-a').input_value()!=page.locator('#compare-b').input_value())
  page.locator('#compare-c').select_option('NVDA')
  page.locator('#compare-run').click();page.wait_for_timeout(600)
