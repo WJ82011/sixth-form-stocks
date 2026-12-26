@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare performance · Market Desk</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/edition.css?v=2">
+<link rel="stylesheet" href="/performance.css">
+<script type="module" src="/performance.js"></script>
+<header><a href="/">Market Desk</a><a id="desk" href="/index.html">Back to desk →</a></header>
+<main>
+  <p class="section">Company research</p>
+  <h1>Compare performance</h1>
+  <p>Compare share-price moves over the same trading dates.</p>
+  <form hidden>
+    <label>Company<select name="first"></select></label>
+    <label>Compare with<select name="second"></select></label>
+    <label>Period<select name="months"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>1 year</option></select></label>
+  </form>
+  <p id="status" role="status">Loading saved closes…</p>
+  <section id="result" aria-label="Comparison results" hidden>
+    <dl id="returns"></dl>
+    <canvas aria-hidden="true"></canvas>
+    <details><summary>View closing prices</summary><table><caption>Shared trading dates · closing prices in USD</caption><thead></thead><tbody></tbody></table></details>
+    <button id="csv">Download CSV</button>
+    <p class="method">Both lines start at 0% on the first shared trading date. Returns use prices from the saved demo bundle and exclude dividends.</p>
+  </section>
+</main>
+</html>
