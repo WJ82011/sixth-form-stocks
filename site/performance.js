@@ -125,6 +125,60 @@ function draw() {
   });
 }
 
+const stored = document.querySelector('#saved');
+const remove = document.querySelector('#remove');
+const storageKey = 'market-desk-performance-comparisons';
+
+function savedComparisons() {
+  try {
+    const items = JSON.parse(localStorage.getItem(storageKey));
+    return Array.isArray(items) ? items.filter(item =>
+      item && ['first','second','months'].every(field =>
+        [...form.elements[field].options].some(option => option.value === item[field])
+      )
+    ).slice(0,20) : [];
+  } catch { return []; }
+}
+
+function showSaved() {
+  const items = savedComparisons();
+  stored.replaceChildren(new Option('Choose a comparison',''));
+  items.forEach((item,i) => stored.add(new Option(
+    item.first+' / '+item.second+' · '+item.months+'M',String(i)
+  )));
+  stored.closest('section').hidden = items.length === 0;
+  remove.disabled = true;
+}
+
+function writeSaved(items, message) {
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(items));
+    showSaved();
+    document.querySelector('#save-status').textContent = message;
+  } catch {
+    document.querySelector('#save-status').textContent = 'Browser storage is unavailable. You can keep this comparison by saving its URL.';
+  }
+}
+
+document.querySelector('#save').onclick = () => {
+  const item = Object.fromEntries(new FormData(form));
+  const items = savedComparisons().filter(old =>
+    old.first !== item.first || old.second !== item.second || old.months !== item.months
+  );
+  writeSaved([item,...items].slice(0,20),'Comparison saved in this browser.');
+};
+stored.onchange = () => {
+  const item = stored.value === '' ? null : savedComparisons()[Number(stored.value)];
+  remove.disabled = !item;
+  if (!item) return;
+  for (const field of ['first','second','months']) form.elements[field].value = item[field];
+  update();
+};
+remove.onclick = () => {
+  if (stored.value === '') return;
+  writeSaved(savedComparisons().filter((_,i) => i !== Number(stored.value)),'Saved comparison removed.');
+};
+
 document.querySelector('#csv').onclick = () => {
   const {first,second} = form.elements;
   const csv = [
@@ -159,6 +213,7 @@ async function load() {
   }
   if (['1','3','6','12'].includes(params.get('months'))) form.elements.months.value = params.get('months');
   form.hidden = false;
+  showSaved();
   update();
 }
 
