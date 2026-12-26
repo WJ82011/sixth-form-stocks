@@ -105,7 +105,10 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   $('desk-quote-date').textContent=quote?'Latest recorded '+(quote.type==='live'?'stream trade':'quote')+' · '+time(quote.t)+'. This quote is separate from the past-price line.':'A valid quote is needed before a latest-price line can be shown. Historical prices, when available, remain separate below.';
   $('desk-import-target').textContent='Importing for '+(E.selected||'no selected stock')+' · '+(typeof safeName==='function'?safeName(E.selected):'')+'. This replaces only this stock’s imported file.';
  }
- function pickerLabel(sym){return (sym||'')+' · '+(typeof safeName==='function'?safeName(sym):sym||'');}
+ function pickerLabel(sym){
+  const name=typeof safeName==='function'?safeName(sym):'';
+  return name&&name!==sym?sym+' · '+name:sym||'';
+ }
  function pickerChoices(){
   const all=typeof companyChoices==='function'?companyChoices():(E.watch||[]);
   const watch=new Set(E.watch||[]);
@@ -273,7 +276,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  }
  function renderCompany(all){
   const sym=E.selected,row=all.find(x=>x.symbol===sym)||data?.rows?.find(x=>x.symbol===sym)||DIRECTORY_BY_SYMBOL[sym],profile=data?.profiles?.[sym],p=profile?.data||{},name=row?.name||safeName(sym)||'Choose a company';
-  $('desk-company-symbol').textContent=sym?sym+' / COMPANY OVERVIEW':'YOUR SELECTED COMPANY';$('desk-company-symbol').hidden=Boolean(sym);$('desk-company-name').textContent=sym?((name||sym)+' · '+sym):(name||'Choose a company');$('desk-company-mark').textContent=sym?sym.slice(0,2):'↗';
+  $('desk-company-symbol').textContent=sym?sym+' / COMPANY OVERVIEW':'YOUR SELECTED COMPANY';$('desk-company-symbol').hidden=Boolean(sym);$('desk-company-name').textContent=sym?(name&&name!==sym?name+' · '+sym:sym):(name||'Choose a company');$('desk-company-mark').textContent=sym?sym.slice(0,2):'↗';
   $('desk-company-about').textContent=!sym?'Add a company to your watchlist to start exploring.':NOTES[sym]||(p.finnhubIndustry?name+' is listed by Finnhub in the '+p.finnhubIndustry+' industry. A detailed business description is not saved.':name+' is available to explore. A business description is not saved yet. Open full company research or update its details.');
   $('desk-company-description-source').textContent=NOTES[sym]?'Directory description · written for Market Desk. General background, not an explanation of a price move.':p.finnhubIndustry?'Based on Finnhub’s saved industry field · retrieved '+time(profile.fetchedAt)+'.':'Missing company descriptions are left open rather than generated.';
   $('desk-company-details').innerHTML=`<dl class="desk-company-fields">${[['Stock symbol',sym],['Listing currency',row?.listingCurrency],['Exchange',p.exchange||row?.exchange],['Provider industry',p.finnhubIndustry],['Profile retrieved',profile?.fetchedAt?time(profile.fetchedAt):null]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value||'Not saved')}</dd></div>`).join('')}</dl><p class="desk-source">Profile retrieval is not a financial reporting date. Full company research retains the original financial figures and source notes.</p>`;

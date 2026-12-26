@@ -4,7 +4,7 @@ import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from audit_browser import HTML,FAKE_JS,JS_FILES
+from audit_browser import HTML,FAKE_JS,JS_FILES,launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 assert 'macro.js' in JS_FILES,JS_FILES
 checks=[]
@@ -12,7 +12,7 @@ def check(label,condition):
  if not condition:raise AssertionError(label)
  checks.append(label);print('PASS',label,flush=True)
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(pw)
  page=browser.new_page(viewport={'width':1440,'height':960},accept_downloads=True)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.set_content(HTML,wait_until='domcontentloaded')

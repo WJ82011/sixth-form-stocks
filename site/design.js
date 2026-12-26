@@ -140,7 +140,7 @@ let syncing=false;
     stamp.id='desk-snapshot-date';
     stamp.className='desk-snapshot-date';
   }
-  const label=snapshotDateLabel();
+  const label=price.querySelector('.chart-price-main')?snapshotDateLabel():'';
   const badge=price.querySelector('.quote-mode-badge')?.textContent||'';
   const shown=badge&&label.startsWith(badge+' · ')?label.slice(badge.length+3):label;
   if(stamp.textContent!==shown)stamp.textContent=shown;
@@ -286,6 +286,12 @@ let syncing=false;
   const current=String(source.textContent||'').trim();
   if(!companyStockMode()){
     if(source.dataset.fullSource&&current!==source.dataset.fullSource)source.textContent=source.dataset.fullSource;
+    paintChartSpan();
+    return;
+  }
+  if(typeof E!=='undefined' && !E.chartUpdating && E.chartPoints?.length===0 && !E.chartForecast){
+    delete source.dataset.fullSource;
+    if(current!=='Unavailable')source.textContent='Unavailable';
     paintChartSpan();
     return;
   }

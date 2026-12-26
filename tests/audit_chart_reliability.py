@@ -2,7 +2,7 @@
 """Standalone chart reliability regression with offline-shaped Massive data."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from audit_browser import HTML, FAKE_JS, JS_FILES, SITE
+from audit_browser import HTML, FAKE_JS, JS_FILES, SITE, launch_chromium
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -10,7 +10,7 @@ def main():
     fake=FAKE_JS.replace('api_budget:48}', 'api_budget:48,massive_configured:true}')
     fake=fake.replace("source:'Finnhub historical OHLC',candles", "source:'Massive EOD split adjusted',provider:'massive',adjusted:true,candles")
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
+        browser=launch_chromium(p)
         page=browser.new_page(viewport={'width':1512,'height':982},device_scale_factor=1)
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content(HTML,wait_until='domcontentloaded')
