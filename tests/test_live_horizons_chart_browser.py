@@ -488,7 +488,7 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                   localStorage.setItem("md-reborn-design-v28", JSON.stringify({enabled:false}));
                 }'''
             )
-            page.goto(self.demo, wait_until='domcontentloaded', timeout=120000)
+            page.goto(self.demo, wait_until='networkidle', timeout=120000)
             _poll(
                 page,
                 '''() => document.documentElement.dataset.demoMode === "true"
@@ -534,12 +534,6 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             self.assertTrue(state['demo'])
             self.assertTrue(state['macHidden'], 'Mac status panel must stay hidden on public demo')
 
-            # drawChart uses bare Chart43?.… — ensure a declared global so tip paint cannot throw.
-            page.evaluate(
-                '''() => {
-                  if (typeof window.Chart43 === "undefined") window.Chart43 = null;
-                }'''
-            )
             canvas = page.locator('#overview-chart')
             canvas.scroll_into_view_if_needed()
             self.assertTrue(canvas.is_visible(), 'overview chart canvas must be visible for crosshair')

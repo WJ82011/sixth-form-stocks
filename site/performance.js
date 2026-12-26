@@ -38,7 +38,19 @@ function cell(tag, value) {
 }
 
 function update() {
+  document.querySelector('#save-status').textContent = '';
   const {first,second,months} = form.elements;
+  const back = new URL('/index.html',location.origin);
+  const original = params.get('first') || params.get('company') || '';
+  const symbol = first.value || original;
+  if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(symbol)) back.searchParams.set('company',symbol);
+  if (params.get('demo') === '1') back.searchParams.set('demo','1');
+  document.querySelector('#desk').href = back.href;
+  if (!first.value || !second.value) {
+    result.hidden = true;
+    status.textContent = 'A requested company is unavailable in this USD demo snapshot. Choose another company to compare.';
+    return;
+  }
   const a = closes(first.value);
   const b = closes(second.value);
   const shared = [...a.keys()].filter(day => b.has(day)).sort();
@@ -50,10 +62,6 @@ function update() {
   const daysInMonth = new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate();
   cutoff.setUTCDate(Math.min(lastDay,daysInMonth));
   rows = shared.filter(day => Date.parse(day) >= cutoff.getTime()).map(day => [day,a.get(day),b.get(day)]);
-  const desk = new URL('/index.html',location.origin);
-  desk.searchParams.set('company',first.value);
-  if (params.get('demo') === '1') desk.searchParams.set('demo','1');
-  document.querySelector('#desk').href = desk.href;
   const share = new URL(location.href);
   for (const field of [first,second,months]) share.searchParams.set(field.name,field.value);
   history.replaceState(null,'',share);
@@ -72,6 +80,12 @@ function update() {
     group.append(cell('dt',symbol),cell('dd',percent.format(end[i+1]/start[i+1]-1)));
     returns.append(group);
   });
+  const gap = (end[1]/start[1] - end[2]/start[2]) * 100;
+  const points = Math.abs(gap).toFixed(2);
+  document.querySelector('#summary').textContent = points === '0.00'
+    ? 'The two price returns are within 0.01 percentage points of each other.'
+    : (gap > 0 ? first.value : second.value) + ' led by ' + points +
+      (points === '1.00' ? ' percentage point.' : ' percentage points.');
   const header = document.createElement('tr');
   header.append(...['Date',first.value,second.value].map(text=>cell('th',text)));
   document.querySelector('thead').replaceChildren(header);
@@ -191,7 +205,14 @@ document.querySelector('#csv').onclick = () => {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
-form.addEventListener('change',update);
+form.addEventListener('change', () => {
+  stored.value = '';
+  remove.disabled = true;
+  update();
+});
+window.addEventListener('storage', event => {
+  if (snapshot && (!event.key || event.key === storageKey)) showSaved();
+});
 system.addEventListener('change',theme);
 window.addEventListener('resize',draw);
 theme();
@@ -207,9 +228,17 @@ async function load() {
   for (const [name,fallback] of [['first','AAPL'],['second','MSFT']]) {
     const select = form.elements[name];
     for (const row of listings) select.add(new Option(row.symbol+' · '+row.name,row.symbol));
-    const symbol = params.get(name) || (name === 'first' && params.get('company')) || fallback;
-    if (listings.some(row=>row.symbol===symbol)) select.value = symbol;
-    else if (name === 'second') select.selectedIndex = 1;
+    const requested = params.get(name) || (name === 'first' && params.get('company'));
+    const preferred = requested || fallback;
+    select.value = preferred;
+    if (!select.value && requested) {
+      const missing = new Option('Unavailable · ' + requested.slice(0,24),'');
+      missing.disabled = true;
+      select.add(missing);
+      select.value = '';
+    } else if (!requested && (!select.value || (name === 'second' && select.value === form.elements.first.value))) {
+      select.value = listings.find(row => name === 'first' || row.symbol !== form.elements.first.value).symbol;
+    }
   }
   if (['1','3','6','12'].includes(params.get('months'))) form.elements.months.value = params.get('months');
   form.hidden = false;
