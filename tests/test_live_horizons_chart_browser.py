@@ -307,6 +307,45 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             timeout_ms=60000,
         )
 
+    def _wait_mac_daily_chart(self, page, rng: str = '1Y', min_points: int = 5, timeout_ms: int = 90000):
+        """After reload or range change, wait until fixture Massive/Finnhub daily history is plotted."""
+        page.evaluate(
+            f'''async () => {{
+              if (typeof E !== "undefined") {{
+                E.forecastEnabled = false;
+                if (E.candles && typeof E.candles.clear === "function") E.candles.clear();
+                if (typeof historyRevision === "number") historyRevision++;
+              }}
+              const cb = document.getElementById("chart-show-forecast");
+              if (cb) cb.checked = false;
+              if (typeof openStock === "function") openStock("AAPL");
+              if (typeof setChartRange === "function") setChartRange("{rng}");
+              else if (typeof E !== "undefined") E.range = "{rng}";
+              if (typeof loadChart === "function") await loadChart(true, true);
+            }}'''
+        )
+        try:
+            _poll(
+                page,
+                f'''() => {{
+                  const probe = window.MarketDeskChartProbe?.state?.() || {{}};
+                  const src = document.getElementById("chart-mac-source")?.textContent || "";
+                  const rangeEl = document.getElementById("chart-mac-range");
+                  const panel = document.getElementById("chart-mac-status");
+                  return panel && !panel.hidden
+                    && rangeEl && rangeEl.textContent === "{rng}"
+                    && probe.range === "{rng}"
+                    && probe.points > {min_points}
+                    && /MASSIVE|EOD|DAILY|FINNHUB/i.test(src)
+                    && probe.chartSource
+                    && !/^Loading/i.test(probe.chartSource)
+                    && !document.querySelector(".chart-wrap.is-updating");
+                }}''',
+                timeout_ms=timeout_ms,
+            )
+        except AssertionError as err:
+            raise AssertionError(f'{err}\nstate={self._chart_state(page)!r}') from err
+
     def _chart_state(self, page):
         return page.evaluate(
             '''() => {
@@ -375,51 +414,11 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                 page,
                 '''() => typeof openStock === "function"
                      && typeof setChartRange === "function"
+                     && E?.initialised === true
                      && document.documentElement.dataset.demoMode !== "true"''',
                 timeout_ms=90000,
             )
-            page.evaluate(
-                '''() => {
-                  if (typeof E !== "undefined") {
-                    E.forecastEnabled = false;
-                    // Drop any boot-time empty/error candle cache so 1Y reloads Massive fixtures.
-                    if (E.candles && typeof E.candles.clear === "function") E.candles.clear();
-                    if (typeof historyRevision === "number") historyRevision++;
-                  }
-                  const cb = document.getElementById("chart-show-forecast");
-                  if (cb) cb.checked = false;
-                  if (typeof openStock === "function") openStock("AAPL");
-                  else { setSelected("AAPL"); changeView("home"); }
-                }'''
-            )
-            _poll(
-                page,
-                '''() => {
-                  const look = document.querySelector('.look43-ranges button[data-look-range="1Y"]');
-                  const panel = document.getElementById("chart-mac-status");
-                  const probe = window.MarketDeskChartProbe?.state?.() || {};
-                  return panel && !panel.hidden && look && look.getClientRects().length > 0
-                    && probe.points > 2
-                    && probe.chartSource
-                    && !/^Loading/i.test(probe.chartSource)
-                    && !document.querySelector(".chart-wrap.is-updating");
-                }''',
-                timeout_ms=90000,
-            )
-            self._click_range(page, '1Y')
-            try:
-                _poll(
-                    page,
-                    '''() => {
-                      const probe = window.MarketDeskChartProbe?.state?.() || {};
-                      const src = document.getElementById("chart-mac-source")?.textContent || "";
-                      return probe.range === "1Y" && probe.points > 5
-                        && /MASSIVE|EOD|DAILY/i.test(src);
-                    }''',
-                    timeout_ms=90000,
-                )
-            except AssertionError as err:
-                raise AssertionError(f'{err}\nstate={self._chart_state(page)!r}') from err
+            self._wait_mac_daily_chart(page, rng='1Y', min_points=5)
             after = self._chart_state(page)
             self.assertEqual(after['macRange'], '1Y')
             self.assertRegex(after['macSource'], r'MASSIVE|EOD|DAILY', after)
@@ -488,7 +487,7 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                   localStorage.setItem("md-reborn-design-v28", JSON.stringify({enabled:false}));
                 }'''
             )
-            page.goto(self.demo, wait_until='domcontentloaded', timeout=120000)
+            page.goto(self.demo, wait_until='networkidle', timeout=120000)
             _poll(
                 page,
                 '''() => document.documentElement.dataset.demoMode === "true"
@@ -534,12 +533,6 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
             self.assertTrue(state['demo'])
             self.assertTrue(state['macHidden'], 'Mac status panel must stay hidden on public demo')
 
-            # drawChart uses bare Chart43?.… — ensure a declared global so tip paint cannot throw.
-            page.evaluate(
-                '''() => {
-                  if (typeof window.Chart43 === "undefined") window.Chart43 = null;
-                }'''
-            )
             canvas = page.locator('#overview-chart')
             canvas.scroll_into_view_if_needed()
             self.assertTrue(canvas.is_visible(), 'overview chart canvas must be visible for crosshair')

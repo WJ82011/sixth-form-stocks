@@ -292,7 +292,9 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   renderPicker();renderRanges();if($('desk-follow')){$('desk-follow').textContent=E.watch.includes(E.selected)?'Following this company':'Follow this company';$('desk-follow').disabled=!E.selected||E.watch.includes(E.selected);}
   const quoteSource=window.MarketDeskHost?.quoteSource||document.documentElement?.dataset?.quoteSource||'';
   const all=rows(),key=JSON.stringify([all,E.selected,E.configured,Math.floor(Date.now()/60000),data?.asOf,quoteSource]);
-  if(key===lastRenderKey)return;lastRenderKey=key;renderBrief(all,Date.now());renderCompany(all);renderHeadlines('desk-headlines','general','desk-news-date');
+  if(key===lastRenderKey)return;lastRenderKey=key;
+  const snapshotOnly=data?.demoMode && quoteSource==='snapshot' && Number.isFinite(data.asOf) && data.asOf>0;
+  renderBrief(all,snapshotOnly?Math.min(data.asOf,Date.now()):Date.now());renderCompany(all);renderHeadlines('desk-headlines','general','desk-news-date');
  }
  async function reload(force=false){
   if(!ready)return;if(request&&!force)return request;
@@ -305,7 +307,23 @@ if(typeof window!=='undefined')window.Desk=(()=>{
     for(const [key,value] of Object.entries(priorNews)){
      if(value?.live||(value?.items||[]).some(item=>item&&item.live&&!item.demo))data.news[key]=value;
     }
-    for(const row of r.rows||[]){if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||!Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;const t=row.quoteTime/1000;if(!Number.isInteger(t)||(E.quotes.get(row.symbol)?.quote?.t||0)>=t)continue;E.quotes.set(row.symbol,{symbol:row.symbol,quote:{c:row.price,pc:row.previousClose,t},cached:true,source:'Finnhub saved quote snapshot',receivedAt:row.quoteFetchedAt});}
+    for(const row of r.rows||[]){
+      if(!browseSymbols().includes(row.symbol)||!Number.isFinite(row.price)||row.price<=0||row.price>1e9||
+         !Number.isInteger(row.quoteTime)||row.quoteTime<946684800000||row.quoteTime>Date.now())continue;
+      const t=Math.floor(row.quoteTime/1000);
+      const current=E.quotes.get(row.symbol);
+      if((current?.quote?.t||0)>=t)continue;
+      const demo=Boolean(r.demoMode);
+      if(demo&&current?.quote&&!current.demoMode&&current.live===true)continue;
+      const pc=row.previousClose;
+      const dp=Number.isFinite(pc)&&pc>0?(row.price/pc-1)*100:null;
+      E.quotes.set(row.symbol,{
+        symbol:row.symbol,quote:{c:row.price,pc,t,dp},cached:true,
+        ...(demo?{demoMode:true,live:false,mode:'snapshot'}:{}),
+        source:demo?'Portfolio demo bundle':'Finnhub saved quote snapshot',
+        receivedAt:row.quoteFetchedAt
+      });
+    }
     // Public host: upgrade DEMO desk headlines to LIVE /api/news without waiting for a manual refresh.
     const publicHost=Boolean(E.demoMode||window.MarketDeskHost?.demoMode);
     if(publicHost){
@@ -314,7 +332,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
       if(id===sequence)adoptNews(liveNews);
      }catch(_){/* keep labelled DEMO desk pack if Finnhub news fails */}
     }
-    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Desk checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
+    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Desk checked '+time(Date.now())+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
  }
  function setMode(next){
   if(!['briefing','stock','advanced'].includes(next))return;

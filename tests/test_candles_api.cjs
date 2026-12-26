@@ -198,6 +198,24 @@ async function main() {
   );
 
   {
+    const src = fs.readFileSync(path.join(root, 'lib/candles-api.js'), 'utf8');
+    assert.ok(!src.includes('t: [nowSec - 86400, nowSec]'), 'snapshot fallback must not invent a two-session path');
+    const snap = loadSnapshot(root);
+    const aapl = await handleCandlesRequest({
+      mode: 'saved-daily',
+      query: { symbol: 'AAPL' },
+      env: {},
+      cwd: root,
+      now: Date.now(),
+    });
+    assert.equal(aapl.body.status, 'ok');
+    assert.ok(aapl.body.candles.t.length > 50);
+    const last = aapl.body.candles.t[aapl.body.candles.t.length - 1];
+    assert.ok(last < Math.floor(Date.now() / 1000) - 86400, 'AAPL snapshot bars keep recorded dates');
+    assert.ok(snap.dailyBars.AAPL.t.length > 50);
+  }
+
+  {
     const bad = await handleCandlesRequest({
       mode: 'candles',
       query: { symbol: '../../x', from: '1', to: '2' },

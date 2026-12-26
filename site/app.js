@@ -43,6 +43,34 @@ function loadStockDirectory() {
   }
   return stockDirectoryReady;
 }
+async function fetchListingsRows(){
+  try{
+    if(window.MarketDeskHost?.ensureListingsIndex){
+      const data=await window.MarketDeskHost.ensureListingsIndex();
+      return Array.isArray(data?.rows)?data.rows:null;
+    }
+    const res=await fetch('/listings-index.json',{credentials:'same-origin',cache:'force-cache'});
+    if(!res.ok)return null;
+    const data=await res.json();
+    return Array.isArray(data?.rows)?data.rows:null;
+  }catch{return null}
+}
+async function resolveRequestedCompanySymbol(raw){
+  const sym=String(raw||'').trim().toUpperCase();
+  if(!safeSymbol(sym))return {kind:'invalid',sym,raw:String(raw||'').trim()};
+  await loadStockDirectory().catch(()=>{});
+  if(Object.hasOwn(DIRECTORY_BY_SYMBOL,sym))return {kind:'ok',sym,name:DIRECTORY_BY_SYMBOL[sym].name};
+  const rows=await fetchListingsRows();
+  const listing=rows?.find(row=>row.symbol===sym);
+  if(listing)return {kind:'ok',sym,name:String(listing.name||sym).slice(0,110),listingOnly:true};
+  return {kind:'unknown',sym};
+}
+function companyDeepLinkNotice(resolved,raw){
+  const label=resolved.kind==='invalid'?String(raw||'').trim():resolved.sym;
+  return resolved.kind==='invalid'
+    ?`“${label}” is not a valid ticker symbol. Showing your saved watchlist instead.`
+    :`${resolved.sym} is not in this demo’s saved company list. Listing discovery does not include bundled prices — showing your saved watchlist instead.`;
+}
 function rebuildDirectoryCategories() {
   const select = $('directory-category');
   if (!select) return;
@@ -160,8 +188,11 @@ function renderKeyStats(sym,data){
   ];
   // Honesty lives once in the as-of chip — avoid a truncated duplicate "Honesty" cell (#82).
   const honesty=(E.demoMode||window.MarketDeskHost?.demoMode)?keyStatsHonesty():(data.label||keyStatsHonesty());
+  const note=data.demoMode
+    ? 'These figures come from the demo snapshot. The 52-week range uses saved daily bars. Updating the quote leaves these figures unchanged.'
+    : 'The market cap is provider-reported and may lag the latest quote.';
   const range=rangeBar52(sym,m['52WeekHigh'],m['52WeekLow'],last);
-  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof" title="${escapeHtml(honesty)}">${escapeHtml(honesty)}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(String(value))}">${escapeHtml(String(value))}</strong></div>`).join('')}</div>${range}<p class="overview-key-stats-note">Finnhub profile + metric (DEMO uses screener + dailyBars 52-week). Figures can lag the quote — market cap is provider-reported, not recomputed from the live last. Missing values are not filled in.${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
+  pane.innerHTML=`<div class="overview-key-stats-head"><span class="section-tag">KEY STATS</span><span class="overview-key-stats-asof" title="${escapeHtml(honesty)}">${escapeHtml(honesty)}</span></div><div class="overview-key-stats-grid">${cells.map(([label,value])=>`<div class="overview-key-stat"><span>${escapeHtml(label)}</span><strong title="${escapeHtml(String(value))}">${escapeHtml(String(value))}</strong></div>`).join('')}</div>${range}<p class="overview-key-stats-note">${note}${data.metrics_error?' '+escapeHtml(data.metrics_error):''}</p>`;
 }
 async function loadKeyStats(sym){
   const want=String(sym||E.selected||'').toUpperCase();
@@ -510,27 +541,29 @@ function quoteFor(sym){
   if(E.wsOpen&&t&&t.v>0&&time-t.receivedAt<180000&&time-t.t<300000&&t.t<=time+60000&&(!q||t.t>=(q.quote?.t||0)*1000))
     return {p:t.p,t:t.t,source:'VERIFIED FINNHUB TRADE',type:'live',receivedAt:t.receivedAt,change:q?.quote?.pc?100*(t.p-q.quote.pc)/q.quote.pc:null};
   if(q?.quote){
-    const providerTime=q.quote.t*1000;
+    const providerTime=q.quote.t>0?q.quote.t*1000:null;
+    const snapshot=q.demoMode||q.mode==='snapshot';
     const age=time-providerTime;
     const livePublic=publicLiveQuotes()&&!q.demoMode&&q.live!==false;
     let stale;
-    if(livePublic){
+    if(snapshot)stale=false;
+    else if(livePublic){
       // Trust serverless session-aware freshness — overnight last-close is LIVE · CACHED, not STALE.
       stale=Boolean(q.stale||q.mode==='stale');
     }else{
       const sessionOpen=typeof marketSessionFor==='function'?Boolean(marketSessionFor(sym,new Date(time)).isOpen):true;
       stale=sessionOpen&&age>15*60000;
     }
-    const source=livePublic
+    const source=snapshot?'SNAPSHOT · DEMO DATA':livePublic
       ?(stale?'STALE FINNHUB QUOTE':'LIVE · CACHED FINNHUB QUOTE')
       :(stale?'STALE FINNHUB QUOTE':'FINNHUB QUOTE');
     // Pass through Finnhub quote day fields already in the cached payload (no extra calls / no invented ticks).
     return {
       p:q.quote.c,t:providerTime,source,type:stale?'stale':'quote',change:q.quote.dp,receivedAt:q.receivedAt,stale,
       session:q.session||q.sessionLabel||'',
-      o:Number.isFinite(q.quote.o)?q.quote.o:null,
-      h:Number.isFinite(q.quote.h)?q.quote.h:null,
-      l:Number.isFinite(q.quote.l)?q.quote.l:null,
+      o:!q.syntheticOhlc&&Number.isFinite(q.quote.o)?q.quote.o:null,
+      h:!q.syntheticOhlc&&Number.isFinite(q.quote.h)?q.quote.h:null,
+      l:!q.syntheticOhlc&&Number.isFinite(q.quote.l)?q.quote.l:null,
       pc:Number.isFinite(q.quote.pc)?q.quote.pc:null
     };
   }
@@ -2389,16 +2422,14 @@ document.addEventListener('click',event=>{
   renderOverview();
 });
 $('chart-compare-symbol')?.addEventListener('change',async(event)=>{E.compareSymbol=String(event.target.value||'').toUpperCase();if(['1H','1D'].includes(E.range)&&E.compareSymbol){toast('Compare % needs a daily range (5D or longer).');E.compareSymbol='';event.target.value='';E.comparePoints=[];drawChart();return}await loadCompareSeries();renderOverview();drawChart()});$('chart-session38').addEventListener('click',toggleSessionReplay);$('chart-mac-retry')?.addEventListener('click',chartMacRetry);$('chart-refresh-saved').addEventListener('click',()=>{resetSessionReplay();E.heatmapWindow=null;if(['1H','1D'].includes(E.range)){E.range='1Y';document.querySelectorAll('#overview-ranges button').forEach(b=>b.classList.toggle('active',b.dataset.range==='1Y'));}E.candles.clear();macSessionCache.clear();loadChart(true,true)});setupHistoryImport();if(typeof PriceAlerts!=='undefined')PriceAlerts.setup();setupStockDirectory();setupMarketTabs();if(typeof setupResearchV18==='function')setupResearchV18();window.addEventListener('storage',e=>{if(e.key==='md-reborn-reports'&&typeof reportsOnView==='function')reportsOnView()});if(typeof setupResearchV17==='function')setupResearchV17();if(typeof setupV19==='function')setupV19();document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));document.getElementById('md-site-footer')?.addEventListener('click',e=>{const link=e.target.closest('[data-footer-view]');if(!link)return;e.preventDefault();changeView(link.dataset.footerView)});$('open-settings').addEventListener('click',()=>changeView('settings'));$('menu-toggle').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('overview-explore').addEventListener('click',()=>changeView('markets'));$('chart-expand').addEventListener('click',toggleExpandedChart);if(typeof tapeSetup==='function')tapeSetup();$('refresh-overview').addEventListener('click',()=>manualRefreshQuotes('overview'));$('markets-refresh').addEventListener('click',()=>manualRefreshQuotes('markets'));const heatRefreshQuotes=$('heat-refresh-quotes');if(heatRefreshQuotes)heatRefreshQuotes.addEventListener('click',()=>manualRefreshQuotes('heatmap'));$('markets-search-focus').addEventListener('click',()=>{switchMarketsTab('explore');$('directory-search').focus()});$('company-reload').addEventListener('click',()=>{E.fundamentals.delete($('company-select').value);loadCompany()});$('company-select').addEventListener('change',()=>{const sym=$('company-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);if(typeof FinancialHealth==='undefined'||document.querySelector('#view-company .fh-legacy')?.open)loadCompany();else $('company-content').textContent='Open this section to load the selected company’s provider profile and ratios.';});$('forecast-select').addEventListener('change',()=>{const sym=$('forecast-select').value;if(safeSymbol(sym)&&sym!==E.selected)setSelected(sym);forecastRunId++;delete $('forecast-content').dataset.demoHydrated;$('forecast-content').innerHTML=E.demoMode?forecastDemoEmptyCopy(sym):('<div class="empty-state"><h3>Select Calculate scenarios for '+escapeHtml(sym||'this company')+'</h3><p>Previous forecasts are cleared when changing stocks. The chart and research views use this same ticker.</p></div>')});$('forecast-calculate').addEventListener('click',runForecast);$('chart-show-forecast').addEventListener('change',e=>{E.forecastEnabled=e.target.checked;E.chartForecast=null;if(E.forecastEnabled&&['1H','1D'].includes(E.range)){toast('Forecasts use verified daily closes. Showing the 1Y chart.');setChartRange('1Y')}else loadChart(E.forecastEnabled);});$('news-refresh').addEventListener('click',()=>loadNews(true));document.getElementById('news-filters')?.addEventListener('click',event=>{const btn=event.target.closest('[data-news-filter]');if(!btn)return;E.newsFilter=btn.dataset.newsFilter||'all';renderNews()});$('save-note').addEventListener('click',saveNote);$('export-notes').addEventListener('click',exportNotes);$('save-key').addEventListener('click',saveToken);$('massive-save-key').addEventListener('click',saveMassiveToken);$('massive-clear-key').addEventListener('click',clearMassiveToken);$('massive-test').addEventListener('click',testMassive);$('clear-key').addEventListener('click',clearToken);$('diagnostic-refresh').addEventListener('click',runDiagnostics);$('local-audit-run').addEventListener('click',runLocalAudit);$('export-workspace').addEventListener('click',exportWorkspace);$('import-workspace').addEventListener('change',e=>importWorkspace(e.target.files?.[0]));window.addEventListener('marketdesk:preference-saved',queueWorkspaceBackup);$('symbol-search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>searchStocks(e.target.value),360)});document.addEventListener('click',e=>{const tab=e.target.closest('[data-market-tab-link]');if(tab){changeView('markets');switchMarketsTab(tab.dataset.marketTabLink);return}const research=e.target.closest('[data-stock-research]');if(research){openStockResearch(research.dataset.stockResearch);return}const add=e.target.closest('[data-add]');if(add){addStock(add.dataset.add,add.dataset.name);$('search-results').classList.add('hidden');$('symbol-search').value='';return}const rm=e.target.closest('[data-remove]');if(rm){removeStock(rm.dataset.remove);return}const sel=e.target.closest('[data-select]');if(sel){openStock(sel.dataset.select);return}const edit=e.target.closest('[data-editnote]');if(edit){let i=Number(edit.dataset.editnote),n=E.notes[i];if(!n)return;E.editIndex=i;$('note-title').value=n.title;$('note-thesis').value=n.thesis;$('note-risk').value=n.risk;$('note-evidence').value=n.evidence;toast('Editing saved note. Save to update it.');return}const del=e.target.closest('[data-deletenote]');if(del){E.notes.splice(Number(del.dataset.deletenote),1);saveJSON('md-reborn-notes',E.notes);renderNotes();return}let act=e.target.closest('[data-action]');if(act){changeView(act.dataset.action==='all-news'?'news':'markets');return}if(!e.target.closest('.search-panel'))$('search-results').classList.add('hidden')});document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('search-results').classList.add('hidden');if($('main-chart-panel').classList.contains('is-expanded'))toggleExpandedChart(false);if(typeof tapeEscape==='function')tapeEscape()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role="button"]')&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'&&!e.target.closest('button,a,input,textarea,select')){e.preventDefault();e.target.click();}});document.querySelectorAll('#overview-ranges button').forEach(b=>b.addEventListener('click',()=>setChartRange(b.dataset.range)));let canvas=$('overview-chart'),hoverFrame=0;const queueHover=()=>{if(!hoverFrame)hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;drawChart()})};canvas.addEventListener('mousemove',e=>{E.chartHover=e.clientX-canvas.getBoundingClientRect().left;queueHover()});canvas.addEventListener('mouseleave',()=>{E.chartHover=null;queueHover()});let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawChart,80)});window.addEventListener('beforeunload',()=>{if(backupTimer){clearTimeout(backupTimer);sendWorkspaceBackup()}stopWS()})}
-async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(E.demoMode&&window.MarketDeskHost?.whenSnapshotReady)await window.MarketDeskHost.whenSnapshotReady();await restoreWorkspace();const stored=savedJSON('md-reborn-watch',DEFAULT_STOCKS);E.watch=normaliseWatchlist(stored);if(!E.watch.includes(E.selected))E.selected=E.watch[0]||'';
-  const requestedCompany = E.demoMode && window.location?.search && new URLSearchParams(window.location.search).get('company');
-  if (E.demoMode && requestedCompany && safeSymbol(requestedCompany)) {
-    try {
-      await loadStockDirectory();
-      if (Object.hasOwn(DIRECTORY_BY_SYMBOL, requestedCompany)) E.selected = requestedCompany;
-    } catch {
-      toast('Company directory unavailable. Check the selected symbol.');
-    }
+async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(E.demoMode&&window.MarketDeskHost?.whenSnapshotReady)await window.MarketDeskHost.whenSnapshotReady();await restoreWorkspace();const stored=savedJSON('md-reborn-watch',DEFAULT_STOCKS);E.watch=normaliseWatchlist(stored);let companyDeepLink=false;
+  const requestedCompany=E.demoMode&&window.location?.search?new URLSearchParams(window.location.search).get('company'):'';
+  if(requestedCompany){
+    const resolved=await resolveRequestedCompanySymbol(requestedCompany);
+    if(resolved.kind==='ok'){E.selected=resolved.sym;if(resolved.name)E.names[resolved.sym]=resolved.name;companyDeepLink=true;}
+    else{const msg=companyDeepLinkNotice(resolved,requestedCompany);alertBanner(msg);toast(msg);}
   }
+  if(!companyDeepLink&&!E.watch.includes(E.selected))E.selected=E.watch[0]||'';
   Object.assign(E.names,savedJSON('md-reborn-names',{}));E.notes=Array.isArray(savedJSON('md-reborn-notes',[]))?savedJSON('md-reborn-notes',[]):[];const hour=new Date().getHours();$('greeting-time').textContent=hour<12?'morning':hour<17?'afternoon':'evening';setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' UTC';syncConnectionUI();refreshWatchFreshness();syncQuoteRefreshStatus()},1000);attachEvents();renderAll();renderNotes();drawChart();loadChart();E.initialised=true;window.dispatchEvent(new Event('marketdesk:ready'));
   // A visitor may already have opened a tool while the workspace was loading.
   if (!E.demoMode || !navigationStarted) {

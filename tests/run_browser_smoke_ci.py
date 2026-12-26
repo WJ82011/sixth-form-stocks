@@ -18,8 +18,10 @@ TARGET_PATTERNS = (
     'test_phase5_learning_cold.py',
     'test_phase5_stale_loader.py',
     'test_live_horizons_chart_browser.py',
+    'test_performance_browser.py',
+    'test_company_deep_link_browser.py',
 )
-MIN_SMOKE_TESTS = 7
+MIN_SMOKE_TESTS = 11
 
 
 def main() -> int:

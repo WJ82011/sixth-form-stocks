@@ -92,7 +92,7 @@
     });
 
   const start = Date.now();
-  const sec = Math.floor(start / 1000);
+
 
   function quote(sym) {
     const hit = snapshot?.quotes?.[sym];
@@ -127,10 +127,11 @@
             error: 'Symbol not in bundled snapshot.',
           };
         }
-        // Close-only when only c/pc are known — no decorative OHLC range.
+        const recorded = snapshot?.screener?.rows?.find(row => row.symbol === sym)?.quoteTime;
+        const stamp = q.t > 0 ? q.t : recorded > 0 ? Math.floor(recorded / 1000) : null;
         return {
           symbol: sym,
-          quote: { c: q.c, t: sec, pc: q.pc, o: q.c, h: q.c, l: q.c, dp: ((q.c - q.pc) / q.pc) * 100 },
+          quote: { c: q.c, t: stamp, pc: q.pc, o: q.c, h: q.c, l: q.c, dp: ((q.c - q.pc) / q.pc) * 100 },
           source: 'Portfolio demo bundle',
           status: 'ok',
           cached: true,
@@ -943,23 +944,19 @@
   function screenerPacket() {
     const base =
       snapshot?.screener || {
-        asOf: snapshot?.heatmap?.asOf || start,
+        asOf: snapshot?.heatmap?.asOf || null,
         directoryCount: snapshot?.heatmap?.rows?.length || 0,
         rows: [],
         notice: 'Demo screener bundle missing.',
       };
-    const quoteMs = start - 45 * 60000;
-    return {
-      ...base,
-      asOf: start,
-      rows: (base.rows || []).map((r) => ({
-        ...r,
-        quoteTime: quoteMs,
-        quoteFetchedAt: start,
-        financialsFetchedAt: start,
-        profileFetchedAt: start,
-      })),
-    };
+    // Opening a page is not a refresh of the recorded market data.
+    return {...base, rows: (base.rows || []).map(row => ({...row}))};
+  }
+
+  function snapshotNumber(value) {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
   }
 
   function deskRows(symbols) {
@@ -968,19 +965,18 @@
     return symbols
       .map((sym) => {
         const mark = live[sym];
-        const q =
-          mark && Number.isFinite(mark.c) && Number.isFinite(mark.pc) && mark.pc > 0
-            ? { c: mark.c, pc: mark.pc }
-            : quote(sym);
+        const useMark = mark && Number.isFinite(mark.c) && mark.c > 0 && Number.isFinite(mark.pc) && mark.pc > 0;
+        const q = useMark ? mark : quote(sym);
+        const recorded = useMark ? null : snapshot?.screener?.rows?.find(row => row.symbol === sym);
         if (!q) return null;
         return {
           symbol: sym,
           name: catalog[sym] || sym,
           price: q.c,
           previousClose: q.pc,
-          listingCurrency: 'USD',
-          quoteTime: mark?.t ? mark.t * 1000 : snapshot?.heatmap?.asOf || start,
-          quoteFetchedAt: start,
+          listingCurrency: recorded?.listingCurrency || 'USD',
+          quoteTime: q.t > 0 ? q.t * 1000 : recorded?.quoteTime || null,
+          quoteFetchedAt: useMark ? mark.fetchedAt || null : recorded?.quoteFetchedAt || null,
           changePct: +(((q.c - q.pc) / q.pc) * 100).toFixed(2),
         };
       })
@@ -1173,21 +1169,8 @@
     }
   }
 
-  function shiftCryptoPacket(packet) {
-    if (!packet) return packet;
-    const cloned = { ...packet, fetchedAt: start };
-    if (packet.points?.length) {
-      const last = packet.points[packet.points.length - 1].t;
-      if (start - last > 86400000 * 2) {
-        const delta = start - last;
-        cloned.points = packet.points.map((p) => ({ ...p, t: p.t + delta }));
-        cloned.start = (packet.start || 0) + delta;
-        cloned.end = (packet.end || 0) + delta;
-      }
-    }
-    if (packet.time && start - packet.time > 86400000 * 2) {
-      cloned.time = start - 15000;
-    }
+  function recordedCryptoPacket(packet) {
+    const cloned = { ...packet };
     if (packet.price === undefined && packet.points?.length) {
       cloned.price = packet.points[packet.points.length - 1].p;
     }
@@ -1225,36 +1208,18 @@
         cloudDemo: true,
       };
     }
-    const q = quote(sym);
-    if (!q) {
-      return {
-        status: 'unavailable',
-        source: 'Portfolio demo bundle',
-        provider: 'demo',
-        cached: true,
-        candles: { s: 'no_data', t: [], c: [], o: [], h: [], l: [] },
-        demoMode: true,
-        live: false,
-        mode: 'snapshot',
-        label: 'SNAPSHOT · DEMO DATA',
-        notice: 'Symbol not in bundled snapshot.',
-        cloudDemo: true,
-      };
-    }
-    // Two honest session points only — do not invent a flat multi-month path.
+    // A previous close alone cannot establish the dates or range of two sessions.
     return {
-      status: 'ok',
-      source: 'Portfolio demo · session close/prevClose only',
+      status: 'unavailable',
+      source: 'Portfolio demo bundle',
       provider: 'demo',
       cached: true,
-      candles: {
-        s: 'ok',
-        t: [sec - 86400, sec],
-        c: [q.pc, q.c],
-        o: [q.pc, q.c],
-        h: [Math.max(q.pc, q.c), Math.max(q.pc, q.c)],
-        l: [Math.min(q.pc, q.c), Math.min(q.pc, q.c)],
-      },
+      candles: { s: 'no_data', t: [], c: [], o: [], h: [], l: [] },
+      demoMode: true,
+      live: false,
+      mode: 'snapshot',
+      label: 'SNAPSHOT · DEMO DATA',
+      notice: 'No dated daily bars for this symbol in the snapshot.',
       cloudDemo: true,
     };
   }
@@ -1430,17 +1395,17 @@
         const cut = lastT - 365 * 86400;
         for (let i = 0; i < bars.t.length; i += 1) {
           if (bars.t[i] < cut) continue;
-          const hi = Number(bars.h[i]);
-          const lo = Number(bars.l[i]);
-          if (Number.isFinite(hi)) high52 = high52 == null ? hi : Math.max(high52, hi);
-          if (Number.isFinite(lo)) low52 = low52 == null ? lo : Math.min(low52, lo);
+          const hi = snapshotNumber(bars.h[i]);
+          const lo = snapshotNumber(bars.l[i]);
+          if (hi > 0) high52 = high52 == null ? hi : Math.max(high52, hi);
+          if (lo > 0) low52 = low52 == null ? lo : Math.min(low52, lo);
         }
       }
       // Prefer screener/snapshot fundamentals over invented placeholders. Missing stays missing.
-      const mcap = Number(screen?.marketCapMillions);
-      const pe = Number(screen?.pe);
-      const growth = Number(screen?.growth);
-      const margin = Number(screen?.margin);
+      const mcap = snapshotNumber(screen?.marketCapMillions);
+      const pe = snapshotNumber(screen?.pe);
+      const growth = snapshotNumber(screen?.growth);
+      const margin = snapshotNumber(screen?.margin);
       const name =
         screen?.name ||
         snapshot?.workspace?.names?.[sym] ||
@@ -1518,10 +1483,10 @@
       const bySym = Object.fromEntries(screen.rows.map((r) => [r.symbol, r]));
       return {
         ...screen,
-        rows: syms.map((sym) => bySym[sym] || deskRows([sym])[0]),
+        rows: syms.map((sym) => bySym[sym] || deskRows([sym])[0]).filter(Boolean),
         movers: deskRows(syms.slice(0, 4)),
         news: deskNewsPacket(syms),
-        asOf: start,
+        asOf: screen.asOf || null,
         demoMode: true,
       };
     }
@@ -1574,7 +1539,7 @@
       const chart = snapshot?.crypto?.charts?.[`${product}|${range}`];
       if (chart) {
         return {
-          ...shiftCryptoPacket(chart),
+          ...recordedCryptoPacket(chart),
           demoMode: true,
           live: false,
           source: 'Bundled DEMO DATA crypto candles',
@@ -1585,7 +1550,7 @@
         const near = snapshot?.crypto?.charts?.[`${product}|${fallbackRange}`];
         if (near) {
           return {
-            ...shiftCryptoPacket(near),
+            ...recordedCryptoPacket(near),
             demoMode: true,
             live: false,
             requestedRange: range,
@@ -1602,7 +1567,7 @@
       const row = snapshot?.crypto?.quotes?.[product];
       if (!row) return { error: 'Crypto quote not in demo bundle.', demoMode: true, live: false };
       return {
-        ...shiftCryptoPacket(row),
+        ...recordedCryptoPacket(row),
         demoMode: true,
         live: false,
         source: 'Bundled DEMO DATA crypto mark',
@@ -2138,7 +2103,8 @@
         h: Number.isFinite(q.h) && q.h > 0 ? q.h : undefined,
         l: Number.isFinite(q.l) && q.l > 0 ? q.l : undefined,
         dp: Number.isFinite(q.dp) ? q.dp : ((q.c - q.pc) / q.pc) * 100,
-        t: Number.isInteger(q.t) ? q.t : Math.floor(Date.now() / 1000),
+        t: Number.isInteger(q.t) && q.t > 0 ? q.t : null,
+        fetchedAt: item.fetchedAt || null,
         stale: Boolean(item.stale || item.mode === 'stale'),
         mode: item.stale || item.mode === 'stale' ? 'stale' : 'live',
         cached: Boolean(item.cached),
