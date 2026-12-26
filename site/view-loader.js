@@ -14,15 +14,15 @@
     '/chart-research.js?v=6.11.7-1w',
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
-    '/look43.js?v=6.11.7-briefing',
-    '/design.js?v=6.11.7-edition1',
+    '/look43.js?v=6.11.8-desk4',
+    '/design.js?v=6.11.8-desk6',
     '/desk68.js?v=6.8.0',
     '/signal.js',
     '/pro.js?v=6.9.18',
     '/terminal.js?v=6.9.6',
     '/pro-dashboard.js?v=6.11.1',
     '/movers.js?v=6.11.2',
-    '/desk.js?v=6.11.7-edition1',
+    '/desk.js?v=6.11.8-desk2',
     '/home-market-overview.js?v=1.1.0',
     '/v3.js?v=6.11.5-p4f',
     '/desk50.js?v=6.5.0',
@@ -41,6 +41,7 @@
     '/v3.css?v=6.11.0-pnl1',
     '/v43.css?v=6.9.7',
     '/evidence69.css?v=6.11.0-evidence1',
+    '/desk-edition.css?v=24',
   ];
 
   const BUNDLES = {

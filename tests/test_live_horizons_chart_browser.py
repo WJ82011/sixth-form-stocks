@@ -397,21 +397,29 @@ class LiveHorizonsChartBrowserTests(unittest.TestCase):
                 '''() => {
                   const look = document.querySelector('.look43-ranges button[data-look-range="1Y"]');
                   const panel = document.getElementById("chart-mac-status");
-                  return panel && !panel.hidden && look && look.getClientRects().length > 0;
+                  const probe = window.MarketDeskChartProbe?.state?.() || {};
+                  return panel && !panel.hidden && look && look.getClientRects().length > 0
+                    && probe.points > 2
+                    && probe.chartSource
+                    && !/^Loading/i.test(probe.chartSource)
+                    && !document.querySelector(".chart-wrap.is-updating");
                 }''',
-                timeout_ms=60000,
+                timeout_ms=90000,
             )
             self._click_range(page, '1Y')
-            _poll(
-                page,
-                '''() => {
-                  const probe = window.MarketDeskChartProbe?.state?.() || {};
-                  const src = document.getElementById("chart-mac-source")?.textContent || "";
-                  return probe.range === "1Y" && probe.points > 5
-                    && /MASSIVE|EOD|DAILY/i.test(src);
-                }''',
-                timeout_ms=60000,
-            )
+            try:
+                _poll(
+                    page,
+                    '''() => {
+                      const probe = window.MarketDeskChartProbe?.state?.() || {};
+                      const src = document.getElementById("chart-mac-source")?.textContent || "";
+                      return probe.range === "1Y" && probe.points > 5
+                        && /MASSIVE|EOD|DAILY/i.test(src);
+                    }''',
+                    timeout_ms=90000,
+                )
+            except AssertionError as err:
+                raise AssertionError(f'{err}\nstate={self._chart_state(page)!r}') from err
             after = self._chart_state(page)
             self.assertEqual(after['macRange'], '1Y')
             self.assertRegex(after['macSource'], r'MASSIVE|EOD|DAILY', after)

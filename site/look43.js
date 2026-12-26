@@ -245,7 +245,7 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-rail')){
       const rail=document.createElement('nav');
       rail.id='look43-rail';rail.className='look43-rail';rail.setAttribute('aria-label','Main destinations');
-      rail.innerHTML=`<button type="button" data-view="home" aria-label="My Desk" title="My Desk">${icon('home')}</button><button type="button" data-view="markets" aria-label="Explore" title="Explore">${icon('markets')}</button><button type="button" data-view="company" aria-label="Investigate" title="Investigate">${icon('company')}</button><button type="button" data-view="research" aria-label="My Research" title="My Research">${icon('tools')}</button><button type="button" data-view="settings" aria-label="Settings" title="Settings">${icon('settings')}</button><button type="button" data-look-tools aria-label="All tools" title="All tools" aria-haspopup="dialog">${icon('heat')}</button>`;
+      rail.innerHTML=`<button type="button" data-view="home" aria-label="My Desk" title="My Desk">${icon('home')}<span>Desk</span></button><button type="button" data-view="markets" aria-label="Explore" title="Explore">${icon('markets')}<span>Explore</span></button><button type="button" data-view="company" aria-label="Investigate" title="Investigate">${icon('company')}<span>Company</span></button><button type="button" data-view="research" aria-label="My Research" title="My Research">${icon('tools')}<span>Research</span></button><button type="button" data-view="settings" aria-label="Settings" title="Settings">${icon('settings')}<span>Settings</span></button><button type="button" data-look-tools aria-label="All tools" title="All tools" aria-haspopup="dialog">${icon('heat')}<span>Tools</span></button>`;
       // Insert after skip-link so keyboard reaches desk chrome before page content.
       const skip=document.querySelector('.skip-link');
       if(skip?.nextSibling)document.body.insertBefore(rail,skip.nextSibling);
@@ -263,7 +263,7 @@ const Look43=window.Look43=(()=>{
     if(!document.getElementById('look43-top')){
       const top=document.createElement('header');
       top.id='look43-top';top.className='look43-top';
-      top.innerHTML=`<a href="#" id="look43-brand" aria-label="Market Desk home"><strong>Market Desk</strong></a><form id="look43-search" role="search" autocomplete="off"><div class="look43-search-wrap"><input id="look43-query" placeholder="Search companies or tickers…" aria-label="Search symbol" autocomplete="off" aria-autocomplete="list" aria-controls="look43-suggest" aria-expanded="false"><div id="look43-suggest" class="look43-suggest hidden" role="listbox" aria-label="Matching companies"></div></div></form><div class="look43-top-actions"><span id="look43-feed" role="status">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard" aria-pressed="false">Standard</button><button type="button" data-v43-edition="professional" aria-pressed="false">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button><button type="button" id="look43-shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</button></div>`;
+      top.innerHTML=`<div class="look43-mast"><div class="look43-clocks"><span>London <time id="look43-london"></time></span><span>New York <time id="look43-ny"></time></span></div><a href="#" id="look43-brand" aria-label="Market Desk home"><strong>Market Desk</strong></a><div class="look43-top-actions"><span id="look43-feed" role="status">Checking saved prices</span><div id="look43-mode" role="group" aria-label="Standard or Professional mode"><button type="button" data-v43-edition="standard" aria-pressed="false">Standard</button><button type="button" data-v43-edition="professional" aria-pressed="false">Professional</button></div><button type="button" id="look43-customise">Customise</button><button type="button" id="look43-theme" aria-label="Switch appearance">☼</button><button type="button" id="look43-shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">?</button></div></div><nav class="look43-desk-nav" aria-label="Desk sections"><button type="button" data-desk-nav="stock">Company</button><button type="button" data-desk-nav="briefing">Daily briefing</button><button type="button" data-view="heatmap">Markets</button><button type="button" data-view="intelligence">Intelligence</button><button type="button" data-view="sources">Sources</button><form id="look43-search" role="search" autocomplete="off"><div class="look43-search-wrap"><input id="look43-query" placeholder="Search companies or tickers…" aria-label="Search symbol" autocomplete="off" aria-autocomplete="list" aria-controls="look43-suggest" aria-expanded="false"><div id="look43-suggest" class="look43-suggest hidden" role="listbox" aria-label="Matching companies"></div></div></form></nav>`;
       // Keep chrome early in tab order (after skip-link / rail), not at end of body.
       const after=document.getElementById('look43-rail')||document.querySelector('.skip-link');
       if(after?.nextSibling)document.body.insertBefore(top,after.nextSibling);
@@ -385,6 +385,41 @@ const Look43=window.Look43=(()=>{
         event.preventDefault();
         document.getElementById('theme-toggle')?.click();
       });
+      const tickClocks=()=>{
+        const now=new Date();
+        for(const [id,timeZone] of [['look43-london','Europe/London'],['look43-ny','America/New_York']]){
+          const node=document.getElementById(id);
+          if(node)node.textContent=now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone});
+        }
+      };
+      tickClocks();
+      setInterval(tickClocks,30000);
+      const syncHeaderHeight=()=>{
+        const header=document.getElementById('look43-top');
+        const ribbon=document.querySelector('.desk-ribbon');
+        const headerH=header?header.getBoundingClientRect().height:0;
+        const ribbonH=ribbon&&getComputedStyle(ribbon).display!=='none'?ribbon.getBoundingClientRect().height:0;
+        document.documentElement.style.setProperty('--desk-header-h',headerH+'px');
+        document.documentElement.style.setProperty('--desk-chrome-h',(headerH+ribbonH)+'px');
+      };
+      syncHeaderHeight();
+      window.addEventListener('resize',syncHeaderHeight);
+      if(window.ResizeObserver){
+        const watch=new ResizeObserver(syncHeaderHeight);
+        watch.observe(top);
+        const ribbon=document.querySelector('.desk-ribbon');
+        if(ribbon)watch.observe(ribbon);
+      }
+      top.querySelector('.look43-desk-nav')?.addEventListener('click',event=>{
+        const modeBtn=event.target.closest('[data-desk-nav]');
+        if(modeBtn){
+          changeView('overview');
+          document.querySelector(`[data-desk-mode="${modeBtn.dataset.deskNav}"]`)?.click();
+          return;
+        }
+        const viewBtn=event.target.closest('[data-view]');
+        if(viewBtn)changeView(viewBtn.dataset.view);
+      });
     }
     const home=document.getElementById('home43');
     if(home&&!document.getElementById('look43-board')){
@@ -444,6 +479,16 @@ const Look43=window.Look43=(()=>{
     const active=(document.querySelector('.view.active')?.id||'').replace('view-','')||E.view||'overview';
     const area={home:'home',overview:'home',alerts:'home',portfolio:'home',tape:'home',markets:'markets',heatmap:'markets',crypto:'markets',screener:'markets',comparison:'markets',indicators:'markets',news:'markets',macro:'markets',company:'company',calendar:'company',forecast:'company',accuracy:'company',valuation:'company',intelligence:'company',research:'research',reports:'research',learning:'research',settings:'settings'};
     document.querySelectorAll('#look43-rail [data-view]').forEach(button=>{if(button.dataset.view===(area[active]||active))button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
+    const deskMode=document.body.dataset.deskMode||'stock';
+    document.querySelectorAll('.look43-desk-nav [data-desk-nav]').forEach(button=>{
+      const on=active==='overview'&&button.dataset.deskNav===deskMode;
+      button.setAttribute('aria-pressed',String(on));
+      if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.look43-desk-nav [data-view]').forEach(button=>{
+      if(button.dataset.view===active)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
   }
   function paint(){
     ensure();
@@ -571,7 +616,7 @@ const Look43=window.Look43=(()=>{
   function refresh(){
     if(typeof E==='undefined')return;
     const price=typeof quoteFor==='function'?quoteFor(E.selected)?.p:'';
-    const key=[E.selected,E.range,document.body.dataset.edition,E.savedSession,(E.watch||[]).join(','),price,E.chartPoints?.length,E.chartPoints?.at?.(-1)?.t,document.getElementById('chart-forecast-legend')?.textContent?.slice(0,48),series].join('|');
+    const key=[E.selected,E.range,document.body.dataset.edition,document.body.dataset.deskMode,E.view,E.savedSession,(E.watch||[]).join(','),price,E.chartPoints?.length,E.chartPoints?.at?.(-1)?.t,document.getElementById('chart-forecast-legend')?.textContent?.slice(0,48),series].join('|');
     if(key!==paintKey){paintKey=key;paint()}
     else syncSeriesDock();
     if(E.selected!==eventsKey){eventsKey=E.selected||'';paintEvents()}

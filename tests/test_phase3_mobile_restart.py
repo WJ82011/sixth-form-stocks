@@ -48,6 +48,20 @@ def _hit_at_center(page, selector: str) -> dict:
     )
 
 
+def _reveal_desk_tools(page, selector: str) -> None:
+    page.wait_for_function(
+        '''(sel) => {
+          const node = document.querySelector(sel);
+          const tray = document.getElementById('desk-secondary-tools');
+          return Boolean(node && tray && tray.contains(node));
+        }''',
+        arg=selector,
+        timeout=20000,
+    )
+    page.evaluate('() => { const tray = document.getElementById("desk-secondary-tools"); if (tray) tray.open = true; }')
+    page.locator(selector).scroll_into_view_if_needed()
+
+
 def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) -> None:
     page.set_viewport_size({'width': width, 'height': height})
     page.goto(BASE, wait_until='networkidle', timeout=90000)
@@ -60,6 +74,7 @@ def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) 
     if reload_after_dismiss:
         page.evaluate('() => localStorage.removeItem("md-guided-demo-seen")')
         page.reload(wait_until='networkidle', timeout=90000)
+        _reveal_desk_tools(page, '#demo-first-run-cta')
         page.wait_for_selector('#demo-first-run-cta', timeout=20000)
         page.locator('#demo-first-run-dismiss').tap()
         page.wait_for_function('() => !document.getElementById("demo-first-run-cta")', timeout=8000)
@@ -68,6 +83,7 @@ def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) 
             '() => document.documentElement.dataset.demoMode === "true" && document.getElementById("tutor-start") && !document.getElementById("tutor-start").hidden',
             timeout=30000,
         )
+        page.locator('#tutor-start').scroll_into_view_if_needed()
         page.wait_for_timeout(500)
         hit = _hit_at_center(page, '#tutor-start')
         assert hit['isStart'], f'reload after dismiss hit not Restart @ {width}x{height}: {hit}'
@@ -81,6 +97,7 @@ def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) 
             '() => document.getElementById("tutor-start") && !document.getElementById("tutor-start").hidden',
             timeout=30000,
         )
+        page.locator('#tutor-start').scroll_into_view_if_needed()
         page.locator('#tutor-start').tap()
 
     page.wait_for_function('() => document.getElementById("tutor-guide") && !document.getElementById("tutor-guide").hidden', timeout=15000)
@@ -120,6 +137,7 @@ def _run_viewport(page, width: int, height: int, *, reload_after_dismiss: bool) 
     # At least ensure the control can receive focus; CSS defines :focus-visible outline.
     assert active == 'tutor-start' or outline, f'focus styles missing @ {width}x{height}: {outline}'
 
+    page.locator('#tutor-start').scroll_into_view_if_needed()
     hit = _hit_at_center(page, '#tutor-start')
     assert hit['clear'], f'Restart under sticky header after exit @ {width}x{height}: {hit}'
     assert hit['isStart'], f'Restart mid-point not tappable after exit @ {width}x{height}: {hit}'

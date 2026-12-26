@@ -1,0 +1,1677 @@
+/* Market Desk workstation — editorial chrome matched to the public briefing.
+   Front page files stay untouched. Soft curves and green/red moves are preserved. */
+
+html[data-theme] body.look43-on {
+  --desk-radius: var(--radius, 13px);
+  --desk-up: var(--green, #5de3a5);
+  --desk-down: var(--red, #ff7f88);
+  --desk-loss: #a03732;
+  background: var(--paper) !important;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme]:has(body.look43-on) {
+  scroll-padding-top: calc(var(--desk-chrome-h, 160px) + 12px);
+}
+html[data-theme] body.look43-on .page-scroll {
+  scroll-padding-top: calc(var(--desk-chrome-h, 160px) + 12px);
+}
+html[data-theme] body.look43-on :is(#view-overview, #desk-stock, .desk-company, #desk-chart-mount, #pd-chart-mount, .desk-company-name, #overview-chart-name) {
+  scroll-margin-top: calc(var(--desk-chrome-h, 160px) + 12px);
+}
+:root[data-theme="light"] body.look43-on {
+  --desk-up: #0b7a4b;
+  --desk-down: #c2413a;
+}
+:root[data-theme="dark"] body.look43-on {
+  --desk-up: #5de3a5;
+  --desk-down: #ff7f88;
+}
+
+html[data-theme] body.look43-on #look43-top.look43-top {
+  left: 0;
+  right: 0;
+  height: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background: var(--paper) !important;
+  border-bottom: 0;
+  color: var(--ink);
+}
+html[data-theme] body.look43-on .look43-mast {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  width: min(92%, 1280px);
+  margin: 0 auto;
+  padding: 12px 0 8px;
+}
+html[data-theme] body.look43-on .look43-clocks {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+html[data-theme] body.look43-on .look43-clocks time {
+  font-weight: 700;
+  color: var(--ink);
+  margin-left: 4px;
+}
+html[data-theme] body.look43-on #look43-brand {
+  justify-self: center;
+  color: var(--ink) !important;
+  text-decoration: none;
+}
+html[data-theme] body.look43-on #look43-brand strong {
+  font: 700 clamp(24px, 2.8vw, 36px)/1 var(--book) !important;
+  letter-spacing: -.075em;
+}
+html[data-theme] body.look43-on .look43-top-actions {
+  justify-self: end;
+  margin-left: 0;
+  gap: 6px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+html[data-theme] body.look43-on #look43-feed {
+  max-width: 13.5rem;
+  font: 650 11px/1.3 var(--sans) !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--pine) !important;
+}
+html[data-theme] body.look43-on #look43-mode {
+  background: var(--wash) !important;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 3px;
+}
+html[data-theme] body.look43-on #look43-mode button,
+html[data-theme] body.look43-on #look43-customise,
+html[data-theme] body.look43-on #look43-theme,
+html[data-theme] body.look43-on #look43-shortcuts {
+  border-radius: 999px;
+  background: transparent !important;
+  color: var(--ink) !important;
+  border: 0;
+  font: 600 12px/1 var(--sans);
+}
+html[data-theme] body.look43-on #look43-customise,
+html[data-theme] body.look43-on #look43-theme,
+html[data-theme] body.look43-on #look43-shortcuts {
+  border: 1px solid var(--rule) !important;
+  background: var(--panel) !important;
+  min-height: 36px;
+}
+html[data-theme] body.look43-on #look43-mode button[aria-pressed="true"] {
+  background: var(--solid) !important;
+  color: #fff !important;
+}
+html[data-theme] body.look43-on .look43-desk-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: min(92%, 1280px);
+  margin: 0 auto;
+  padding: 0;
+  border-block: 2px solid var(--ink);
+  border-bottom-width: 1px;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-theme] body.look43-on .look43-desk-nav button {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 13px 0;
+  font: inherit;
+}
+html[data-theme] body.look43-on .look43-desk-nav button[aria-current="page"],
+html[data-theme] body.look43-on .look43-desk-nav button[aria-pressed="true"] {
+  color: var(--pine);
+  box-shadow: inset 0 -3px var(--pine);
+}
+html[data-theme] body.look43-on .look43-desk-nav #look43-search {
+  margin-left: auto;
+  flex: 0 1 280px;
+  min-width: 180px;
+}
+html[data-theme] body.look43-on #look43-query {
+  width: 100%;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  padding: 12px 0 !important;
+  min-height: 40px;
+  font: 500 14px/1.3 var(--sans);
+}
+html[data-theme] body.look43-on #look43-query::placeholder {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on #look43-suggest.look43-suggest {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--desk-radius);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+html[data-theme] body.look43-on .look43-suggest-item {
+  color: var(--ink);
+}
+html[data-theme] body.look43-on .look43-suggest-item strong,
+html[data-theme] body.look43-on .look43-suggest-item span {
+  color: inherit;
+}
+html[data-theme] body.look43-on .look43-suggest-item small {
+  color: var(--quiet);
+}
+html[data-theme] body.look43-on .look43-suggest-item:hover,
+html[data-theme] body.look43-on .look43-suggest-item.is-active {
+  background: var(--wash);
+  color: var(--ink);
+}
+html[data-theme] body.look43-on .look43-suggest-empty {
+  background: var(--wash);
+}
+html[data-theme] body.look43-on .look43-suggest-empty strong {
+  color: var(--ink);
+}
+html[data-theme] body.look43-on .look43-suggest-empty p {
+  color: var(--quiet);
+}
+
+@media (min-width: 901px) {
+  html[data-theme] body.look43-on #desk-chart-mount .panel-head {
+    margin-bottom: 2px !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #overview-ranges {
+    margin: 2px 0 0 !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button {
+    padding: 6px 0 !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 2px 0 4px !important;
+    min-width: 0;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-status {
+    flex: 1 1 100%;
+    order: 3;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools .look43-series,
+  html[data-theme] body.look43-on #desk-chart-mount #chart43-tools .chart43-series {
+    flex: 0 0 auto;
+    order: 2;
+    margin: 0 0 0 auto;
+    padding: 2px;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
+    margin-top: 4px !important;
+  }
+  html[data-theme] body.look43-on .desk-nav-more {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on .look43-rail {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on .page-scroll,
+  html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
+  html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
+  html[data-theme] body.look43-on .main .page-scroll {
+    padding: calc(var(--desk-chrome-h, 160px) + 22px) max(4vw, 28px) 56px !important;
+    max-width: 1320px;
+    margin: 0 auto !important;
+  }
+}
+
+html[data-theme] body.look43-on .look43-rail {
+  background: var(--panel) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on .look43-rail button {
+  color: var(--quiet);
+  border-radius: var(--desk-radius);
+}
+html[data-theme] body.look43-on .look43-rail button span {
+  display: none;
+}
+html[data-theme] body.look43-on .look43-rail button[aria-current="page"],
+html[data-theme] body.look43-on .look43-rail button:hover {
+  background: var(--solid) !important;
+  color: #fff !important;
+}
+
+html[data-theme] body.look43-on .desk-ribbon,
+html[data-demo-mode='true'] body.look43-on .desk-ribbon {
+  display: flex !important;
+  position: fixed !important;
+  top: var(--desk-header-h, 118px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  z-index: 79;
+  background: var(--paper) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  color: var(--quiet) !important;
+  width: auto;
+  margin: 0;
+  padding: 8px max(4vw, 28px) !important;
+  justify-content: space-between;
+}
+html[data-theme] body.look43-on .desk-ribbon * {
+  color: var(--quiet) !important;
+}
+
+html[data-theme] body.look43-on #view-overview .desk-start,
+html[data-theme] body.look43-on #desk-start,
+html[data-theme] body.look43-on #desk-briefing,
+html[data-theme] body.look43-on #desk-stock {
+  max-width: none;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+html[data-theme] body.look43-on #view-overview .desk-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 4px 0 10px;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-intro p:not(.desk-eyebrow) {
+  display: none;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"] #desk-page-title {
+  font-size: clamp(28px, 3vw, 40px) !important;
+  margin-bottom: 4px !important;
+}
+html[data-theme] body.look43-on #view-overview .desk-eyebrow {
+  color: var(--pine) !important;
+  font: 700 11px/1.4 var(--sans) !important;
+  letter-spacing: .1em !important;
+}
+html[data-theme] body.look43-on #view-overview .desk-eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 2px;
+  background: currentColor;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+html[data-theme] body.look43-on #desk-page-title {
+  font: 500 clamp(34px, 4vw, 56px)/1.04 var(--book) !important;
+  letter-spacing: -.05em !important;
+  color: var(--ink) !important;
+  margin: 8px 0 10px !important;
+}
+html[data-theme] body.look43-on #view-overview .desk-intro p:not(.desk-eyebrow) {
+  font: 400 17px/1.5 var(--book) !important;
+  color: var(--quiet) !important;
+  max-width: 46ch;
+}
+html[data-theme] body.look43-on #view-overview .desk-date,
+html[data-theme] body.look43-on #view-overview .desk-local {
+  color: var(--quiet) !important;
+  font-size: 13px;
+}
+html[data-theme] body.look43-on #view-overview .desk-mode-bar {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0;
+  margin-bottom: 14px;
+}
+html[data-theme] body.look43-on #view-overview .desk-modes {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  gap: 22px;
+}
+html[data-theme] body.look43-on #view-overview .desk-modes button {
+  min-height: 0;
+  padding: 12px 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--quiet) !important;
+  font: 600 14px/1.2 var(--sans) !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on #view-overview .desk-modes button[aria-pressed="true"] {
+  color: var(--pine) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
+}
+html[data-theme] body.look43-on #desk-open-heat,
+html[data-theme] body.look43-on .ghost-btn,
+html[data-theme] body.look43-on .link-btn {
+  border-radius: var(--desk-radius) !important;
+}
+html[data-theme] body.look43-on #view-overview .desk-status {
+  color: var(--quiet) !important;
+  font-size: 12px;
+  margin: 0 0 18px;
+}
+
+html[data-theme] body.look43-on .demo-first-run-cta {
+  background: var(--panel) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on #demo-first-run-start {
+  background: var(--solid) !important;
+  color: #fff !important;
+  border-radius: 4px !important;
+}
+
+html[data-theme] body.look43-on #desk-stock .desk-stock-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 22px !important;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+html[data-theme] body.look43-on .desk-stock-picker-caption {
+  color: var(--quiet) !important;
+  font: 650 11px/1.4 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+html[data-theme] body.look43-on .desk-stock-trigger,
+html[data-theme] body.look43-on .desk-stock-filter,
+html[data-theme] body.look43-on .desk-stock-panel,
+html[data-theme] body.look43-on .desk-stock-list {
+  background: var(--panel) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+  border-radius: var(--desk-radius) !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .desk-stock-list [role="option"] {
+  color: var(--ink);
+  border-bottom-color: var(--rule);
+}
+html[data-theme] body.look43-on .desk-stock-list [role="option"] span {
+  color: var(--quiet);
+}
+
+html[data-theme] body.look43-on #desk-stock > .desk-company {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr);
+  gap: 28px 40px;
+  margin: 0 0 28px !important;
+  padding: 8px 0 24px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html[data-theme] body.look43-on #desk-stock .desk-company h2,
+html[data-theme] body.look43-on #desk-company-name {
+  font: 500 clamp(32px, 3.6vw, 52px)/1.05 var(--book) !important;
+  letter-spacing: -.05em !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on #desk-stock .desk-company-about {
+  font: 400 16px/1.55 var(--book) !important;
+  color: var(--quiet) !important;
+  max-width: 58ch;
+}
+html[data-theme] body.look43-on #desk-stock .desk-source {
+  color: var(--quiet) !important;
+  font-size: 12px !important;
+}
+html[data-theme] body.look43-on #desk-stock .desk-company > .desk-details {
+  grid-column: 1 / -1;
+  background: var(--wash) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
+  padding: 14px 18px;
+}
+html[data-theme] body.look43-on .desk-company-fields dt {
+  color: var(--quiet);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+html[data-theme] body.look43-on .desk-company-fields dd {
+  color: var(--ink);
+}
+
+html[data-theme] body.look43-on .focus-chart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 320px);
+  gap: 28px;
+  align-items: start;
+}
+html[data-theme] body.look43-on #desk-chart-mount #main-chart-panel {
+  border: 1px solid var(--rule) !important;
+  border-radius: calc(var(--desk-radius) + 6px) !important;
+  background: var(--panel) !important;
+  padding: 22px 22px 16px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount .panel-head {
+  border: 0 !important;
+  align-items: flex-end;
+}
+html[data-theme] body.look43-on #desk-chart-mount .section-tag {
+  color: var(--quiet) !important;
+  letter-spacing: .1em;
+}
+html[data-theme] body.look43-on #overview-chart-name {
+  font: 500 clamp(26px, 2.6vw, 36px)/1.1 var(--book) !important;
+  letter-spacing: -.04em;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on #overview-chart-name span {
+  font: 600 14px/1 var(--sans);
+  color: var(--quiet) !important;
+  margin-left: 8px;
+}
+html[data-theme] body.look43-on #desk-chart-mount .big-price,
+html[data-theme] body.look43-on #overview-chart-price {
+  font: 500 clamp(32px, 3.4vw, 44px)/1.05 var(--book) !important;
+  letter-spacing: -.04em;
+  color: var(--ink) !important;
+  margin: 4px 0 16px !important;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-meta,
+html[data-theme] body.look43-on #overview-chart-price .chart-price-meta {
+  gap: 10px 12px;
+  align-items: baseline;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
+html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
+  letter-spacing: .01em;
+  font: 650 15px/1.25 var(--sans) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+html[data-theme] body.look43-on #desk-chart-mount .chart-price-change.positive,
+html[data-theme] body.look43-on .up,
+html[data-theme] body.look43-on .desk-up,
+html[data-theme] body.look43-on b.desk-up {
+  color: var(--desk-up) !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount .chart-price-change.negative,
+html[data-theme] body.look43-on .down,
+html[data-theme] body.look43-on .desk-down,
+html[data-theme] body.look43-on b.desk-down {
+  color: var(--desk-down) !important;
+}
+html[data-theme] body.look43-on #overview-key-stats {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  padding: 14px 0 8px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .overview-key-stats-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+html[data-theme] body.look43-on .overview-key-stats-asof,
+html[data-theme] body.look43-on #overview-chart-source,
+html[data-theme] body.look43-on .source-tag,
+html[data-theme] body.look43-on .quote-mode-badge,
+html[data-theme] body.look43-on .chart-mode-badge {
+  font: 650 10px/1.3 var(--sans) !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--pine) !important;
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  padding: 4px 8px !important;
+}
+html[data-theme] body.look43-on .overview-key-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+html[data-theme] body.look43-on .overview-key-stat {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent !important;
+}
+html[data-theme] body.look43-on .overview-key-stat span {
+  display: block;
+  color: var(--quiet) !important;
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+html[data-theme] body.look43-on .overview-key-stat strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink) !important;
+  font: 600 16px/1.3 var(--sans);
+}
+html[data-theme] body.look43-on .overview-key-stats-note {
+  color: var(--quiet) !important;
+  font-size: 11px;
+  line-height: 1.55;
+  margin: 10px 0 0;
+}
+html[data-theme] body.look43-on .overview-range52-lo,
+html[data-theme] body.look43-on .overview-range52-hi {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .overview-range52-track {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on .overview-range52-track > i {
+  background: var(--pine) !important;
+  border-color: var(--paper) !important;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges,
+html[data-theme] body.look43-on #overview-ranges {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px 16px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button,
+html[data-theme] body.look43-on #overview-ranges button {
+  flex: 0 0 auto !important;
+  min-width: max-content !important;
+  white-space: nowrap;
+  min-height: 0 !important;
+  padding: 10px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--quiet) !important;
+  font: 600 13px/1 var(--sans) !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active,
+html[data-theme] body.look43-on #overview-ranges button.active {
+  color: var(--pine) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -2px var(--pine);
+}
+html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
+  height: 340px !important;
+  border-radius: var(--desk-radius);
+  background: color-mix(in srgb, var(--wash) 70%, var(--panel)) !important;
+  border: 1px solid var(--rule) !important;
+}
+html[data-theme] body.look43-on .chart-research-toolbar {
+  border-top: 1px solid var(--rule);
+  margin-top: 12px !important;
+  padding-top: 12px !important;
+  gap: 10px;
+}
+html[data-theme] body.look43-on .focus-context .focus-intelligence,
+html[data-theme] body.look43-on .focus-entry,
+html[data-theme] body.look43-on .desk-headline,
+html[data-theme] body.look43-on .desk-watch-card,
+html[data-theme] body.look43-on .desk-details,
+html[data-theme] body.look43-on .surface,
+html[data-theme] body.look43-on .panel {
+  background: var(--panel) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: calc(var(--desk-radius) + 6px) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .focus-intelligence {
+  padding: 22px;
+}
+html[data-theme] body.look43-on .focus-intelligence h2 {
+  font: 500 26px/1.2 var(--book) !important;
+  letter-spacing: -.03em;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .focus-intelligence p:not(.desk-eyebrow),
+html[data-theme] body.look43-on .focus-intelligence small,
+html[data-theme] body.look43-on .focus-entry span {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .focus-intelligence .primary-btn,
+html[data-theme] body.look43-on .primary-btn {
+  background: var(--solid) !important;
+  border-color: var(--solid) !important;
+  color: #fff !important;
+  border-radius: 4px !important;
+}
+html[data-theme] body.look43-on .focus-entries {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 2px solid var(--ink);
+}
+html[data-theme] body.look43-on .focus-entry strong {
+  font: 500 20px/1.25 var(--book);
+  color: var(--ink);
+}
+html[data-theme] body.look43-on #desk-stock .desk-section-head h2,
+html[data-theme] body.look43-on #desk-briefing .desk-section-head h2 {
+  font: 500 clamp(26px, 2.4vw, 34px)/1.15 var(--book) !important;
+  letter-spacing: -.035em;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on :is(#desk-brief-sub, .desk-story p, .desk-brief-asof, .desk-story-note p, .desk-status) {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .desk-brief-depth {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .desk-brief-window {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .desk-story-note {
+  border-left-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on .desk-mini-dot {
+  background: var(--pine) !important;
+  box-shadow: 0 0 0 6px var(--wash);
+}
+html[data-theme] body.look43-on :is(#view-heatmap, #overview60, #overview60-body) {
+  color: var(--ink);
+}
+html[data-theme] body.look43-on #overview60-body :is(h3, h4, p, li, strong) {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on #overview60-body p {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .desk-headline h3,
+html[data-theme] body.look43-on .desk-headline a {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .desk-watch-card b,
+html[data-theme] body.look43-on .desk-watch-card strong {
+  color: var(--ink) !important;
+}
+
+html[data-theme] body.look43-on[data-edition="professional"] #pro-dashboard,
+html[data-theme] body.look43-on[data-edition="professional"] .pro-console {
+  color: var(--ink);
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pro-ops-panel, .pd-panel, .pro-ops-head) {
+  background: var(--panel) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+  border-radius: calc(var(--desk-radius) + 4px);
+}
+
+html[data-theme] body.look43-on :is(button, a, input, summary):focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  html[data-theme] body.look43-on .focus-chart-layout,
+  html[data-theme] body.look43-on #desk-stock > .desk-company {
+    grid-template-columns: 1fr;
+  }
+  html[data-theme] body.look43-on .overview-key-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  html[data-theme] body.look43-on .look43-mast {
+    display: flex;
+    justify-content: space-between;
+    width: auto;
+    padding: 12px 14px 8px;
+    gap: 10px;
+  }
+  html[data-theme] body.look43-on .look43-clocks {
+    display: none;
+  }
+  html[data-theme] body.look43-on #look43-brand {
+    justify-self: start;
+  }
+  html[data-theme] body.look43-on #look43-brand strong {
+    font-size: 26px !important;
+  }
+  html[data-theme] body.look43-on #look43-feed {
+    display: inline-flex !important;
+    max-width: 11rem;
+    font-size: 9px !important;
+  }
+  html[data-theme] body.look43-on #look43-customise {
+    font-size: 0;
+    min-width: 36px;
+    padding: 7px;
+  }
+  html[data-theme] body.look43-on #look43-customise::before {
+    content: "Customise";
+    font-size: 0;
+  }
+  html[data-theme] body.look43-on .look43-mast {
+    padding: 8px 14px 6px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav {
+    width: auto;
+    margin: 0;
+    padding: 0 14px;
+    gap: 14px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    flex: 0 0 auto;
+    font-size: 13px;
+    padding: 11px 0;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav #look43-search {
+    flex: 1 1 140px;
+    min-width: 120px;
+    margin-left: 8px;
+  }
+  html[data-theme] body.look43-on .page-scroll,
+  html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
+  html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
+  html[data-theme] body.look43-on .main .page-scroll {
+    padding: 176px 16px 108px !important;
+  }
+  html[data-theme] body.look43-on .look43-rail {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: 60px;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 6px;
+  }
+  html[data-theme] body.look43-on #view-overview .desk-intro {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  html[data-theme] body.look43-on #desk-page-title {
+    font-size: 34px !important;
+  }
+  html[data-theme] body.look43-on #view-overview .desk-modes {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  html[data-theme] body.look43-on .focus-entries {
+    grid-template-columns: 1fr;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
+    height: 260px !important;
+  }
+  html[data-theme] body.look43-on .overview-key-stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+html[data-theme] body.look43-on #look43-theme,
+html[data-theme] body.look43-on #look43-shortcuts {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px !important;
+}
+html[data-theme] body.look43-on .ta-desk-bar,
+html[data-theme] body.look43-on .ta-desk-toggles {
+  background: var(--wash) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .ta-desk-toggle {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on .chart-research-toolbar .ghost-btn,
+html[data-theme] body.look43-on .chart43-tools button,
+html[data-theme] body.look43-on #desk-chart-mount .chart43-series button {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount .chart43-series button[aria-pressed="true"],
+html[data-theme] body.look43-on #desk-chart-mount .chart43-series button.active {
+  background: var(--solid) !important;
+  color: #fff !important;
+}
+
+@media (max-width: 520px) {
+  html[data-theme] body.look43-on .look43-mast {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  html[data-theme] body.look43-on #look43-brand strong {
+    font-size: 22px !important;
+  }
+  html[data-theme] body.look43-on .look43-top-actions {
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  html[data-theme] body.look43-on #look43-mode button {
+    padding: 6px 7px !important;
+    font-size: 11px !important;
+  }
+  html[data-theme] body.look43-on .look43-top-actions #look43-theme,
+  html[data-theme] body.look43-on .look43-top-actions #look43-shortcuts {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  html[data-theme] body.look43-on .look43-top-actions #look43-shortcuts {
+    display: inline-flex !important;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    font-size: 12px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav #look43-search {
+    flex: 1 1 100%;
+    min-width: 100%;
+    margin: 0;
+    order: 6;
+    border-top: 1px solid var(--rule);
+  }
+  html[data-theme] body.look43-on #look43-mode button {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+}
+
+/* Beat edition.css :is(#look43-mode, …) ID specificity on pressed desk tabs. */
+html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button,
+html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button[aria-pressed="true"],
+html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button:hover {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button[aria-pressed="true"] {
+  color: var(--pine) !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges,
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button,
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active {
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active {
+  color: var(--pine) !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
+}
+html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::after,
+html[data-theme] body.look43-on #desk-chart-mount #overview-ranges::after {
+  content: none !important;
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  html[data-theme] body.look43-on #look43-top.look43-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+  html[data-theme] body.look43-on .look43-mast {
+    grid-column: 1 / -1;
+  }
+  html[data-theme] body.look43-on .look43-mast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "feed feed";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 14px 8px;
+  }
+  html[data-theme] body.look43-on #look43-brand { grid-area: brand; }
+  html[data-theme] body.look43-on .look43-top-actions {
+    grid-area: actions;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+  }
+  html[data-theme] body.look43-on #look43-feed {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on #look43-customise { display: none !important; }
+  html[data-theme] body.look43-on .look43-top-actions #look43-theme,
+  html[data-theme] body.look43-on .look43-top-actions #look43-shortcuts {
+    display: inline-flex !important;
+    width: 36px;
+    height: 36px;
+  }
+  html[data-theme] body.look43-on .page-scroll,
+  html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
+  html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
+  html[data-theme] body.look43-on .main .page-scroll {
+    padding: calc(var(--desk-chrome-h, 210px) + 18px) 16px 128px !important;
+  }
+}
+
+html[data-theme] body.look43-on .look43-desk-nav button {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .look43-desk-nav button[aria-current="page"],
+html[data-theme] body.look43-on .look43-desk-nav button[aria-pressed="true"] {
+  color: var(--pine) !important;
+  box-shadow: inset 0 -3px var(--pine) !important;
+}
+html[data-theme] body.look43-on .desk-empty {
+  background: var(--wash) !important;
+  border: 1px dashed var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .desk-empty h3,
+html[data-theme] body.look43-on .desk-empty p {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .desk-empty p {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on :is(.chart-story, .chart-note, .small-note, .chart-observed-summary, #overview-chart-note, .forecast-legend, #chart-forecast-legend, #desk-range-hint, #chart43-status, .overview-key-stats-note, .chart-data-coverage, #research-stock-freshness) {
+  color: var(--quiet) !important;
+  background: transparent !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on :is(#desk-range-hint, .chart-note, #overview-chart-note) {
+  background: var(--wash) !important;
+}
+html[data-theme] body.look43-on #chart43-status {
+  background: transparent !important;
+  border: 0 !important;
+}
+html[data-theme] body.look43-on .mdi-chart,
+html[data-theme] body.look43-on .chart-story .mdi-chart {
+  background: var(--wash) !important;
+  color: var(--ink) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on .mdi-chart p {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on #look43-query:focus,
+html[data-theme] body.look43-on #look43-query:focus-visible {
+  outline: 2px solid var(--pine) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .skip-link:not(:focus):not(:focus-visible) {
+  box-shadow: none !important;
+  opacity: 0;
+}
+
+html[data-theme] body.look43-on[data-edition="professional"] {
+  --pd-surf: var(--panel);
+  --pd-surf-2: var(--wash);
+  --pd-line: var(--rule);
+  --pd-muted: var(--quiet);
+  --pd-ink: var(--ink);
+  --pd-blue: var(--solid);
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-hero, .pd-tools, .pd-card, .pd-index-cell, .pd-topnav, #pd-movers .movers-board, .pd-tools .pd-intel) {
+  background: var(--panel) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-hero h2, .pd-card-head h3, .pd-index-cell .pd-k, .pd-index-cell .pd-p, .pd-tools button, .pd-tools .pd-intel strong, .movers-title) {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-hero p, .pd-muted, .pd-tools .pd-tools-label, .pd-hero .pd-badge, .movers-sub, .movers-note) {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-hero .pd-badge {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-tools button[aria-current="page"] {
+  background: var(--wash) !important;
+  color: var(--ink) !important;
+  border-left-color: var(--pine);
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-table td {
+  border-bottom-color: var(--rule) !important;
+  color: var(--ink);
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .chart-wrap {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount #overview-ranges,
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .range-switch {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px 12px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount #overview-ranges button,
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .range-switch button,
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount #overview-ranges button:hover,
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .range-switch button:hover {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--quiet) !important;
+  min-height: 0 !important;
+  padding: 8px 0 !important;
+  font: 600 12px/1 var(--sans) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount #overview-ranges button.active,
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .range-switch button.active {
+  color: var(--pine) !important;
+  background: transparent !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-chart-mount .desk-range-caption {
+  display: none !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-table tr[aria-current="true"] td,
+html[data-theme] body.look43-on[data-edition="professional"] .pd-table tr[data-select]:hover td {
+  background: var(--wash) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-card-head button, .pd-link, .pd-card-head button:hover, .pd-link:hover) {
+  color: var(--pine) !important;
+}
+html[data-theme] body.look43-on :is(.movers-row, #pd-movers .movers-row) {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .movers-row strong,
+html[data-theme] body.look43-on .movers-row small,
+html[data-theme] body.look43-on .movers-board h4,
+html[data-theme] body.look43-on .movers-board h4 span {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .movers-row small,
+html[data-theme] body.look43-on .movers-board h4 span {
+  color: var(--quiet) !important;
+}
+:root[data-theme="light"] body.look43-on :is(.movers-row.desk-up b, .movers-row.up b, .movers-row .up, .pd-pos, .pro-pos, .pd-index-cell .pd-c.up, b.desk-up) {
+  color: var(--desk-up) !important;
+}
+:root[data-theme="light"] body.look43-on :is(.movers-row.desk-down b, .movers-row.down b, .movers-row .down, .pd-neg, .pro-neg, .pd-index-cell .pd-c.down, b.desk-down) {
+  color: var(--desk-down) !important;
+}
+html[data-theme] body.look43-on .look43-desk-nav button,
+html[data-theme] body.look43-on .look43-desk-nav button:hover,
+html[data-theme] body.look43-on .look43-desk-nav button:focus {
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+@media (max-width: 900px) {
+  html[data-demo-mode='true'] body.look43-on .desk-ribbon-right {
+    display: flex !important;
+    font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  html[data-theme] body.look43-on .look43-mast {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  html[data-theme] body.look43-on .look43-top-actions {
+    justify-content: flex-end;
+  }
+  html[data-theme] body.look43-on #look43-brand strong {
+    font-size: 24px !important;
+  }
+  html[data-theme] body.look43-on #look43-mode button {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Beat edition.css #look43-top button panel fills on the editorial text nav. */
+html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-query),
+html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-query):hover,
+html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-query):focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-query)[aria-current="page"],
+html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-query)[aria-pressed="true"] {
+  color: var(--pine) !important;
+  box-shadow: inset 0 -3px var(--pine) !important;
+}
+
+html[data-theme] body.look43-on :is(.ta-desk-honesty, .ta-desk-legend, .chart-scale-note, .annotate60-label, .annotate60-status, .chart-story > summary, #chart-forecast-legend) {
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on .ta-desk-toggle,
+html[data-theme] body.look43-on .ta-desk-toggle.is-on,
+html[data-theme] body.look43-on .ta-desk-toggle[aria-pressed="true"] {
+  color: var(--ink) !important;
+  background: var(--panel) !important;
+}
+html[data-theme] body.look43-on .overview-annotate-tools .annotate60-overview,
+html[data-theme] body.look43-on #annotate60 button {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-method button, .pd-tabs button, .pd-note, .pd-fact, .pd-macro-row) {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-method button small,
+html[data-theme] body.look43-on[data-edition="professional"] .pd-note small,
+html[data-theme] body.look43-on[data-edition="professional"] .pd-board-note,
+html[data-theme] body.look43-on .movers-rank {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-tools .pd-intel button {
+  background: var(--solid) !important;
+  color: #fff !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-sector,
+html[data-theme] body.look43-on[data-edition="professional"] .pd-sector small {
+  color: #102018 !important;
+}
+html[data-theme] body.look43-on .pd-tape-demo-tag,
+html[data-theme] body.look43-on .pd-demo-replay-badge {
+  color: var(--quiet) !important;
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on .md-site-footer,
+html[data-theme] body.look43-on .md-site-footer p,
+html[data-theme] body.look43-on .md-site-footer em,
+html[data-theme] body.look43-on .md-site-footer small {
+  color: var(--quiet) !important;
+}
+
+/* Older navy fills still sat on demo and movers chrome. */
+html[data-theme] body.look43-on #tutor-start {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .movers-tab {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on .movers-tab:hover {
+  border-color: var(--pine) !important;
+}
+html[data-theme] body.look43-on .movers-tab[aria-pressed="true"] {
+  background: var(--solid) !important;
+  border-color: var(--solid) !important;
+  color: #fff !important;
+}
+html[data-theme] body.look43-on .movers-badge,
+html[data-theme] body.look43-on .movers-badge-demo,
+html[data-theme] body.look43-on .movers-badge-snapshot {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on .movers-badge-live,
+html[data-theme] body.look43-on .movers-badge-session {
+  background: var(--wash) !important;
+  border-color: var(--rule) !important;
+  color: var(--pine) !important;
+}
+html[data-theme] body.look43-on .focus-health-link,
+html[data-theme] body.look43-on #view-overview .ghost-btn {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] .pd-tools button:hover {
+  background: var(--wash) !important;
+}
+html[data-theme] body.look43-on[data-edition="professional"] #pd-movers .movers-board {
+  background: var(--panel) !important;
+}
+
+/* Company-first reading path. Front page files stay untouched. */
+html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-intro {
+  display: none;
+}
+html[data-theme] body.look43-on #view-overview .desk-modes [data-desk-mode="briefing"] {
+  display: none !important;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-mode-bar {
+  margin-bottom: 8px;
+  border-bottom: 0;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-modes button {
+  padding: 6px 0 !important;
+  font-size: 13px !important;
+}
+html[data-theme] body.look43-on .tutor-walkthrough[hidden] {
+  display: none !important;
+}
+html[data-theme] body.look43-on .tutor-walkthrough,
+html[data-theme] body.look43-on #tutor-start {
+  scroll-margin-top: calc(var(--desk-chrome-h, 160px) + 16px);
+  scroll-margin-bottom: 84px;
+}
+html[data-theme] body.look43-on #desk-stock .desk-stock-tools {
+  margin: 0 0 10px !important;
+  padding-bottom: 10px;
+}
+html[data-theme] body.look43-on .desk-quote-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(180px, .8fr);
+  gap: 6px 24px;
+  align-items: end;
+  margin: 0 0 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+html[data-theme] body.look43-on .desk-quote-hero .desk-company-top {
+  grid-column: 1;
+  align-items: flex-end;
+}
+html[data-theme] body.look43-on .desk-quote-hero #desk-company-name {
+  font: 500 clamp(28px, 3.2vw, 44px)/1.05 var(--book) !important;
+  letter-spacing: -.05em !important;
+  margin: 0;
+}
+html[data-theme] body.look43-on .desk-quote-hero #overview-chart-price {
+  grid-column: 2;
+  justify-self: end;
+  text-align: right;
+  margin: 0 !important;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+html[data-theme] body.look43-on .desk-quote-hero .desk-snapshot-date {
+  font: 650 11px/1.3 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--pine);
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-change.positive {
+  color: var(--desk-up) !important;
+}
+html[data-theme] body.look43-on .desk-quote-hero .chart-price-change.negative {
+  color: var(--desk-down) !important;
+}
+html[data-theme] body.look43-on .desk-quote-hero #desk-status {
+  grid-column: 1 / -1;
+  margin: 4px 0 0 !important;
+  color: var(--quiet) !important;
+  font-size: 12px;
+}
+html[data-theme] body.look43-on #desk-stock > .desk-company {
+  display: block;
+  margin: 18px 0 20px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html[data-theme] body.look43-on #desk-stock .desk-company > .desk-details {
+  display: block;
+}
+html[data-theme] body.look43-on #desk-stock .desk-company .desk-company-about,
+html[data-theme] body.look43-on #desk-stock .desk-company .desk-source {
+  margin: 10px 0 0;
+}
+html[data-theme] body.look43-on #desk-chart-mount .stock-research-bar,
+html[data-theme] body.look43-on #desk-chart-mount .panel-head .section-tag,
+html[data-theme] body.look43-on #desk-chart-mount #overview-chart-name {
+  display: none !important;
+}
+html[data-theme] body.look43-on #desk-chart-mount .panel-head {
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+html[data-theme] body.look43-on #desk-chart-mount #main-chart-panel {
+  padding: 14px 16px 12px !important;
+}
+html[data-theme] body.look43-on .desk-secondary-tools {
+  margin: 22px 0 8px;
+}
+html[data-theme] body.look43-on .desk-secondary-tools-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+html[data-theme] body.look43-on .desk-secondary-tools .v3-entry-links {
+  width: 100%;
+}
+html[data-theme] body.look43-on .desk-ribbon {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+@media (max-width: 900px) {
+  html[data-theme] body.look43-on .desk-quote-hero {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 10px;
+  }
+  html[data-theme] body.look43-on .desk-quote-hero #overview-chart-price {
+    grid-column: 1;
+    justify-self: start;
+    text-align: left;
+  }
+  html[data-theme] body.look43-on .desk-quote-hero .chart-price-meta {
+    justify-content: flex-start;
+  }
+  html[data-theme] body.look43-on .desk-quote-hero #desk-company-name {
+    font-size: 26px !important;
+  }
+  html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
+    height: 220px !important;
+  }
+  html[data-theme] body.look43-on .look43-mast {
+    padding: 6px 14px 4px !important;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-right: 8px;
+    scroll-padding-inline: 14px 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-overflow {
+    grid-column: 1;
+    width: auto;
+    max-width: none;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-partial {
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-scrolled.nav-partial {
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 14px), transparent 100%);
+  }
+  html[data-theme] body.look43-on .look43-desk-nav.nav-at-end {
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+  }
+  html[data-theme] body.look43-on .desk-nav-more {
+    position: static;
+    grid-column: 2;
+    align-self: center;
+    z-index: 2;
+    min-width: 52px;
+    min-height: 32px;
+    margin: 0 12px 0 4px;
+    padding: 0 8px;
+    border: 0;
+    background: var(--paper);
+    color: var(--pine);
+    font: 700 12px/1 var(--sans);
+    white-space: nowrap;
+    box-shadow: none;
+  }
+  html[data-theme] body.look43-on .desk-nav-more[hidden] {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav #look43-search {
+    flex: 0 0 148px;
+    min-width: 148px;
+    margin: 0 0 0 8px;
+    order: 0;
+    border-top: 0;
+  }
+  html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
+  html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
+    font-size: 14px !important;
+  }
+  html[data-theme] body.look43-on .page-scroll,
+  html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
+  html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
+  html[data-theme] body.look43-on .main .page-scroll {
+    padding-top: calc(var(--desk-chrome-h, 150px) + 8px) !important;
+    padding-bottom: 88px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-theme] body.look43-on .look43-desk-nav {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  html[data-theme] body.look43-on .look43-desk-nav {
+    gap: 5px;
+    padding-left: 8px;
+  }
+  html[data-theme] body.look43-on .look43-desk-nav button {
+    font-size: 11px;
+  }
+  html[data-theme] body.look43-on .look43-mast {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    gap: 6px;
+  }
+  html[data-theme] body.look43-on #look43-brand strong {
+    font-size: 20px !important;
+  }
+  html[data-theme] body.look43-on #look43-mode button {
+    padding: 6px 6px !important;
+    font-size: 10px !important;
+  }
+  html[data-theme] body.look43-on .look43-top-actions {
+    gap: 4px;
+  }
+  html[data-theme] body.look43-on .look43-top-actions #look43-theme,
+  html[data-theme] body.look43-on .look43-top-actions #look43-shortcuts,
+  html[data-theme] body.look43-on #look43-theme,
+  html[data-theme] body.look43-on #look43-shortcuts {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+}
+:root[data-theme="light"] body.look43-on[data-edition="professional"] .pd-index-cell .pd-c.up {
+  color: var(--desk-up) !important;
+}
+:root[data-theme="light"] body.look43-on[data-edition="professional"] .pd-index-cell .pd-c.down {
+  color: var(--desk-down) !important;
+}
+
+/* 320px desk: six equal bottom destinations, a short honesty banner, and a tappable second masthead row. */
+@media (max-width: 360px) {
+  html[data-theme] body.look43-on .look43-mast {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px 8px !important;
+  }
+  html[data-theme] body.look43-on #look43-brand {
+    width: 100%;
+    text-align: center;
+    justify-self: center;
+  }
+  html[data-theme] body.look43-on #look43-brand strong {
+    font-size: 22px !important;
+  }
+  html[data-theme] body.look43-on .look43-top-actions {
+    display: flex !important;
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    min-height: 44px;
+  }
+  html[data-theme] body.look43-on #look43-mode {
+    display: inline-flex;
+    min-height: 44px;
+  }
+  html[data-theme] body.look43-on #look43-mode button {
+    min-height: 44px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+  html[data-theme] body.look43-on .look43-top-actions #look43-theme,
+  html[data-theme] body.look43-on .look43-top-actions #look43-shortcuts,
+  html[data-theme] body.look43-on #look43-theme,
+  html[data-theme] body.look43-on #look43-shortcuts {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  html[data-theme] body.look43-on .desk-ribbon,
+  html[data-demo-mode='true'] body.look43-on .desk-ribbon {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px !important;
+    min-height: 0;
+  }
+  html[data-theme] body.look43-on .desk-ribbon-left,
+  html[data-theme] body.look43-on .desk-ribbon .ribbon-diamond,
+  html[data-theme] body.look43-on .desk-ribbon .ribbon-divider {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on .desk-ribbon-right {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 0 !important;
+    white-space: nowrap;
+  }
+  html[data-theme] body.look43-on .desk-ribbon-right::before {
+    content: "SNAPSHOT · NOT LIVE";
+    font: 700 11px/1.2 var(--sans);
+    letter-spacing: .04em;
+    color: var(--quiet);
+  }
+  html[data-theme][data-quote-source='live'] body.look43-on .desk-ribbon-right::before {
+    content: "LIVE · CACHED";
+  }
+  html[data-theme] body.look43-on .desk-ribbon-right #desk-session-label {
+    font: 700 11px/1.2 var(--sans) !important;
+    letter-spacing: .04em;
+    color: var(--quiet) !important;
+    white-space: nowrap;
+  }
+  html[data-theme] body.look43-on .look43-rail,
+  html[data-demo-mode='true'] body.look43-on .look43-rail {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    justify-content: stretch;
+    align-items: stretch;
+    width: 100%;
+    height: auto !important;
+    min-height: 64px;
+    padding: 4px 2px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  html[data-theme] body.look43-on .look43-rail button,
+  html[data-demo-mode='true'] body.look43-on .look43-rail button {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 52px !important;
+    padding: 4px 1px 6px !important;
+    overflow: visible;
+  }
+  html[data-demo-mode='true'] body.look43-on .look43-rail button::after {
+    max-width: 100% !important;
+    font: 650 8px/1.05 var(--sans) !important;
+    letter-spacing: -.03em;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  html[data-theme] body.look43-on .page-scroll,
+  html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
+  html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
+  html[data-theme] body.look43-on .main .page-scroll {
+    padding-bottom: 96px !important;
+  }
+}

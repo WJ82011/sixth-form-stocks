@@ -314,7 +314,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
       if(id===sequence)adoptNews(liveNews);
      }catch(_){/* keep labelled DEMO desk pack if Finnhub news fails */}
     }
-    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Saved data checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
+    lastRenderKey='';memory();renderAll();if(!busy)$('desk-status').textContent='Desk checked '+time(r.asOf)+'. Source dates stay visible on each card.';}catch(error){if(id===sequence)$('desk-status').textContent='Saved briefing data could not be read: '+error.message;}finally{if(request===task)request=null}})();request=task;return task;
  }
  function setMode(next){
   if(!['briefing','stock','advanced'].includes(next))return;
@@ -322,6 +322,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   mode=next;document.body.dataset.deskMode=next;$('desk-page-title').innerHTML=next==='briefing'?'Daily briefing':next==='stock'?'Company overview':'Research workspace';$('desk-briefing').hidden=next!=='briefing';$('desk-stock').hidden=next!=='stock';$('desk-legacy').hidden=next!=='advanced';
   document.querySelectorAll('[data-desk-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.deskMode===next)));
   window.dispatchEvent(new CustomEvent('marketdesk:edition-change',{detail:{edition:document.body.dataset.edition}}));
+  window.Look43?.refresh?.();
   memory();requestAnimationFrame(()=>{if(next!=='briefing')drawChart()});
  }
  function selected(){if(!ready)return;if(mode!=='advanced')setMode('stock');reload();if(E.configured&&Date.now()-(refreshAttempts.get(E.selected)||0)>600000)Promise.resolve().then(()=>refresh('company'));}
@@ -458,7 +459,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  // and terminal.js moveChart must see a finished Desk (not a TDZ / missing binding).
  // IMPORTANT: do not name this binding `api` — that shadows the global fetch helper
  // used by reload()/downloadImport() and caused "api is not a function" on Overview.
- const deskApi={open,memory,selected,reload,historyChanged,chartMount,revealSelected:()=>safeScroll(mode==='advanced'?$('main-chart-panel'):$('desk-company-name'))};
+ const deskApi={open,memory,selected,reload,historyChanged,chartMount,setMode,revealSelected:()=>safeScroll(mode==='advanced'?$('main-chart-panel'):$('desk-company-name'))};
  const boot=()=>{if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();};
  queueMicrotask(boot);
  return deskApi;
