@@ -160,7 +160,11 @@
         // Prefix CHART · so tutors do not read the badge as labelling the large quote price.
         const series =
           (typeof E !== 'undefined' && E.chartSource) || el.textContent || '';
-        const asOf=(String(series).match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
+        const lastPt=(typeof E !== 'undefined' && E.chartPoints?.at) ? E.chartPoints.at(-1) : null;
+        const plotted=lastPt&&Number.isFinite(Number(lastPt.t))
+          ? new Date(Number(lastPt.t)<1e12?Number(lastPt.t)*1000:Number(lastPt.t)).toISOString().slice(0,10)
+          : '';
+        const asOf=plotted||(String(series).match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
         const asOfBit=asOf?(' · AS OF '+asOf):'';
         const liveDaily = /CHART · LIVE CACHED EOD|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES|LIVE · CACHED DAILY CLOSES/i.test(series);
         const daily = liveDaily || /DAILY CLOSES|BUNDLED DEMO DAILY/i.test(series);
