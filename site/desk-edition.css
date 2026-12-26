@@ -1675,3 +1675,236 @@ html[data-theme] body.look43-on .desk-ribbon {
     padding-bottom: 96px !important;
   }
 }
+
+/* Company view pass — simpler header, flatter chart, direct research links. */
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #desk-company-symbol {
+  display: none !important;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  align-items: start;
+  margin: 0 0 8px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--rule);
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero .desk-company-top,
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #overview-chart-price {
+  grid-column: 1;
+  justify-self: start;
+  text-align: left;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #desk-company-name {
+  font: 500 clamp(28px, 3vw, 40px)/1.08 var(--book) !important;
+  letter-spacing: -.045em !important;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #overview-chart-price {
+  margin: 6px 0 0 !important;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero .chart-price-meta {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+html[data-theme] body.look43-on .desk-source-details,
+html[data-theme] body.look43-on .desk-chart-tools {
+  margin: 0 0 12px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on .desk-source-details summary {
+  color: var(--quiet) !important;
+  font: 600 12px/1.4 var(--sans);
+  cursor: pointer;
+}
+html[data-theme] body.look43-on .desk-source-details-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: 12px;
+  line-height: 1.55;
+}
+html[data-theme] body.look43-on .desk-source-details #desk-status,
+html[data-theme] body.look43-on .desk-source-details #desk-quote-date {
+  margin: 0 !important;
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount #main-chart-panel {
+  border: 0 !important;
+  border-top: 1px solid var(--rule) !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 10px 0 8px !important;
+  box-shadow: none !important;
+}
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .chart-wrap {
+  height: 420px !important;
+  margin-top: 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .panel-head {
+  justify-content: flex-start;
+  margin-bottom: 4px !important;
+}
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-chart-source {
+  text-transform: none !important;
+  letter-spacing: .01em !important;
+  font-weight: 600 !important;
+}
+html[data-theme] body.look43-on .desk-more-ranges,
+html[data-theme] body.look43-on .desk-more-ranges[hidden] {
+  display: none !important;
+}
+html[data-theme] body.look43-on .desk-chart-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 4px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount #overview-ranges {
+  display: flex !important;
+  flex: 0 1 auto;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 4px 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-bottom: 0 !important;
+}
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .chart43-series,
+html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .look43-series {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin: 0 0 0 auto;
+  padding: 2px;
+}
+html[data-theme] body.look43-on[data-edition="signal"] #chart43-tools[hidden] {
+  display: none !important;
+}
+html[data-theme] body.look43-on .desk-chart-tools {
+  margin: 10px 0 4px;
+}
+html[data-theme] body.look43-on .desk-chart-tools summary,
+html[data-theme] body.look43-on .desk-source-details summary {
+  color: var(--quiet) !important;
+  font: 600 12px/1.4 var(--sans);
+  cursor: pointer;
+}
+html[data-theme] body.look43-on .desk-chart-tools-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+html[data-theme] body.look43-on .desk-chart-tools .chart-research-toolbar,
+html[data-theme] body.look43-on .desk-chart-tools #desk-range-hint,
+html[data-theme] body.look43-on .desk-chart-tools #chart43-status {
+  flex: 1 1 100%;
+}
+html[data-theme] body.look43-on .focus-research-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 18px 14px;
+}
+html[data-theme] body.look43-on .focus-research-link {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font: 600 15px/1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+html[data-theme] body.look43-on .focus-research-link:hover {
+  color: var(--pine) !important;
+}
+html[data-theme] body.look43-on .focus-research-links small {
+  display: block;
+  margin-top: 12px;
+  color: var(--quiet) !important;
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (min-width: 901px) {
+  html[data-theme] body.look43-on .desk-chart-primary {
+    flex-wrap: nowrap;
+  }
+  html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount #overview-ranges {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(220px, .9fr);
+    align-items: end;
+    gap: 8px 24px;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #overview-chart-price {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+    margin: 0 !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero .chart-price-meta {
+    justify-content: flex-end;
+  }
+  html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount #overview-ranges {
+    display: flex !important;
+  }
+}
+@media (max-width: 900px) {
+  html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .chart-wrap {
+    height: 280px !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #desk-company-name {
+    font-size: 26px !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges {
+    flex: 1 1 100% !important;
+    flex-wrap: nowrap !important;
+    gap: 4px 10px !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges.is-more-open {
+    flex-wrap: wrap !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #desk-chart-primary #desk-more-ranges {
+    margin-right: auto;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="2Y"]:not(.active),
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="5Y"]:not(.active),
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="10Y"]:not(.active) {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #desk-more-ranges {
+    display: inline-flex !important;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--quiet) !important;
+    font: 650 12px/1.2 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+}

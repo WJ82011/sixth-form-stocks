@@ -170,8 +170,175 @@ let syncing=false;
   if(!status)return;
   status.classList.add('desk-checked');
   const stockMode=document.body.dataset.deskMode==='stock'&&document.body.dataset.edition!=='professional';
-  if(stockMode&&hero){if(status.parentNode!==hero)hero.append(status)}
+  const sourceBody=document.querySelector('#desk-source-details .desk-source-details-body');
+  if(stockMode&&sourceBody){if(status.parentNode!==sourceBody)sourceBody.append(status)}
+  else if(stockMode&&hero){if(status.parentNode!==hero)hero.append(status)}
   else if(start&&status.parentNode!==start)start.append(status);
+ }
+ function placeSourceDetails(hero){
+  if(!hero)return;
+  let details=document.getElementById('desk-source-details');
+  if(!details){
+    details=document.createElement('details');
+    details.id='desk-source-details';
+    details.className='desk-details desk-source-details';
+    details.innerHTML='<summary>Source details</summary><div class="desk-source-details-body"></div>';
+  }
+  const stockMode=document.body.dataset.deskMode==='stock'&&document.body.dataset.edition!=='professional';
+  if(!stockMode){
+    details.hidden=true;
+    return;
+  }
+  details.hidden=false;
+  if(details.previousElementSibling!==hero)hero.after(details);
+  const body=details.querySelector('.desk-source-details-body');
+  const quoteDate=document.getElementById('desk-quote-date');
+  if(body&&quoteDate&&quoteDate.parentNode!==body)body.append(quoteDate);
+  placeDeskStatus(hero);
+  paintChartSource();
+ }
+ function companyStockMode(){
+  return document.body.dataset.deskMode==='stock'&&document.body.dataset.edition!=='professional';
+ }
+ function chartDayLabel(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return '';
+  return new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ }
+ function shortChartSource(full){
+  const text=String(full||'').trim();
+  if(!text||/^Loading\b/i.test(text)||/^AWAITING DATA$/i.test(text))return text;
+  const iso=(text.match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
+  const day=chartDayLabel(iso);
+  const through=day?' through '+day:'';
+  if(/LIVE CACHED EOD|LIVE CACHED DAILY CLOSES|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES/i.test(text)&&!/DEMO DAILY/i.test(text))return 'Live closes'+through;
+  if(/DEMO DAILY|BUNDLED DEMO|DEMO OBSERVATIONS|DEMO CLOSES/i.test(text))return 'Demo closes'+through;
+  if(/LIVE/i.test(text))return 'Live closes'+through;
+  return text;
+ }
+ function paintChartSource(){
+  const source=document.getElementById('overview-chart-source');
+  if(!source)return;
+  const current=String(source.textContent||'').trim();
+  if(!companyStockMode()){
+    if(source.dataset.fullSource&&current!==source.dataset.fullSource)source.textContent=source.dataset.fullSource;
+    return;
+  }
+  const alreadyShort=/^(Demo|Live) closes\b/i.test(current);
+  const full=alreadyShort&&source.dataset.fullSource?source.dataset.fullSource:current;
+  if(full&&!/^(Demo|Live) closes\b/i.test(full))source.dataset.fullSource=full;
+  const short=shortChartSource(source.dataset.fullSource||full);
+  if(short&&source.textContent!==short)source.textContent=short;
+  const body=document.querySelector('#desk-source-details .desk-source-details-body');
+  if(!body)return;
+  let note=document.getElementById('desk-chart-provenance');
+  if(!note){
+    note=document.createElement('p');
+    note.id='desk-chart-provenance';
+    note.className='desk-source';
+  }
+  const provenance=source.dataset.fullSource||'';
+  if(note.textContent!==provenance)note.textContent=provenance;
+  note.hidden=!provenance;
+  if(note.parentNode!==body)body.prepend(note);
+ }
+ function placeMoreRanges(){
+  const ranges=document.getElementById('overview-ranges');
+  if(!ranges)return;
+  let more=document.getElementById('desk-more-ranges');
+  if(!more){
+    more=document.createElement('button');
+    more.type='button';
+    more.id='desk-more-ranges';
+    more.className='desk-more-ranges';
+    more.textContent='More ranges';
+    more.setAttribute('aria-expanded','false');
+    more.setAttribute('aria-controls','overview-ranges');
+    more.addEventListener('click',()=>{
+      const open=!ranges.classList.contains('is-more-open');
+      ranges.classList.toggle('is-more-open',open);
+      more.setAttribute('aria-expanded',String(open));
+    });
+  }
+  const stock=companyStockMode();
+  more.hidden=!stock;
+  if(!stock){
+    ranges.classList.remove('is-more-open');
+    more.setAttribute('aria-expanded','false');
+  }
+  const host=document.getElementById('desk-chart-primary')||ranges;
+  if(more.parentNode!==host)ranges.after(more);
+  more.querySelector?.('.desk-range-caption')?.remove?.();
+  more.removeAttribute?.('title');
+  more.removeAttribute?.('aria-describedby');
+  more.setAttribute?.('aria-label','More ranges');
+ }
+ function restoreChartChrome(){
+  const panel=document.getElementById('main-chart-panel');
+  if(!panel)return;
+  const tray=document.getElementById('desk-chart-tools');
+  const headRight=panel.querySelector('.chart-head-right');
+  const expand=document.getElementById('chart-expand');
+  if(expand&&headRight&&expand.parentNode!==headRight)headRight.append(expand);
+  let bar=document.getElementById('chart43-tools');
+  const ranges=document.getElementById('overview-ranges');
+  if(!bar&&ranges){
+    bar=document.createElement('div');
+    bar.id='chart43-tools';
+    bar.className='chart43-tools';
+    ranges.after(bar);
+  }
+  if(bar){
+    for(const id of ['chart43-reset','chart43-live','chart43-pin','chart43-shortcuts','chart43-status']){
+      const node=document.getElementById(id);
+      if(node&&node.parentNode!==bar)bar.append(node);
+    }
+    if(ranges&&bar.previousElementSibling!==ranges)ranges.after(bar);
+  }
+  const plot=panel.querySelector('.chart-wrap');
+  const research=panel.querySelector('.chart-research-toolbar');
+  const hint=document.getElementById('desk-range-hint');
+  const primary=document.getElementById('desk-chart-primary');
+  if(primary&&ranges&&ranges.parentNode===primary)primary.before(ranges);
+  if(plot&&research&&research.parentNode!==panel)plot.after(research);
+  if(research&&hint&&hint.parentNode!==panel)research.after(hint);
+  if(primary)primary.hidden=true;
+  if(tray)tray.hidden=true;
+  const more=document.getElementById('desk-more-ranges');
+  if(more)more.hidden=true;
+  document.getElementById('overview-ranges')?.classList.remove('is-more-open');
+  paintChartSource();
+ }
+ function groupChartTools(){
+  const panel=document.getElementById('main-chart-panel');
+  const plot=panel?.querySelector('.chart-wrap');
+  if(!panel||!plot)return;
+  if(document.body.dataset.edition==='professional'){
+    restoreChartChrome();
+    return;
+  }
+  let tray=document.getElementById('desk-chart-tools');
+  if(!tray){
+    tray=document.createElement('details');
+    tray.id='desk-chart-tools';
+    tray.className='desk-details desk-chart-tools';
+    tray.innerHTML='<summary>Chart tools</summary><div class="desk-chart-tools-body"></div>';
+  }
+  tray.hidden=false;
+  if(tray.previousElementSibling!==plot)plot.after(tray);
+  const body=tray.querySelector('.desk-chart-tools-body');
+  if(!body)return;
+  for(const node of [
+    document.getElementById('chart-expand'),
+    document.getElementById('chart43-reset'),
+    document.getElementById('chart43-live'),
+    document.getElementById('chart43-pin'),
+    document.getElementById('chart43-shortcuts'),
+    document.getElementById('chart43-status'),
+    document.getElementById('desk-range-hint'),
+    panel.querySelector('.chart-research-toolbar')
+  ]) if(node&&node.parentNode!==body)body.append(node);
+  const bar=document.getElementById('chart43-tools');
+  if(bar)bar.hidden=true;
  }
  function placeChartControls(){
   const panel=document.getElementById('main-chart-panel');
@@ -180,26 +347,26 @@ let syncing=false;
   if(!panel||!plot||!ranges)return;
   const price=document.getElementById('overview-chart-price');
   if(document.body.dataset.edition==='professional'){
+    restoreChartChrome();
     if(price&&price.parentNode===panel&&ranges.previousElementSibling!==price)price.after(ranges);
     return;
   }
-  const compact=window.matchMedia('(max-width: 900px)').matches;
-  if(compact){
-    if(ranges.previousElementSibling!==plot)plot.after(ranges);
-    const series=panel.querySelector('.look43-series, .chart43-series');
-    const quoteDate=document.getElementById('desk-quote-date');
-    if(series&&series.previousElementSibling!==ranges)ranges.after(series);
-    if(quoteDate&&quoteDate.previousElementSibling!==(series||ranges))(series||ranges).after(quoteDate);
-  }else{
-    const head=panel.querySelector('.panel-head');
-    if(head&&ranges.previousElementSibling!==head)head.after(ranges);
-    const hint=document.getElementById('desk-range-hint');
-    const quoteDate=document.getElementById('desk-quote-date');
-    if(hint&&quoteDate&&quoteDate.previousElementSibling!==hint)hint.after(quoteDate);
-    const tools=document.getElementById('chart43-tools');
-    const series=panel.querySelector('.look43-series, .chart43-series');
-    if(tools&&series&&series.parentNode!==tools)tools.append(series);
+  const head=panel.querySelector('.panel-head');
+  let primary=document.getElementById('desk-chart-primary');
+  if(!primary){
+    primary=document.createElement('div');
+    primary.id='desk-chart-primary';
+    primary.className='desk-chart-primary';
   }
+  primary.hidden=false;
+  if(head&&primary.previousElementSibling!==head)head.after(primary);
+  if(ranges.parentNode!==primary)primary.append(ranges);
+  const series=panel.querySelector('#chart43-series, .chart43-series');
+  if(series&&series.parentNode!==primary)primary.append(series);
+  if(plot.previousElementSibling!==primary)primary.after(plot);
+  placeMoreRanges();
+  groupChartTools();
+  paintChartSource();
  }
  function cueMobileNav(){
   const nav=document.querySelector('.look43-desk-nav');
@@ -268,9 +435,9 @@ let syncing=false;
   if(!stock||!company||!mount)return;
   const details=company.querySelector('.desk-details');
   const about=document.getElementById('desk-company-about');
-  const source=document.getElementById('desk-company-description-source');
+  const descriptionSource=document.getElementById('desk-company-description-source');
   if(details&&about&&about.parentNode!==details)details.insertBefore(about,details.firstChild.nextSibling);
-  if(details&&source&&source.parentNode!==details)about?.after(source);
+  if(details&&descriptionSource&&descriptionSource.parentNode!==details)about?.after(descriptionSource);
   let hero=document.getElementById('desk-quote-hero');
   if(!hero){
     hero=document.createElement('div');
@@ -280,13 +447,15 @@ let syncing=false;
   const top=document.querySelector('#desk-quote-hero .desk-company-top')||company.querySelector('.desk-company-top');
   if(top&&top.parentNode!==hero)hero.append(top);
   placeQuotePrice(hero);
-  placeDeskStatus(hero);
   if(tools){if(tools.nextElementSibling!==hero)tools.after(hero)}
   else if(typeof stock.insertBefore==='function'&&stock.firstElementChild!==hero)stock.insertBefore(hero,stock.firstChild);
   else if(hero.parentNode!==stock&&typeof stock.append==='function')stock.append(hero);
+  placeSourceDetails(hero);
+  const source=document.getElementById('desk-source-details');
   const layout=document.querySelector('.focus-chart-layout');
-  if(layout&&hero.nextElementSibling!==layout)hero.after(layout);
-  if(company.parentNode===stock&&(layout||hero).nextElementSibling!==company)(layout||hero).after(company);
+  const afterHero=source&&!source.hidden?source:hero;
+  if(layout&&afterHero.nextElementSibling!==layout)afterHero.after(layout);
+  if(company.parentNode===stock&&(layout||afterHero).nextElementSibling!==company)(layout||afterHero).after(company);
   placeChartControls();
   cueMobileNav();
   paintSnapshotDate();
@@ -317,6 +486,8 @@ let syncing=false;
   if(price)new MutationObserver(paintSnapshotDate).observe(price,{childList:true,subtree:true});
   const feed=document.getElementById('look43-feed');
   if(feed)new MutationObserver(paintSnapshotDate).observe(feed,{childList:true,subtree:true});
+  const chartSource=document.getElementById('overview-chart-source');
+  if(chartSource)new MutationObserver(paintChartSource).observe(chartSource,{childList:true,characterData:true,subtree:true});
   window.Desk68?.regroup();
   const tools=document.getElementById('focus-tools-dialog'),grid=document.getElementById('focus-tools-grid');let opener;
   function close(){tools.close();opener?.focus({preventScroll:true})}
@@ -392,7 +563,15 @@ let syncing=false;
     window.setTimeout(arrangeCompanyFocus,1600);
     window.setTimeout(arrangeCompanyFocus,3200);
   }
-  const ai=document.createElement('article');ai.className='focus-intelligence';ai.innerHTML='<p class="desk-eyebrow">MARKET DESK INTELLIGENCE</p><h2>A clearer view of your company.</h2><p>Explore recorded price moves, ask about a company or read the evidence behind an answer.</p><button type="button" class="primary-btn">Ask Intelligence ↗</button><small>Answers depend on available sources. Forecasts can be wrong.</small>';ai.querySelector('button').addEventListener('click',()=>changeView('intelligence'));context.append(ai);const healthButton=document.createElement('button');healthButton.type='button';healthButton.className='ghost-btn focus-health-link';healthButton.textContent='Explore financial health ↗';healthButton.addEventListener('click',()=>{openStockResearch('company')});ai.append(healthButton);
+  const ai=document.createElement('nav');ai.className='focus-intelligence focus-research-links';ai.setAttribute('aria-label','Company research');
+  const links=[
+    ['Company brief',()=>{if(typeof openStockResearch==='function')openStockResearch('intelligence');else changeView('intelligence')}],
+    ['Financial health',()=>{if(typeof openStockResearch==='function')openStockResearch('company');else changeView('company')}],
+    ['Ask Intelligence',()=>changeView('intelligence')],
+    ['Full company research',()=>{if(typeof openStockResearch==='function')openStockResearch('company');else changeView('company')}]
+  ];
+  for(const [label,go] of links){const button=document.createElement('button');button.type='button';button.className='focus-research-link';button.textContent=label;button.addEventListener('click',go);ai.append(button)}
+  const note=document.createElement('small');note.textContent='Answers depend on available sources. Forecasts can be wrong.';ai.append(note);context.append(ai);
   const entries=document.createElement('div');entries.className='focus-entries';
   for(const [view,title,desc] of [['news','The latest context','Read publisher headlines and their dates.'],['heatmap','Your market, in colour','Explore the moves across your watchlist.'],['research','Make it your own','Keep your notes and build your research.']]){const b=document.createElement('button');b.type='button';b.className='focus-entry';const h=document.createElement('strong');h.textContent=title;const p=document.createElement('span');p.textContent=desc;b.append(h,p);b.addEventListener('click',()=>changeView(view));entries.append(b)}
   stock.append(entries);

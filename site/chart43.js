@@ -218,6 +218,8 @@ const Chart43=window.Chart43=(()=>{
       bar.querySelector('#chart43-live').onclick=backToLive;
       bar.querySelector('#chart43-pin').onclick=()=>{if(source().length)pinAt();else if(typeof toast==='function')toast('No chart prices to pin yet.')};
       bar.querySelector('#chart43-shortcuts')?.addEventListener('click',()=>document.getElementById('md-shortcuts-dialog')?.showModal?.());
+    }else if(document.body.dataset.edition!=='professional'&&document.getElementById('desk-chart-tools')){
+      /* Company view keeps Reset / Pin / Shortcuts inside Chart tools. */
     }else if(bar.previousElementSibling!==ranges&&ranges.parentNode){
       ranges.after(bar);
     }
