@@ -195,6 +195,82 @@ let syncing=false;
   const quoteDate=document.getElementById('desk-quote-date');
   if(body&&quoteDate&&quoteDate.parentNode!==body)body.append(quoteDate);
   placeDeskStatus(hero);
+  paintChartSource();
+ }
+ function companyStockMode(){
+  return document.body.dataset.deskMode==='stock'&&document.body.dataset.edition!=='professional';
+ }
+ function chartDayLabel(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return '';
+  return new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ }
+ function shortChartSource(full){
+  const text=String(full||'').trim();
+  if(!text||/^Loading\b/i.test(text)||/^AWAITING DATA$/i.test(text))return text;
+  const iso=(text.match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
+  const day=chartDayLabel(iso);
+  const through=day?' through '+day:'';
+  if(/LIVE CACHED EOD|LIVE CACHED DAILY CLOSES|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES/i.test(text)&&!/DEMO DAILY/i.test(text))return 'Live closes'+through;
+  if(/DEMO DAILY|BUNDLED DEMO|DEMO OBSERVATIONS|DEMO CLOSES/i.test(text))return 'Demo closes'+through;
+  if(/LIVE/i.test(text))return 'Live closes'+through;
+  return text;
+ }
+ function paintChartSource(){
+  const source=document.getElementById('overview-chart-source');
+  if(!source)return;
+  const current=String(source.textContent||'').trim();
+  if(!companyStockMode()){
+    if(source.dataset.fullSource&&current!==source.dataset.fullSource)source.textContent=source.dataset.fullSource;
+    return;
+  }
+  const alreadyShort=/^(Demo|Live) closes\b/i.test(current);
+  const full=alreadyShort&&source.dataset.fullSource?source.dataset.fullSource:current;
+  if(full&&!/^(Demo|Live) closes\b/i.test(full))source.dataset.fullSource=full;
+  const short=shortChartSource(source.dataset.fullSource||full);
+  if(short&&source.textContent!==short)source.textContent=short;
+  const body=document.querySelector('#desk-source-details .desk-source-details-body');
+  if(!body)return;
+  let note=document.getElementById('desk-chart-provenance');
+  if(!note){
+    note=document.createElement('p');
+    note.id='desk-chart-provenance';
+    note.className='desk-source';
+  }
+  const provenance=source.dataset.fullSource||'';
+  if(note.textContent!==provenance)note.textContent=provenance;
+  note.hidden=!provenance;
+  if(note.parentNode!==body)body.prepend(note);
+ }
+ function placeMoreRanges(){
+  const ranges=document.getElementById('overview-ranges');
+  if(!ranges)return;
+  let more=document.getElementById('desk-more-ranges');
+  if(!more){
+    more=document.createElement('button');
+    more.type='button';
+    more.id='desk-more-ranges';
+    more.className='desk-more-ranges';
+    more.textContent='More ranges';
+    more.setAttribute('aria-expanded','false');
+    more.setAttribute('aria-controls','overview-ranges');
+    more.addEventListener('click',()=>{
+      const open=!ranges.classList.contains('is-more-open');
+      ranges.classList.toggle('is-more-open',open);
+      more.setAttribute('aria-expanded',String(open));
+    });
+  }
+  const stock=companyStockMode();
+  more.hidden=!stock;
+  if(!stock){
+    ranges.classList.remove('is-more-open');
+    more.setAttribute('aria-expanded','false');
+  }
+  const host=document.getElementById('desk-chart-primary')||ranges;
+  if(more.parentNode!==host)ranges.after(more);
+  more.querySelector?.('.desk-range-caption')?.remove?.();
+  more.removeAttribute?.('title');
+  more.removeAttribute?.('aria-describedby');
+  more.setAttribute?.('aria-label','More ranges');
  }
  function restoreChartChrome(){
   const panel=document.getElementById('main-chart-panel');
@@ -227,6 +303,10 @@ let syncing=false;
   if(research&&hint&&hint.parentNode!==panel)research.after(hint);
   if(primary)primary.hidden=true;
   if(tray)tray.hidden=true;
+  const more=document.getElementById('desk-more-ranges');
+  if(more)more.hidden=true;
+  document.getElementById('overview-ranges')?.classList.remove('is-more-open');
+  paintChartSource();
  }
  function groupChartTools(){
   const panel=document.getElementById('main-chart-panel');
@@ -284,7 +364,9 @@ let syncing=false;
   const series=panel.querySelector('#chart43-series, .chart43-series');
   if(series&&series.parentNode!==primary)primary.append(series);
   if(plot.previousElementSibling!==primary)primary.after(plot);
+  placeMoreRanges();
   groupChartTools();
+  paintChartSource();
  }
  function cueMobileNav(){
   const nav=document.querySelector('.look43-desk-nav');
@@ -404,6 +486,8 @@ let syncing=false;
   if(price)new MutationObserver(paintSnapshotDate).observe(price,{childList:true,subtree:true});
   const feed=document.getElementById('look43-feed');
   if(feed)new MutationObserver(paintSnapshotDate).observe(feed,{childList:true,subtree:true});
+  const chartSource=document.getElementById('overview-chart-source');
+  if(chartSource)new MutationObserver(paintChartSource).observe(chartSource,{childList:true,characterData:true,subtree:true});
   window.Desk68?.regroup();
   const tools=document.getElementById('focus-tools-dialog'),grid=document.getElementById('focus-tools-grid');let opener;
   function close(){tools.close();opener?.focus({preventScroll:true})}

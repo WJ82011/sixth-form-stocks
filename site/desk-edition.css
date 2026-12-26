@@ -1753,6 +1753,15 @@ html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .panel-
   justify-content: flex-start;
   margin-bottom: 4px !important;
 }
+html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-chart-source {
+  text-transform: none !important;
+  letter-spacing: .01em !important;
+  font-weight: 600 !important;
+}
+html[data-theme] body.look43-on .desk-more-ranges,
+html[data-theme] body.look43-on .desk-more-ranges[hidden] {
+  display: none !important;
+}
 html[data-theme] body.look43-on .desk-chart-primary {
   display: flex;
   flex-wrap: wrap;
@@ -1867,5 +1876,35 @@ html[data-theme] body.look43-on .focus-research-links small {
   }
   html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #desk-company-name {
     font-size: 26px !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges {
+    flex: 1 1 100% !important;
+    flex-wrap: nowrap !important;
+    gap: 4px 10px !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges.is-more-open {
+    flex-wrap: wrap !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #desk-chart-primary #desk-more-ranges {
+    margin-right: auto;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="2Y"]:not(.active),
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="5Y"]:not(.active),
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges:not(.is-more-open) button[data-range="10Y"]:not(.active) {
+    display: none !important;
+  }
+  html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #desk-more-ranges {
+    display: inline-flex !important;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--quiet) !important;
+    font: 650 12px/1.2 var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
   }
 }
