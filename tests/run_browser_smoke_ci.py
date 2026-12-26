@@ -21,7 +21,7 @@ TARGET_PATTERNS = (
     'test_performance_browser.py',
     'test_company_deep_link_browser.py',
 )
-MIN_SMOKE_TESTS = 10
+MIN_SMOKE_TESTS = 11
 
 
 def main() -> int:

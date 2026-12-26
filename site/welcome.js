@@ -317,14 +317,21 @@ async function loadEdition() {
       company(match);
       if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
     } else {
-      byId('detail').hidden = true;
-      byId('name').textContent = sym || requested;
+      current = undefined;
+      const label = /^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym) ? sym : (requested.trim() || 'That ticker');
+      byId('detail').hidden = false;
+      byId('name').textContent = label;
       byId('listing').textContent = 'Not in this demo snapshot';
       byId('price').replaceChildren(element('span', 'Unavailable'));
-      status.textContent = sym + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
+      document.querySelector('#detail dl')?.replaceChildren();
+      chart.hidden = true;
+      byId('point').textContent = 'History unavailable';
+      byId('period-change').textContent = '';
+      byId('extent').textContent = '';
+      byId('story').textContent = label + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
       const desk = new URL('/index.html', location.origin);
       if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym)) desk.searchParams.set('company', sym);
-      if (params.get('demo') === '1') desk.searchParams.set('demo', '1');
+      if (new URLSearchParams(location.search).get('demo') === '1') desk.searchParams.set('demo', '1');
       byId('visit').href = desk.href;
     }
   } else {

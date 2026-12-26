@@ -135,5 +135,10 @@ const run = (s) => vm.runInContext(s, context);
   assert.equal(run('__invalidLink.kind'), 'invalid');
   assert.match(run('companyDeepLinkNotice(__invalidLink, "<bad>")'), /not a valid ticker/i);
 
+  const welcomeJs = fs.readFileSync(path.join(__dirname, '../site/welcome.js'), 'utf8');
+  assert.doesNotMatch(welcomeJs, /\bstatus\.textContent\b/, 'welcome.js must not write the browser status string');
+  assert.doesNotMatch(welcomeJs, /\bparams\.get\b/, 'welcome.js must read demo= from the page query');
+  assert.match(welcomeJs, /is not in this USD demo snapshot/);
+
   console.log('company deep-link regressions PASS');
 })();

@@ -89,6 +89,44 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_welcome_bf_b_keeps_snapshot(self):
+        """Front page ?company=BF.B must keep the snapshot and say BF.B has no saved prices."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                headless=True,
+                executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,
+                args=['--no-sandbox', '--disable-dev-shm-usage'],
+            )
+            page = browser.new_page(viewport={'width': 1280, 'height': 900})
+            page.route(
+                '**/*',
+                lambda route: route.continue_() if route.request.url.startswith(BASE.split('?')[0]) else route.abort(),
+            )
+            page.goto(
+                BASE.split('?')[0] + 'welcome.html?demo=1&company=BF.B',
+                wait_until='domcontentloaded',
+                timeout=120000,
+            )
+            page.wait_for_function(
+                '''() => {
+                  const date = document.getElementById("date")?.textContent || "";
+                  const story = document.getElementById("story")?.textContent || "";
+                  const name = document.getElementById("name")?.textContent || "";
+                  return date && date !== "Snapshot unavailable" && date !== "Saved edition"
+                    && /BF\\.B/.test(name) && /not in this USD demo snapshot/i.test(story);
+                }''',
+                timeout=60000,
+            )
+            self.assertNotEqual(page.locator('#date').inner_text().upper(), 'SNAPSHOT UNAVAILABLE')
+            self.assertIn('BF.B', page.locator('#name').inner_text())
+            self.assertRegex(page.locator('#listing').inner_text(), r'(?i)not in this demo snapshot')
+            self.assertRegex(page.locator('#price').inner_text(), r'(?i)unavailable')
+            self.assertRegex(page.locator('#story').inner_text(), r'BF\.B is not in this USD demo snapshot')
+            visit = page.locator('#visit').get_attribute('href') or ''
+            self.assertIn('company=BF.B', visit)
+            self.assertFalse(page.locator('#board').is_hidden())
+            browser.close()
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,7 @@
 # Market Desk — backlog
 
 - [x] Keep recorded crypto and quote dates, and return no chart history when only an undated price pair is available. Serverless `/api/quotes` snapshot fallback now stamps the recorded screener/snapshot time rather than the request clock, and `/api/candles` returns no history when dated bars are missing.
+- [x] Front-page `?company=` links for tickers outside the USD snapshot, such as BF.B, keep the saved briefing and say the company is not in the snapshot. Desk `?company=BF.B` still opens BF.B with blank fundamentals and no chart history.
 - [x] Preserve screener timestamps and missing fundamentals, clarify demo stats, and handle unavailable comparisons and saved selections.
 - [x] Public desk comparison on shared trading dates, with shareable selections and saved-close CSV export.
 - [x] Public market briefing, ticker search, company links and adaptive workstation design.
