@@ -16,6 +16,7 @@ const {
   prioritizeSymbols,
   DEFAULT_WATCH,
   validSymbol,
+  loadSnapshot,
 } = require(path.join(root, 'lib/quotes-api.js'));
 
 function fakeFetchFactory(handler) {
@@ -110,6 +111,8 @@ async function main() {
       assert.ok(item, sym);
       assert.equal(item.status, 'ok');
       assert.ok(item.quote && item.quote.c > 0 && item.quote.pc > 0, sym + ' needs embedded DEMO DATA quote');
+      assert.ok(Number.isInteger(item.quote.t) && item.quote.t >= 946684800, sym + ' keeps a recorded snapshot time');
+      assert.ok(item.quote.t < Math.floor(Date.now() / 1000) - 86400, sym + ' must not stamp the request clock');
     }
   }
 
@@ -393,6 +396,30 @@ async function main() {
       assert.equal(q.h, q.c);
       assert.equal(q.l, q.c);
     }
+  }
+
+  // Snapshot fallback must keep the recorded print time, not the request clock.
+  {
+    const snap = loadSnapshot(root);
+    const recordedMs = snap?.screener?.rows?.find((row) => row.symbol === 'AAPL')?.quoteTime;
+    assert.ok(recordedMs > 0, 'AAPL screener row keeps a recorded quoteTime');
+    const recordedSec = Math.floor(recordedMs / 1000);
+    const requestNow = 1_798_315_000_000;
+    const result = await handleQuotesRequest({
+      mode: 'quotes',
+      query: { symbols: 'AAPL,BRK.B' },
+      env: {},
+      cwd: root,
+      cache: new Map(),
+      now: requestNow,
+    });
+    const aaplItem = result.body.items.find((it) => it.symbol === 'AAPL');
+    const brkItem = result.body.items.find((it) => it.symbol === 'BRK.B');
+    assert.equal(aaplItem.quote.t, recordedSec);
+    assert.notEqual(aaplItem.quote.t, Math.floor(requestNow / 1000));
+    const brkMs = snap?.screener?.rows?.find((row) => row.symbol === 'BRK.B')?.quoteTime;
+    assert.equal(brkItem.quote.t, Math.floor(brkMs / 1000));
+    assert.ok(!/FINNHUB_API_KEY\s*[:=]\s*\S+/.test(JSON.stringify(result.body)));
   }
 
   console.log('quotes API tests OK · no real keys used');
