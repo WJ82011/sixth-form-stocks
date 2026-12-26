@@ -1920,3 +1920,61 @@ html[data-theme] body.look43-on .focus-research-links small {
     cursor: pointer;
   }
 }
+
+/* Keep research headings legible across the older workspace themes. */
+html[data-theme] body.look43-on .view .page-title :is(h1, h1 .accent) {
+  color: var(--ink) !important;
+  font-family: var(--book) !important;
+  letter-spacing: -.035em;
+}
+html[data-theme] body.look43-on .view .page-title :is(p, .eyebrow) {
+  color: var(--quiet) !important;
+}
+html[data-theme] body.look43-on #company43 {
+  background: var(--paper) !important;
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+}
+html[data-theme] body.look43-on #company43 :is(p, small, h2, h3, strong) {
+  color: var(--ink) !important;
+}
+@media (max-width: 800px) {
+  body.look43-on :is(#view-company, #view-learning, #view-comparison) :is(.page-actions, select, input, .compare-controls, .compare-controls > *, .range-switch) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  body.look43-on #view-comparison .compare-controls {
+    grid-template-columns: minmax(0, 1fr) !important;
+    flex-wrap: wrap;
+  }
+  body.look43-on #view-company .range-switch {
+    flex-wrap: wrap !important;
+    width: 100%;
+  }
+}
+html[data-theme] body.look43-on #company43 #company-next-event {
+  background: var(--paper) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on #company43 .company43-tabs button {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-color: var(--rule) !important;
+}
+html[data-theme] body.look43-on #company43 .company43-tabs button[aria-pressed="true"] {
+  background: #10513f !important;
+  color: white !important;
+}
+@media (max-width: 800px) {
+  html[data-theme] body.look43-on #view-company #overview-ranges {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    overflow-x: auto;
+  }
+  html[data-theme] body.look43-on #view-company #overview-ranges button {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding-inline: 0 !important;
+  }
+}

@@ -828,7 +828,7 @@ function setSelected(sym){
 }
 function companyChoices(){return [...new Set([...STOCK_DIRECTORY.map(x=>x.symbol),...E.watch,...(E.selected?[E.selected]:[])])]}
 function browseSymbols(){return [...new Set([...(E.selected?[E.selected]:[]),...E.watch])].slice(0,60)}
-function renderPickers(){if(typeof researchUpdatePickers==='function')researchUpdatePickers();for(const el of [$('company-select'),$('forecast-select')]){let current=el.value;el.replaceChildren();for(const s of companyChoices()){let op=document.createElement('option');op.value=s;op.textContent=`${s}  /  ${safeName(s)}`;el.appendChild(op)}el.value=companyChoices().includes(current)?current:(E.selected||E.watch[0]||'')}}
+function renderPickers(){if(typeof researchUpdatePickers==='function')researchUpdatePickers();for(const el of [$('company-select'),$('forecast-select')]){let current=el.id==='company-select'&&E.selected?E.selected:el.value;el.replaceChildren();for(const s of companyChoices()){let op=document.createElement('option');op.value=s;op.textContent=safeName(s)===s?s:`${s}  /  ${safeName(s)}`;el.appendChild(op)}el.value=companyChoices().includes(current)?current:(E.selected||E.watch[0]||'')}}
 function addStock(symbol,name){const sym=String(symbol||'').trim().toUpperCase();if(!safeSymbol(sym)){toast('Invalid ticker symbol.');return}if(E.watch.includes(sym)){openStock(sym);return}if(E.watch.length>=60){toast('Watchlist limit is 60 stocks. Remove a symbol first.');return}E.watch.push(sym);if(name)E.names[sym]=name;saveJSON('md-reborn-watch',E.watch);saveJSON('md-reborn-names',E.names);renderAll();loadQuotes([sym]);resubscribe();toast(sym+' added to watchlist')}
 function removeStock(sym){
   const wasSelected=E.selected===sym;
@@ -1956,8 +1956,11 @@ function drawChart(){
   const divide=forecast?X(forecast.anchor.t):pad.left+histW;
   const FX=d=>divide+(w-pad.right-divide)*d/Math.max(1,forecast?.rows?.at(-1).day||1);
   if(!points.length){
-    ctx.fillStyle='#91a3b3';ctx.font='12px -apple-system, sans-serif';ctx.textAlign='center';
-    ctx.fillText(E.chartUpdating?'Loading recorded prices…':'No recorded prices for '+E.range+' · review data coverage below',w/2,h/2);
+    ctx.fillStyle=isLight?'#31443c':'#b7c5d1';
+    ctx.font='14px -apple-system, sans-serif';
+    ctx.textAlign='center';
+    const message=E.chartUpdating?'Loading recorded prices…':'No recorded prices for '+E.range;
+    ctx.fillText(message,w/2,h/2);
     $('overview-tooltip').classList.add('hidden');return;
   }
   const sessionReference=!yIsPercent&&!replaying&&!E.sessionReplay&&typeof MarketTruth36!=='undefined'?MarketTruth36.context(E.selected,pricePoints):null;
@@ -2030,7 +2033,7 @@ function drawChart(){
     }
     const forecastPts=forecast.rows.map(r=>({t:r.day,p:r.price}));
     ctx.strokeStyle=isLight?'#8051b7':'#c59cff';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.lineJoin='round';ctx.lineCap='round';
-    if(typeof Chart43?.strokeSeries==='function'&&Chart43.strokeSeries(ctx,forecastPts,day=>FX(day),price=>Y(price)))ctx.stroke();
+    if(typeof window.Chart43?.strokeSeries==='function'&&Chart43.strokeSeries(ctx,forecastPts,day=>FX(day),price=>Y(price)))ctx.stroke();
     else{ctx.beginPath();forecast.rows.forEach((r,i)=>i?ctx.lineTo(xr(r),yr(r)):ctx.moveTo(xr(r),yr(r)));ctx.stroke()}
     ctx.setLineDash([]);
     const last=forecast.rows.at(-1);ctx.fillStyle='#c59cff';ctx.beginPath();ctx.arc(xr(last),yr(last),3.5,0,Math.PI*2);ctx.fill();
@@ -2063,7 +2066,7 @@ function drawChart(){
     // Fill stops at the price pane floor so volume has its own strip.
     const gradient=ctx.createLinearGradient(0,pad.top,0,plotBottom);
     gradient.addColorStop(0,up?'#3dd68c2e':'#ff5d7324');gradient.addColorStop(1,'#10192100');
-    const canSmooth=typeof Chart43?.strokeSeries==='function'&&typeof Chart43?.fillSeries==='function';
+    const canSmooth=typeof window.Chart43?.strokeSeries==='function'&&typeof window.Chart43?.fillSeries==='function';
     for(const seg of segments){
       if(seg.length<2)continue;
       ctx.save();
@@ -2102,7 +2105,7 @@ function drawChart(){
     ctx.save();
     ctx.strokeStyle=isLight?'#2f6fbf':'#7eb6ff';
     ctx.lineWidth=1.7;ctx.setLineDash([5,4]);ctx.lineJoin='round';ctx.lineCap='round';
-    if(typeof Chart43?.strokeSeries==='function'&&Chart43.strokeSeries(ctx,compareSeries,X,Y))ctx.stroke();
+    if(typeof window.Chart43?.strokeSeries==='function'&&Chart43.strokeSeries(ctx,compareSeries,X,Y))ctx.stroke();
     else{ctx.beginPath();compareSeries.forEach((p,i)=>i?ctx.lineTo(X(p.t),Y(p.p)):ctx.moveTo(X(p.t),Y(p.p)));ctx.stroke()}
     ctx.setLineDash([]);
     const lastC=compareSeries.at(-1);
