@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Chromium smoke for public ?company= deep links (BF.B listings-only, unknown ticker notice)."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover
+    sync_playwright = None
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / 'site'
+PORT = 8778
+BASE = f'http://127.0.0.1:{PORT}/?demo=1'
+
+
+@unittest.skipUnless(sync_playwright is not None, 'Playwright not installed')
+@unittest.skipIf(os.environ.get('PLAYWRIGHT') == '0', 'PLAYWRIGHT=0')
+class CompanyDeepLinkBrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = subprocess.Popen(
+            [sys.executable, '-m', 'http.server', str(PORT), '--bind', '127.0.0.1'],
+            cwd=SITE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        time.sleep(0.8)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.terminate()
+        cls.server.wait(timeout=5)
+
+    def _open_desk(self, page, query: str):
+        page.route(
+            '**/*',
+            lambda route: route.continue_() if route.request.url.startswith(BASE.split('?')[0]) else route.abort(),
+        )
+        page.goto(BASE + query, wait_until='domcontentloaded', timeout=120000)
+        page.wait_for_function('() => E?.initialised === true', timeout=90000)
+
+    def test_company_bf_b_direct_link(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                headless=True,
+                executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,
+                args=['--no-sandbox', '--disable-dev-shm-usage'],
+            )
+            page = browser.new_page(viewport={'width': 1280, 'height': 900})
+            self._open_desk(page, '&company=BF.B')
+            page.wait_for_function(
+                '''() => E.selected === "BF.B"
+                     && document.querySelector("#desk-stock-value")?.textContent.includes("BF.B")''',
+                timeout=60000,
+            )
+            hero = page.locator('#desk-quote-hero .desk-price, .hero-price, #overview-chart-name').first
+            text = page.locator('#view-home, #view-overview').first.inner_text(timeout=5000)
+            self.assertIn('BF.B', text)
+            self.assertRegex(text, r'—|Unavailable|NO DATA|No saved price|Waiting', text[:500])
+            note = page.locator('#overview-chart-note, #overview-chart-source').first.inner_text(timeout=5000)
+            self.assertRegex(note, r'No recorded prices|No prices plotted|AWAITING|Unavailable', note)
+            browser.close()
+
+    def test_company_unknown_ticker_notice(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                headless=True,
+                executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None,
+                args=['--no-sandbox', '--disable-dev-shm-usage'],
+            )
+            page = browser.new_page(viewport={'width': 1280, 'height': 900})
+            self._open_desk(page, '&company=ZZZZTOP')
+            page.wait_for_function(
+                '''() => {
+                  const banner = document.getElementById("global-alert")?.textContent || "";
+                  return banner.includes("ZZZZTOP") && E.selected === "AAPL";
+                }''',
+                timeout=60000,
+            )
+            banner = page.locator('#global-alert').inner_text(timeout=5000)
+            self.assertIn('ZZZZTOP', banner)
+            self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
+            browser.close()
+
+
+if __name__ == '__main__':
+    unittest.main()

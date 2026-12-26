@@ -310,9 +310,26 @@ async function loadEdition() {
   byId('browse').firstChild.textContent = 'Browse all '+stocks.length+' companies ';
   briefing();
   const requested = new URLSearchParams(location.search).get('company');
-  const match = stocks.find(stock => stock.symbol === requested);
-  company(match || stocks.find(stock => stock.symbol === 'AAPL') || stocks[0]);
-  if (match && location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
+  if (requested) {
+    const sym = requested.trim().toUpperCase();
+    const match = stocks.find(stock => stock.symbol === sym);
+    if (match) {
+      company(match);
+      if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
+    } else {
+      byId('detail').hidden = true;
+      byId('name').textContent = sym || requested;
+      byId('listing').textContent = 'Not in this demo snapshot';
+      byId('price').replaceChildren(element('span', 'Unavailable'));
+      status.textContent = sym + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
+      const desk = new URL('/index.html', location.origin);
+      if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym)) desk.searchParams.set('company', sym);
+      if (params.get('demo') === '1') desk.searchParams.set('demo', '1');
+      byId('visit').href = desk.href;
+    }
+  } else {
+    company(stocks.find(stock => stock.symbol === 'AAPL') || stocks[0]);
+  }
   switcher('.tabs',board);
   board(0);
 }
