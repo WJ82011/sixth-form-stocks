@@ -217,7 +217,9 @@ const Look43=window.Look43=(()=>{
     const professional=document.body.dataset.edition==='professional';
     let dock=document.getElementById('chart43-series');
     if(professional){dock?.remove();return}
-    const host=document.getElementById('chart43-tools')||document.getElementById('overview-ranges');
+    const ranges=document.getElementById('overview-ranges');
+    const primary=document.getElementById('desk-chart-primary');
+    const host=primary||ranges||document.getElementById('chart43-tools');
     if(!host)return;
     if(!dock){
       dock=document.createElement('div');
@@ -226,8 +228,12 @@ const Look43=window.Look43=(()=>{
       dock.setAttribute('role','group');
       dock.setAttribute('aria-label','Chart series');
       dock.innerHTML='<button type="button" data-look-series="line">Line</button><button type="button" data-look-series="candles">Candles</button>';
-      if(host.id==='chart43-tools')host.prepend(dock);else host.after(dock);
+      if(primary)primary.append(dock);else host.after(dock);
       wireToolbarButtons(dock);
+    }else if(primary&&dock.parentNode!==primary){
+      primary.append(dock);
+    }else if(!primary&&ranges&&dock.previousElementSibling!==ranges){
+      ranges.after(dock);
     }
     syncSeriesButtons();
   }
