@@ -41,7 +41,7 @@
     '/v3.css?v=6.11.0-pnl1',
     '/v43.css?v=6.9.7',
     '/evidence69.css?v=6.11.0-evidence1',
-    '/desk-edition.css?v=23',
+    '/desk-edition.css?v=24',
   ];
 
   const BUNDLES = {
