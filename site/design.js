@@ -204,16 +204,81 @@ let syncing=false;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return '';
   return new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
  }
- function shortChartSource(full){
+ function plottedCloseIso(stamp){
+  const t=Number(stamp);
+  if(!Number.isFinite(t)||t<=0)return '';
+  const ms=t<1e12?t*1000:t;
+  const iso=new Date(ms).toISOString().slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso)?iso:'';
+ }
+ function lastPlottedCloseIso(){
+  const points=typeof E!=='undefined'?E.chartPoints:null;
+  const last=points?.at?.(-1)||(Array.isArray(points)&&points.length?points[points.length-1]:null);
+  return plottedCloseIso(last?.t);
+ }
+ function firstPlottedCloseIso(){
+  const points=typeof E!=='undefined'?E.chartPoints:null;
+  const first=Array.isArray(points)&&points.length?points[0]:null;
+  return plottedCloseIso(first?.t);
+ }
+ function shortChartSource(full,iso){
   const text=String(full||'').trim();
-  if(!text||/^Loading\b/i.test(text)||/^AWAITING DATA$/i.test(text))return text;
-  const iso=(text.match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'';
-  const day=chartDayLabel(iso);
-  const through=day?' through '+day:'';
-  if(/LIVE CACHED EOD|LIVE CACHED DAILY CLOSES|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES/i.test(text)&&!/DEMO DAILY/i.test(text))return 'Live closes'+through;
-  if(/DEMO DAILY|BUNDLED DEMO|DEMO OBSERVATIONS|DEMO CLOSES/i.test(text))return 'Demo closes'+through;
-  if(/LIVE/i.test(text))return 'Live closes'+through;
+  if(!text||/^Loading\b/i.test(text))return text;
+  if(/^AWAITING DATA$/i.test(text)||/^UNAVAILABLE$/i.test(text)||/no recorded prices/i.test(text))return 'Unavailable';
+  const day=chartDayLabel(iso||lastPlottedCloseIso()||(text.match(/AS OF\s+(\d{4}-\d{2}-\d{2})/i)||[])[1]||'');
+  const dated=day?' · '+day:'';
+  if(/LIVE CACHED EOD|LIVE CACHED DAILY CLOSES|LIVE (FINNHUB|MASSIVE).*DAILY CLOSES|LIVE · CACHED DAILY CLOSES/i.test(text)&&!/DEMO DAILY/i.test(text))return 'Cached closes'+dated;
+  if(/DEMO DAILY|BUNDLED DEMO|DEMO OBSERVATIONS|DEMO CLOSES|DEMO INTRADAY/i.test(text))return 'Demo closes'+dated;
+  if(/SNAPSHOT/i.test(text))return 'Snapshot closes'+dated;
+  if(/LIVE/i.test(text))return 'Cached closes'+dated;
   return text;
+ }
+ function chartSourceWithAsOf(full,iso){
+  const text=String(full||'').trim();
+  if(!text||/^Loading\b/i.test(text)||!iso)return text;
+  if(/AS OF\s+\d{4}-\d{2}-\d{2}/i.test(text))return text.replace(/AS OF\s+\d{4}-\d{2}-\d{2}/i,'AS OF '+iso);
+  if(/CHART ·|CLOSES|DEMO|SNAPSHOT|LIVE|OBSERVATIONS/i.test(text))return text+' · AS OF '+iso;
+  return text;
+ }
+ function isShortChartSource(text){
+  return /^(Demo|Live|Cached|Snapshot) closes\b/i.test(String(text||'').trim())||/^Unavailable$/i.test(String(text||'').trim());
+ }
+ function plottedHistorySpan(){
+  const first=chartDayLabel(firstPlottedCloseIso());
+  const last=chartDayLabel(lastPlottedCloseIso());
+  return first&&last?first+' – '+last:'';
+ }
+ function historyShorterThanRange(){
+  if(typeof E==='undefined')return false;
+  const range=E.range;
+  if(!range||['1H','1D'].includes(range))return false;
+  const points=E.chartPoints||[];
+  if(points.length<2)return false;
+  const coverageText=String(document.getElementById('chart-data-coverage')?.textContent||'');
+  if(/Partial\s+\S+\s+history/i.test(coverageText))return true;
+  const last=Number(points.at?.(-1)?.t??points[points.length-1]?.t);
+  const first=Number(points[0]?.t);
+  if(!Number.isFinite(first)||!Number.isFinite(last))return false;
+  const wanted=window.ChartResearch?.dailyRangeMs?window.ChartResearch.dailyRangeMs(range,last):0;
+  return wanted>0&&first>last-wanted+14*86400000;
+ }
+ function paintChartSpan(){
+  const panel=document.getElementById('main-chart-panel');
+  const plot=panel?.querySelector('.chart-wrap');
+  if(!panel||!plot)return;
+  let span=document.getElementById('desk-chart-span');
+  if(!span){
+    span=document.createElement('p');
+    span.id='desk-chart-span';
+    span.className='desk-chart-span';
+    span.setAttribute('role','status');
+  }
+  const show=document.body.dataset.deskMode==='stock';
+  const label=show&&historyShorterThanRange()?plottedHistorySpan():'';
+  if(span.textContent!==label)span.textContent=label;
+  span.hidden=!label;
+  if(label&&span.nextElementSibling!==plot)plot.before(span);
+  else if(!span.parentNode)panel.append(span);
  }
  function paintChartSource(){
   const source=document.getElementById('overview-chart-source');
@@ -221,14 +286,18 @@ let syncing=false;
   const current=String(source.textContent||'').trim();
   if(!companyStockMode()){
     if(source.dataset.fullSource&&current!==source.dataset.fullSource)source.textContent=source.dataset.fullSource;
+    paintChartSpan();
     return;
   }
-  const alreadyShort=/^(Demo|Live) closes\b/i.test(current);
+  const alreadyShort=isShortChartSource(current);
   const full=alreadyShort&&source.dataset.fullSource?source.dataset.fullSource:current;
-  if(full&&!/^(Demo|Live) closes\b/i.test(full))source.dataset.fullSource=full;
-  const short=shortChartSource(source.dataset.fullSource||full);
+  const plotted=lastPlottedCloseIso();
+  const datedFull=chartSourceWithAsOf(full,plotted);
+  if(datedFull&&!isShortChartSource(datedFull))source.dataset.fullSource=datedFull;
+  const short=shortChartSource(source.dataset.fullSource||datedFull,plotted);
   if(short&&source.textContent!==short)source.textContent=short;
   const body=document.querySelector('#desk-source-details .desk-source-details-body');
+  paintChartSpan();
   if(!body)return;
   let note=document.getElementById('desk-chart-provenance');
   if(!note){
@@ -307,6 +376,7 @@ let syncing=false;
   if(more)more.hidden=true;
   document.getElementById('overview-ranges')?.classList.remove('is-more-open');
   paintChartSource();
+  paintChartSpan();
  }
  function groupChartTools(){
   const panel=document.getElementById('main-chart-panel');
@@ -367,6 +437,7 @@ let syncing=false;
   placeMoreRanges();
   groupChartTools();
   paintChartSource();
+  paintChartSpan();
  }
  function cueMobileNav(){
   const nav=document.querySelector('.look43-desk-nav');
@@ -488,6 +559,9 @@ let syncing=false;
   if(feed)new MutationObserver(paintSnapshotDate).observe(feed,{childList:true,subtree:true});
   const chartSource=document.getElementById('overview-chart-source');
   if(chartSource)new MutationObserver(paintChartSource).observe(chartSource,{childList:true,characterData:true,subtree:true});
+  const coverage=document.getElementById('chart-data-coverage');
+  if(coverage)new MutationObserver(paintChartSpan).observe(coverage,{childList:true,characterData:true,subtree:true});
+  window.MarketDeskChartCopy={shortChartSource,lastPlottedCloseIso,firstPlottedCloseIso,plottedHistorySpan,historyShorterThanRange,chartSourceWithAsOf,chartDayLabel};
   window.Desk68?.regroup();
   const tools=document.getElementById('focus-tools-dialog'),grid=document.getElementById('focus-tools-grid');let opener;
   function close(){tools.close();opener?.focus({preventScroll:true})}
