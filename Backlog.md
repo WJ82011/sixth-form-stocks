@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Carry the briefing masthead into Full Workspace with direct research navigation and a return link to the selected company.
 - [x] Add locally hosted, credited company and industry photography for all 316 research desk listings.
 - [x] Prototype the company desk with the briefing masthead, shared search and saved price history.
 - [x] Repair narrow research layouts, company selection and empty chart labels across workspace changes.

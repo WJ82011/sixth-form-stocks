@@ -240,6 +240,7 @@ function company(stock) {
   byId('price').replaceChildren('$'+fmtPrice(stock.price),element('span',fmtPct(stock.move),tone(stock.move)));
   const desk = new URL(byId('figures') ? '/index.html' : '/desk.html',location.origin);
   desk.searchParams.set('company',stock.symbol);
+  if (byId('figures')) desk.searchParams.set('workspace','1');
   if (new URLSearchParams(location.search).get('demo')==='1') desk.searchParams.set('demo','1');
   byId('visit').href = desk.href;
   const stats = document.querySelector('dl');
