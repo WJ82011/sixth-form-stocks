@@ -39,7 +39,7 @@ html[data-theme] body.look43-on #look43-top.look43-top {
   align-items: stretch;
   gap: 0;
   padding: 0;
-  background: var(--paper);
+  background: var(--paper) !important;
   border-bottom: 0;
   color: var(--ink);
 }
@@ -69,7 +69,7 @@ html[data-theme] body.look43-on #look43-brand {
   text-decoration: none;
 }
 html[data-theme] body.look43-on #look43-brand strong {
-  font: 700 clamp(24px, 2.8vw, 36px)/1 var(--book);
+  font: 700 clamp(24px, 2.8vw, 36px)/1 var(--book) !important;
   letter-spacing: -.075em;
 }
 html[data-theme] body.look43-on .look43-top-actions {
@@ -180,7 +180,7 @@ html[data-theme] body.look43-on .look43-suggest-empty p {
 
 @media (min-width: 901px) {
   html[data-theme] body.look43-on #desk-chart-mount .panel-head {
-    margin-bottom: 2px;
+    margin-bottom: 2px !important;
   }
   html[data-theme] body.look43-on #desk-chart-mount #overview-ranges {
     margin: 2px 0 0 !important;
@@ -217,7 +217,7 @@ html[data-theme] body.look43-on .look43-suggest-empty p {
     padding: 2px;
   }
   html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
-    margin-top: 4px;
+    margin-top: 4px !important;
   }
   html[data-theme] body.look43-on .desk-nav-more {
     display: none !important;
@@ -229,7 +229,7 @@ html[data-theme] body.look43-on .look43-suggest-empty p {
   html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
   html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
   html[data-theme] body.look43-on .main .page-scroll {
-    padding: calc(var(--desk-chrome-h, 160px) + 22px) max(4vw, 28px) 56px;
+    padding: calc(var(--desk-chrome-h, 160px) + 22px) max(4vw, 28px) 56px !important;
     max-width: 1320px;
     margin: 0 auto !important;
   }
@@ -237,7 +237,7 @@ html[data-theme] body.look43-on .look43-suggest-empty p {
 
 html[data-theme] body.look43-on .look43-rail {
   background: var(--panel);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on .look43-rail button {
   color: var(--quiet);
@@ -271,7 +271,7 @@ html[data-demo-mode='true'] body.look43-on .desk-ribbon {
   justify-content: space-between;
 }
 html[data-theme] body.look43-on .desk-ribbon * {
-  color: var(--quiet);
+  color: var(--quiet) !important;
 }
 
 html[data-theme] body.look43-on #view-overview .desk-start,
@@ -297,8 +297,8 @@ html[data-theme] body.look43-on[data-desk-mode="stock"] #desk-page-title {
   margin-bottom: 4px !important;
 }
 html[data-theme] body.look43-on #view-overview .desk-eyebrow {
-  color: var(--pine);
-  font: 700 11px/1.4 var(--sans);
+  color: var(--pine) !important;
+  font: 700 11px/1.4 var(--sans) !important;
   letter-spacing: .1em !important;
 }
 html[data-theme] body.look43-on #view-overview .desk-eyebrow::before {
@@ -332,7 +332,7 @@ html[data-theme] body.look43-on #view-overview .desk-mode-bar {
   margin-bottom: 14px;
 }
 html[data-theme] body.look43-on #view-overview .desk-modes {
-  background: transparent;
+  background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
   padding: 0 !important;
@@ -343,19 +343,19 @@ html[data-theme] body.look43-on #view-overview .desk-modes button {
   padding: 12px 0 !important;
   border-radius: 0 !important;
   background: transparent;
-  color: var(--quiet);
-  font: 600 14px/1.2 var(--sans);
-  box-shadow: none;
+  color: var(--quiet) !important;
+  font: 600 14px/1.2 var(--sans) !important;
+  box-shadow: none !important;
 }
 html[data-theme] body.look43-on #view-overview .desk-modes button[aria-pressed="true"] {
-  color: var(--pine);
+  color: var(--pine) !important;
   background: transparent;
-  box-shadow: inset 0 -2px var(--pine);
+  box-shadow: inset 0 -2px var(--pine) !important;
 }
 html[data-theme] body.look43-on #desk-open-heat,
 html[data-theme] body.look43-on .ghost-btn,
 html[data-theme] body.look43-on .link-btn {
-  border-radius: var(--desk-radius);
+  border-radius: var(--desk-radius) !important;
 }
 html[data-theme] body.look43-on #view-overview .desk-status {
   color: var(--quiet);
@@ -365,15 +365,15 @@ html[data-theme] body.look43-on #view-overview .desk-status {
 
 html[data-theme] body.look43-on .demo-first-run-cta {
   background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--desk-radius);
-  color: var(--ink);
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
+  color: var(--ink) !important;
   box-shadow: none;
 }
 html[data-theme] body.look43-on #demo-first-run-start {
-  background: var(--solid);
+  background: var(--solid) !important;
   color: #fff !important;
-  border-radius: 4px;
+  border-radius: 4px !important;
 }
 
 html[data-theme] body.look43-on #desk-stock .desk-stock-tools {
@@ -393,9 +393,9 @@ html[data-theme] body.look43-on .desk-stock-filter,
 html[data-theme] body.look43-on .desk-stock-panel,
 html[data-theme] body.look43-on .desk-stock-list {
   background: var(--panel);
-  border-color: var(--rule);
-  color: var(--ink);
-  border-radius: var(--desk-radius);
+  border-color: var(--rule) !important;
+  color: var(--ink) !important;
+  border-radius: var(--desk-radius) !important;
   box-shadow: none;
 }
 html[data-theme] body.look43-on .desk-stock-list [role="option"] {
@@ -409,30 +409,30 @@ html[data-theme] body.look43-on .desk-stock-list [role="option"] span {
 html[data-theme] body.look43-on #desk-stock > .desk-company {
   grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr);
   gap: 28px 40px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule) !important;
   border-radius: 0 !important;
-  background: transparent;
+  background: transparent !important;
 }
 html[data-theme] body.look43-on #desk-stock .desk-company h2,
 html[data-theme] body.look43-on #desk-company-name {
-  font: 500 clamp(32px, 3.6vw, 52px)/1.05 var(--book);
+  font: 500 clamp(32px, 3.6vw, 52px)/1.05 var(--book) !important;
   letter-spacing: -.05em !important;
   color: var(--ink);
 }
 html[data-theme] body.look43-on #desk-stock .desk-company-about {
-  font: 400 16px/1.55 var(--book);
+  font: 400 16px/1.55 var(--book) !important;
   color: var(--quiet);
   max-width: 58ch;
 }
 html[data-theme] body.look43-on #desk-stock .desk-source {
   color: var(--quiet);
-  font-size: 12px;
+  font-size: 12px !important;
 }
 html[data-theme] body.look43-on #desk-stock .desk-company > .desk-details {
   grid-column: 1 / -1;
-  background: var(--wash);
-  border: 1px solid var(--rule);
-  border-radius: var(--desk-radius);
+  background: var(--wash) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
   padding: 14px 18px;
 }
 html[data-theme] body.look43-on .desk-company-fields dt {
@@ -452,9 +452,9 @@ html[data-theme] body.look43-on .focus-chart-layout {
   align-items: start;
 }
 html[data-theme] body.look43-on #desk-chart-mount #main-chart-panel {
-  border: 1px solid var(--rule);
-  border-radius: calc(var(--desk-radius) + 6px);
-  background: var(--panel);
+  border: 1px solid var(--rule) !important;
+  border-radius: calc(var(--desk-radius) + 6px) !important;
+  background: var(--panel) !important;
   box-shadow: none;
 }
 html[data-theme] body.look43-on #desk-chart-mount .panel-head {
@@ -462,7 +462,7 @@ html[data-theme] body.look43-on #desk-chart-mount .panel-head {
   align-items: flex-end;
 }
 html[data-theme] body.look43-on #desk-chart-mount .section-tag {
-  color: var(--quiet);
+  color: var(--quiet) !important;
   letter-spacing: .1em;
 }
 html[data-theme] body.look43-on #overview-chart-name {
@@ -477,7 +477,7 @@ html[data-theme] body.look43-on #overview-chart-name span {
 }
 html[data-theme] body.look43-on #desk-chart-mount .big-price,
 html[data-theme] body.look43-on #overview-chart-price {
-  font: 500 clamp(32px, 3.4vw, 44px)/1.05 var(--book);
+  font: 500 clamp(32px, 3.4vw, 44px)/1.05 var(--book) !important;
   letter-spacing: -.04em;
   color: var(--ink);
   margin: 4px 0 16px !important;
@@ -490,7 +490,7 @@ html[data-theme] body.look43-on #overview-chart-price .chart-price-meta {
 html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
 html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
   letter-spacing: .01em;
-  font: 650 15px/1.25 var(--sans);
+  font: 650 15px/1.25 var(--sans) !important;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   padding: 0 2px;
@@ -499,18 +499,18 @@ html[data-theme] body.look43-on #desk-chart-mount .chart-price-change.positive,
 html[data-theme] body.look43-on .up,
 html[data-theme] body.look43-on .desk-up,
 html[data-theme] body.look43-on b.desk-up {
-  color: var(--desk-up);
+  color: var(--desk-up) !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount .chart-price-change.negative,
 html[data-theme] body.look43-on .down,
 html[data-theme] body.look43-on .desk-down,
 html[data-theme] body.look43-on b.desk-down {
-  color: var(--desk-down);
+  color: var(--desk-down) !important;
 }
 html[data-theme] body.look43-on #overview-key-stats {
-  background: transparent;
+  background: transparent !important;
   border: 0 !important;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--rule) !important;
   border-radius: 0 !important;
   padding: 14px 0 8px !important;
   box-shadow: none;
@@ -526,14 +526,14 @@ html[data-theme] body.look43-on #overview-chart-source,
 html[data-theme] body.look43-on .source-tag,
 html[data-theme] body.look43-on .quote-mode-badge,
 html[data-theme] body.look43-on .chart-mode-badge {
-  font: 650 10px/1.3 var(--sans);
+  font: 650 10px/1.3 var(--sans) !important;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--pine);
-  background: transparent;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  padding: 4px 8px;
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  padding: 4px 8px !important;
 }
 html[data-theme] body.look43-on .overview-key-stats-grid {
   display: grid;
@@ -559,7 +559,7 @@ html[data-theme] body.look43-on .overview-key-stat strong {
   font: 600 16px/1.3 var(--sans);
 }
 html[data-theme] body.look43-on .overview-key-stats-note {
-  color: var(--quiet);
+  color: var(--quiet) !important;
   font-size: 11px;
   line-height: 1.55;
   margin: 10px 0 0;
@@ -570,11 +570,11 @@ html[data-theme] body.look43-on .overview-range52-hi {
 }
 html[data-theme] body.look43-on .overview-range52-track {
   background: var(--wash);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on .overview-range52-track > i {
   background: var(--pine);
-  border-color: var(--paper);
+  border-color: var(--paper) !important;
   box-shadow: 0 0 0 1px var(--rule);
 }
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges,
@@ -583,41 +583,41 @@ html[data-theme] body.look43-on #overview-ranges {
   flex-wrap: wrap !important;
   gap: 4px 16px;
   padding: 0 !important;
-  background: transparent;
+  background: transparent !important;
   border: 0 !important;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule) !important;
   border-radius: 0 !important;
   overflow: visible !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button,
 html[data-theme] body.look43-on #overview-ranges button {
-  flex: 0 0 auto;
+  flex: 0 0 auto !important;
   min-width: max-content !important;
   white-space: nowrap;
   min-height: 0 !important;
   padding: 10px 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent;
-  color: var(--quiet);
-  font: 600 13px/1 var(--sans);
+  background: transparent !important;
+  color: var(--quiet) !important;
+  font: 600 13px/1 var(--sans) !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active,
 html[data-theme] body.look43-on #overview-ranges button.active {
-  color: var(--pine);
-  background: transparent;
+  color: var(--pine) !important;
+  background: transparent !important;
   box-shadow: inset 0 -2px var(--pine);
 }
 html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
-  height: 340px;
+  height: 340px !important;
   border-radius: var(--desk-radius);
-  background: color-mix(in srgb, var(--wash) 70%, var(--panel));
-  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--wash) 70%, var(--panel)) !important;
+  border: 1px solid var(--rule) !important;
 }
 html[data-theme] body.look43-on .chart-research-toolbar {
   border-top: 1px solid var(--rule);
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 12px !important;
+  padding-top: 12px !important;
   gap: 10px;
 }
 html[data-theme] body.look43-on .focus-context .focus-intelligence,
@@ -627,17 +627,17 @@ html[data-theme] body.look43-on .desk-watch-card,
 html[data-theme] body.look43-on .desk-details,
 html[data-theme] body.look43-on .surface,
 html[data-theme] body.look43-on .panel {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: calc(var(--desk-radius) + 6px);
-  color: var(--ink);
+  background: var(--panel) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: calc(var(--desk-radius) + 6px) !important;
+  color: var(--ink) !important;
   box-shadow: none;
 }
 html[data-theme] body.look43-on .focus-intelligence {
   padding: 22px;
 }
 html[data-theme] body.look43-on .focus-intelligence h2 {
-  font: 500 26px/1.2 var(--book);
+  font: 500 26px/1.2 var(--book) !important;
   letter-spacing: -.03em;
   color: var(--ink);
 }
@@ -648,10 +648,10 @@ html[data-theme] body.look43-on .focus-entry span {
 }
 html[data-theme] body.look43-on .focus-intelligence .primary-btn,
 html[data-theme] body.look43-on .primary-btn {
-  background: var(--solid);
-  border-color: var(--solid);
+  background: var(--solid) !important;
+  border-color: var(--solid) !important;
   color: #fff !important;
-  border-radius: 4px;
+  border-radius: 4px !important;
 }
 html[data-theme] body.look43-on .focus-entries {
   display: grid;
@@ -667,12 +667,12 @@ html[data-theme] body.look43-on .focus-entry strong {
 }
 html[data-theme] body.look43-on #desk-stock .desk-section-head h2,
 html[data-theme] body.look43-on #desk-briefing .desk-section-head h2 {
-  font: 500 clamp(26px, 2.4vw, 34px)/1.15 var(--book);
+  font: 500 clamp(26px, 2.4vw, 34px)/1.15 var(--book) !important;
   letter-spacing: -.035em;
   color: var(--ink);
 }
 html[data-theme] body.look43-on :is(#desk-brief-sub, .desk-story p, .desk-brief-asof, .desk-story-note p, .desk-status) {
-  color: var(--quiet);
+  color: var(--quiet) !important;
 }
 html[data-theme] body.look43-on .desk-brief-depth {
   background: var(--wash) !important;
@@ -745,7 +745,7 @@ html[data-theme] body.look43-on :is(button, a, input, summary):focus-visible {
     justify-self: start;
   }
   html[data-theme] body.look43-on #look43-brand strong {
-    font-size: 26px;
+    font-size: 26px !important;
   }
   html[data-theme] body.look43-on #look43-feed {
     max-width: 11rem;
@@ -813,26 +813,26 @@ html[data-theme] body.look43-on #look43-shortcuts {
 html[data-theme] body.look43-on .ta-desk-bar,
 html[data-theme] body.look43-on .ta-desk-toggles {
   background: var(--wash);
-  border: 1px solid var(--rule);
-  border-radius: var(--desk-radius);
+  border: 1px solid var(--rule) !important;
+  border-radius: var(--desk-radius) !important;
   color: var(--ink);
 }
 html[data-theme] body.look43-on .ta-desk-toggle {
-  background: var(--panel);
-  color: var(--ink);
-  border-radius: 999px;
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border-radius: 999px !important;
 }
 html[data-theme] body.look43-on .chart-research-toolbar .ghost-btn,
 html[data-theme] body.look43-on .chart43-tools button,
 html[data-theme] body.look43-on #desk-chart-mount .chart43-series button {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount .chart43-series button[aria-pressed="true"],
 html[data-theme] body.look43-on #desk-chart-mount .chart43-series button.active {
-  background: var(--solid);
+  background: var(--solid) !important;
   color: #fff !important;
 }
 
@@ -842,7 +842,7 @@ html[data-theme] body.look43-on #desk-chart-mount .chart43-series button.active 
     gap: 6px;
   }
   html[data-theme] body.look43-on #look43-brand strong {
-    font-size: 22px;
+    font-size: 22px !important;
   }
   html[data-theme] body.look43-on .look43-top-actions {
     gap: 4px;
@@ -892,21 +892,21 @@ html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button:ho
   box-shadow: none !important;
 }
 html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button {
-  color: var(--quiet);
+  color: var(--quiet) !important;
 }
 html[data-theme] body.look43-on #view-overview #desk-start .desk-modes button[aria-pressed="true"] {
-  color: var(--pine);
-  box-shadow: inset 0 -2px var(--pine);
+  color: var(--pine) !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges,
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button,
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active {
-  background: transparent;
+  background: transparent !important;
   border-radius: 0 !important;
 }
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges button.active {
-  color: var(--pine);
-  box-shadow: inset 0 -2px var(--pine);
+  color: var(--pine) !important;
+  box-shadow: inset 0 -2px var(--pine) !important;
 }
 html[data-demo-mode='true'] body.look43-on #desk-chart-mount #overview-ranges::after,
 html[data-theme] body.look43-on #desk-chart-mount #overview-ranges::after {
@@ -952,7 +952,7 @@ html[data-theme] body.look43-on #desk-chart-mount #overview-ranges::after {
   html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
   html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
   html[data-theme] body.look43-on .main .page-scroll {
-    padding: calc(var(--desk-chrome-h, 210px) + 18px) 16px 128px;
+    padding: calc(var(--desk-chrome-h, 210px) + 18px) 16px 128px !important;
   }
 }
 
@@ -970,7 +970,7 @@ html[data-theme] body.look43-on .look43-desk-nav button[aria-pressed="true"] {
 }
 html[data-theme] body.look43-on .desk-empty {
   background: var(--wash);
-  border: 1px dashed var(--rule);
+  border: 1px dashed var(--rule) !important;
   color: var(--ink);
 }
 html[data-theme] body.look43-on .desk-empty h3,
@@ -981,12 +981,12 @@ html[data-theme] body.look43-on .desk-empty p {
   color: var(--quiet);
 }
 html[data-theme] body.look43-on :is(.chart-story, .chart-note, .small-note, .chart-observed-summary, #overview-chart-note, .forecast-legend, #chart-forecast-legend, #desk-range-hint, #chart43-status, .overview-key-stats-note, .chart-data-coverage, #research-stock-freshness) {
-  color: var(--quiet);
-  background: transparent;
-  border-color: var(--rule);
+  color: var(--quiet) !important;
+  background: transparent !important;
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on :is(#desk-range-hint, .chart-note, #overview-chart-note) {
-  background: var(--wash);
+  background: var(--wash) !important;
 }
 html[data-theme] body.look43-on #chart43-status {
   background: transparent;
@@ -994,9 +994,9 @@ html[data-theme] body.look43-on #chart43-status {
 }
 html[data-theme] body.look43-on .mdi-chart,
 html[data-theme] body.look43-on .chart-story .mdi-chart {
-  background: var(--wash);
+  background: var(--wash) !important;
   color: var(--ink);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on .mdi-chart p {
   color: var(--quiet) !important;
@@ -1144,19 +1144,19 @@ html[data-theme] body.look43-on #look43-top .look43-desk-nav button:not(#look43-
 }
 
 html[data-theme] body.look43-on :is(.ta-desk-honesty, .ta-desk-legend, .chart-scale-note, .annotate60-label, .annotate60-status, .chart-story > summary, #chart-forecast-legend) {
-  color: var(--ink);
+  color: var(--ink) !important;
 }
 html[data-theme] body.look43-on .ta-desk-toggle,
 html[data-theme] body.look43-on .ta-desk-toggle.is-on,
 html[data-theme] body.look43-on .ta-desk-toggle[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--panel);
+  color: var(--ink) !important;
+  background: var(--panel) !important;
 }
 html[data-theme] body.look43-on .overview-annotate-tools .annotate60-overview,
 html[data-theme] body.look43-on #annotate60 button {
   background: var(--panel);
-  color: var(--ink);
-  border-color: var(--rule);
+  color: var(--ink) !important;
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on[data-edition="professional"] :is(.pd-method button, .pd-tabs button, .pd-note, .pd-fact, .pd-macro-row) {
   background: var(--wash) !important;
@@ -1227,10 +1227,10 @@ html[data-theme] body.look43-on .movers-badge-session {
 }
 html[data-theme] body.look43-on .focus-health-link,
 html[data-theme] body.look43-on #view-overview .ghost-btn {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
 }
 html[data-theme] body.look43-on[data-edition="professional"] .pd-tools button:hover {
   background: var(--wash) !important;
@@ -1252,7 +1252,7 @@ html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-mod
 }
 html[data-theme] body.look43-on[data-desk-mode="stock"] #view-overview .desk-modes button {
   padding: 6px 0 !important;
-  font-size: 13px;
+  font-size: 13px !important;
 }
 html[data-theme] body.look43-on .tutor-walkthrough[hidden] {
   display: none !important;
@@ -1280,7 +1280,7 @@ html[data-theme] body.look43-on .desk-quote-hero .desk-company-top {
   align-items: flex-end;
 }
 html[data-theme] body.look43-on .desk-quote-hero #desk-company-name {
-  font: 500 clamp(28px, 3.2vw, 44px)/1.05 var(--book);
+  font: 500 clamp(28px, 3.2vw, 44px)/1.05 var(--book) !important;
   letter-spacing: -.05em !important;
   margin: 0;
 }
@@ -1305,7 +1305,7 @@ html[data-theme] body.look43-on .desk-quote-hero .desk-snapshot-date {
   color: var(--pine);
 }
 html[data-theme] body.look43-on .desk-quote-hero .chart-price-change.positive {
-  color: var(--desk-up);
+  color: var(--desk-up) !important;
 }
 html[data-theme] body.look43-on .desk-quote-hero .chart-price-change.negative {
   color: var(--desk-down) !important;
@@ -1339,7 +1339,7 @@ html[data-theme] body.look43-on #desk-chart-mount .panel-head {
   margin-bottom: 8px;
 }
 html[data-theme] body.look43-on #desk-chart-mount #main-chart-panel {
-  padding: 14px 16px 12px;
+  padding: 14px 16px 12px !important;
 }
 html[data-theme] body.look43-on .desk-secondary-tools {
   margin: 22px 0 8px;
@@ -1354,8 +1354,8 @@ html[data-theme] body.look43-on .desk-secondary-tools .v3-entry-links {
   width: 100%;
 }
 html[data-theme] body.look43-on .desk-ribbon {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
 }
 
 @media (max-width: 900px) {
@@ -1374,13 +1374,13 @@ html[data-theme] body.look43-on .desk-ribbon {
     justify-content: flex-start;
   }
   html[data-theme] body.look43-on .desk-quote-hero #desk-company-name {
-    font-size: 26px;
+    font-size: 26px !important;
   }
   html[data-theme] body.look43-on #desk-chart-mount .chart-wrap {
-    height: 220px;
+    height: 220px !important;
   }
   html[data-theme] body.look43-on .look43-mast {
-    padding: 6px 14px 4px;
+    padding: 6px 14px 4px !important;
   }
   html[data-theme] body.look43-on .look43-desk-nav {
     grid-column: 1 / -1;
@@ -1439,14 +1439,14 @@ html[data-theme] body.look43-on .desk-ribbon {
   }
   html[data-theme] body.look43-on .desk-quote-hero .chart-price-change,
   html[data-theme] body.look43-on #overview-chart-price .chart-price-change {
-    font-size: 14px;
+    font-size: 14px !important;
   }
   html[data-theme] body.look43-on .page-scroll,
   html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
   html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
   html[data-theme] body.look43-on .main .page-scroll {
-    padding-top: calc(var(--desk-chrome-h, 150px) + 8px);
-    padding-bottom: 88px;
+    padding-top: calc(var(--desk-chrome-h, 150px) + 8px) !important;
+    padding-bottom: 88px !important;
   }
 }
 
@@ -1469,8 +1469,8 @@ html[data-theme] body.look43-on .desk-ribbon {
     font-size: 11px;
   }
   html[data-theme] body.look43-on .look43-mast {
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
   }
 }
 :root[data-theme="light"] body.look43-on[data-edition="professional"] .pd-index-cell .pd-c.up {
@@ -1495,7 +1495,7 @@ html[data-theme] body.look43-on .desk-ribbon {
     justify-self: center;
   }
   html[data-theme] body.look43-on #look43-brand strong {
-    font-size: 22px;
+    font-size: 22px !important;
   }
   html[data-theme] body.look43-on .look43-top-actions {
     display: flex !important;
@@ -1559,7 +1559,7 @@ html[data-theme] body.look43-on .desk-ribbon {
     content: "LIVE · CACHED";
   }
   html[data-theme] body.look43-on .desk-ribbon-right #desk-session-label {
-    font: 700 11px/1.2 var(--sans);
+    font: 700 11px/1.2 var(--sans) !important;
     letter-spacing: .04em;
     color: var(--quiet);
     white-space: nowrap;
@@ -1599,7 +1599,7 @@ html[data-theme] body.look43-on .desk-ribbon {
   html[data-theme] body.look43-on[data-edition="signal"] .page-scroll,
   html[data-theme] body.look43-on[data-edition="professional"] .page-scroll,
   html[data-theme] body.look43-on .main .page-scroll {
-    padding-bottom: 96px;
+    padding-bottom: 96px !important;
   }
 }
 
@@ -1623,7 +1623,7 @@ html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .
   text-align: left;
 }
 html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #desk-company-name {
-  font: 500 clamp(28px, 3vw, 40px)/1.08 var(--book);
+  font: 500 clamp(28px, 3vw, 40px)/1.08 var(--book) !important;
   letter-spacing: -.045em !important;
 }
 html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #overview-chart-price {
@@ -1638,12 +1638,12 @@ html[data-theme] body.look43-on .desk-chart-tools {
   margin: 0 0 12px;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent;
+  background: transparent !important;
   padding: 0;
   box-shadow: none;
 }
 html[data-theme] body.look43-on .desk-source-details summary {
-  color: var(--quiet);
+  color: var(--quiet) !important;
   font: 600 12px/1.4 var(--sans);
   cursor: pointer;
 }
@@ -1662,29 +1662,29 @@ html[data-theme] body.look43-on .desk-source-details #desk-quote-date {
 }
 html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount #main-chart-panel {
   border: 0 !important;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule) !important;
+  border-bottom: 1px solid var(--rule) !important;
   border-radius: 0 !important;
-  background: transparent;
+  background: transparent !important;
   padding: 10px 0 8px !important;
   box-shadow: none;
 }
 html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .chart-wrap {
-  height: 420px;
-  margin-top: 8px;
+  height: 420px !important;
+  margin-top: 8px !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent;
+  background: transparent !important;
 }
 html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .panel-head {
   justify-content: flex-start;
-  margin-bottom: 4px;
+  margin-bottom: 4px !important;
 }
 html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-chart-source {
   text-transform: none;
   letter-spacing: .01em !important;
-  font-weight: 600;
-  max-width: min(100%, 22rem);
+  font-weight: 600 !important;
+  max-width: min(100%, 22rem) !important;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1737,7 +1737,7 @@ html[data-theme] body.look43-on .desk-chart-tools {
 }
 html[data-theme] body.look43-on .desk-chart-tools summary,
 html[data-theme] body.look43-on .desk-source-details summary {
-  color: var(--quiet);
+  color: var(--quiet) !important;
   font: 600 12px/1.4 var(--sans);
   cursor: pointer;
 }
@@ -1765,7 +1765,7 @@ html[data-theme] body.look43-on .focus-research-link {
   margin: 0;
   padding: 12px 0;
   border: 0 !important;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule) !important;
   border-radius: 0 !important;
   background: transparent;
   color: var(--ink);
@@ -1779,7 +1779,7 @@ html[data-theme] body.look43-on .focus-research-link:hover {
 html[data-theme] body.look43-on .focus-research-links small {
   display: block;
   margin-top: 12px;
-  color: var(--quiet);
+  color: var(--quiet) !important;
   font-size: 11px;
   line-height: 1.5;
 }
@@ -1811,13 +1811,13 @@ html[data-theme] body.look43-on .focus-research-links small {
 }
 @media (max-width: 900px) {
   html[data-theme] body.look43-on[data-edition="signal"] #desk-chart-mount .chart-wrap {
-    height: 280px;
+    height: 280px !important;
   }
   html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] .desk-quote-hero #desk-company-name {
-    font-size: 26px;
+    font-size: 26px !important;
   }
   html[data-theme] body.look43-on[data-desk-mode="stock"][data-edition="signal"] #overview-ranges {
-    flex: 1 1 100%;
+    flex: 1 1 100% !important;
     flex-wrap: nowrap !important;
     gap: 4px 10px;
   }
@@ -1855,15 +1855,15 @@ html[data-theme] body.look43-on .view .page-title :is(h1, h1 .accent) {
   letter-spacing: -.035em;
 }
 html[data-theme] body.look43-on .view .page-title :is(p, .eyebrow) {
-  color: var(--quiet);
+  color: var(--quiet) !important;
 }
 html[data-theme] body.look43-on #company43 {
   background: var(--paper);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
   color: var(--ink);
 }
 html[data-theme] body.look43-on #company43 :is(p, small, h2, h3, strong) {
-  color: var(--ink);
+  color: var(--ink) !important;
 }
 @media (max-width: 800px) {
   body.look43-on :is(#view-company, #view-learning, #view-comparison) :is(.page-actions, select, input, .compare-controls, .compare-controls > *, .range-switch) {
@@ -1882,12 +1882,12 @@ html[data-theme] body.look43-on #company43 :is(p, small, h2, h3, strong) {
 }
 html[data-theme] body.look43-on #company43 #company-next-event {
   background: var(--paper);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on #company43 .company43-tabs button {
   background: var(--paper);
   color: var(--ink);
-  border-color: var(--rule);
+  border-color: var(--rule) !important;
 }
 html[data-theme] body.look43-on #company43 .company43-tabs button[aria-pressed="true"] {
   background: #10513f !important;
@@ -1901,7 +1901,7 @@ html[data-theme] body.look43-on #company43 .company43-tabs button[aria-pressed="
   }
   html[data-theme] body.look43-on #view-company #overview-ranges button {
     min-width: 0 !important;
-    width: 100%;
+    width: 100% !important;
     padding-inline: 0 !important;
   }
 }
