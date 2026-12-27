@@ -160,9 +160,30 @@ function showRange() {
   }
 }
 
+function renderCompanyFile(stock) {
+  byId('brief').hidden = stock.symbol !== 'AAPL';
+  byId('compare').href = '/performance.html?company=' + encodeURIComponent(stock.symbol);
+  const prices = stock.points.slice(-252).map(point => point.close);
+  const metrics = [
+    ['Market cap', stock.marketCapMillions, value => '$' + (value >= 1e6 ? (value / 1e6).toFixed(2) + 'tn' : value >= 1000 ? (value / 1000).toFixed(2) + 'bn' : value.toFixed(1) + 'm')],
+    ['Revenue growth', stock.growth, fmtPct],
+    ['Net margin', stock.margin, value => value.toFixed(1) + '%'],
+    ['High · '+prices.length+' sessions', prices.length ? Math.max(...prices) : null, value => '$' + fmtPrice(value)],
+    ['Low · '+prices.length+' sessions', prices.length ? Math.min(...prices) : null, value => '$' + fmtPrice(value)]
+  ];
+  byId('figures').replaceChildren();
+  for (const [label, value, format] of metrics) {
+    const item = document.createElement('div');
+    item.append(element('span',label),element('strong',Number.isFinite(value) ? format(value) : '—'));
+    byId('figures').append(item);
+  }
+  byId('financials').hidden = false;
+}
+
 function company(stock) {
   if (!stock) return;
   current = stock;
+  if (byId('figures')) renderCompanyFile(stock);
   const available = [...document.querySelectorAll('.ranges button')].filter(b=>Number(b.value)<=stock.points.length);
   if (stock.points.length < lengthInSessions) lengthInSessions = Number(available.at(-1)?.value || 126);
   document.querySelectorAll('.ranges button').forEach(b => {
@@ -172,7 +193,7 @@ function company(stock) {
   byId('name').textContent = stock.name;
   byId('listing').textContent = [stock.symbol,stock.exchange,'USD'].filter(Boolean).join(' · ');
   byId('price').replaceChildren('$'+fmtPrice(stock.price),element('span',fmtPct(stock.move),tone(stock.move)));
-  const desk = new URL('/index.html',location.origin);
+  const desk = new URL(byId('figures') ? '/index.html' : '/desk.html',location.origin);
   desk.searchParams.set('company',stock.symbol);
   if (new URLSearchParams(location.search).get('demo')==='1') desk.searchParams.set('demo','1');
   byId('visit').href = desk.href;
@@ -191,7 +212,7 @@ function openCompany(stock) {
   byId('research').scrollIntoView();
   byId('visit').focus({preventScroll:true});
 }
-document.querySelector('[data-ticker]').onclick = () => company(stocks.find(s=>s.symbol==='AAPL'));
+if (document.querySelector('[data-ticker]')) document.querySelector('[data-ticker]').onclick = () => company(stocks.find(s=>s.symbol==='AAPL'));
 
 function switcher(selector, callback) {
   const buttons = document.querySelectorAll(selector+' button');
@@ -280,10 +301,10 @@ function briefing() {
     if (Math.abs(s.move)<0.005) return 'holds steady';
     return (s.move>0?'gains ':'falls ')+Math.abs(s.move).toFixed(2)+'%';
   }
-  document.querySelector('h1').textContent = 'Apple '+move(apple)+' as Nvidia '+move(nvidia);
+  if (!byId('figures')) document.querySelector('h1').textContent = 'Apple '+move(apple)+' as Nvidia '+move(nvidia);
   const higher = stocks.filter(s=>s.move>0).length;
   const lower = stocks.filter(s=>s.move<0).length;
-  byId('story').textContent = 'Apple shares traded at $'+fmtPrice(apple.price)+
+  if (!byId('figures')) byId('story').textContent = 'Apple shares traded at $'+fmtPrice(apple.price)+
     ', against a previous close of $'+fmtPrice(apple.previousClose)+'. Across the '+stocks.length+
     ' stocks in this snapshot, '+higher+' rose and '+lower+' fell.';
   for (const [n,label,colour] of [[higher,'up','up'],[stocks.length-higher-lower,'flat',''],[lower,'down','down']]) {
@@ -318,6 +339,7 @@ async function loadEdition() {
       if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
     } else {
       current = undefined;
+      if (byId('figures')) byId('brief').hidden = true;
       const label = /^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym) ? sym : (requested.trim() || 'That ticker');
       byId('detail').hidden = false;
       byId('name').textContent = label;
