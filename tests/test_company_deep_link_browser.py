@@ -89,6 +89,29 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_workspace_stories(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 320, 'height': 800})
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1', wait_until='domcontentloaded')
+            page.click('[data-section=news]')
+            page.wait_for_selector('.lead-story')
+            cards = page.locator('#news-content .news-card:visible')
+            total = cards.count()
+            self.assertGreater(total, 0)
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+            page.fill('.news-toolbar input', 'no-match-for-this-text')
+            self.assertEqual(cards.count(), 0)
+            page.fill('.news-toolbar input', '')
+            page.click('[data-news-filter=live]')
+            self.assertEqual(cards.count(), 0)
+            page.click('[data-news-filter=demo]')
+            page.wait_for_selector('.lead-story')
+            self.assertEqual(cards.count(), total)
+            self.assertEqual(page.locator('.story-photo').count(), 1)
+            browser.close()
+
     def test_workspace_portfolio(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

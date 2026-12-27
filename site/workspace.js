@@ -284,3 +284,69 @@ if (new URLSearchParams(location.search).get('workspace') === '1') {
     holdings.prepend(Object.assign(document.createElement('h2'),{textContent:'Holdings'}));
   };
 }
+
+// The existing feed owns source filtering, links and publication times.
+if (new URLSearchParams(location.search).get('workspace') === '1') {
+  const feed = document.getElementById('news-content');
+  const page = document.getElementById('view-news');
+  const toolbar = page.querySelector('.news-toolbar');
+  page.querySelector('h1').textContent = 'Market news';
+  page.querySelector('.page-title .eyebrow').remove();
+  page.querySelector('.page-title p').remove();
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Search these stories';
+  search.setAttribute('aria-label','Search displayed stories by headline, summary or publisher');
+  const count = document.createElement('output');
+  count.className = 'story-count';
+  toolbar.append(search);
+  feed.before(count);
+  const photo = document.createElement('a');
+  photo.className = 'story-photo';
+  photo.target = '_blank';
+  photo.rel = 'noopener noreferrer';
+  const image = document.createElement('img');
+  image.alt = '';
+  const caption = document.createElement('span');
+  photo.append(image,caption);
+  image.onerror = ()=>photo.remove();
+
+  function matchStories(){
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    photo.remove();
+    for(const group of feed.querySelectorAll('.news-day-group')){
+      let visible = false;
+      for(const card of group.querySelectorAll('.news-card')){
+        const text = [...card.querySelectorAll('h3,p,.news-meta')].map(el=>el.textContent).join(' ');
+        card.hidden = !text.toLowerCase().includes(q);
+        card.classList.toggle('lead-story',!card.hidden && !shown);
+        if(card.hidden) continue;
+        visible = true;
+        if(!shown){
+          const title = card.querySelector('h3').textContent;
+          const symbol = card.querySelector('[data-select]')?.dataset.select || title.match(/^([A-Z.]{1,6})\s+·/)?.[1];
+          const art = deskPhotos.get(symbol) || deskPhotos.get('BLK');
+          photo.href = art.source;
+          caption.textContent = art.subject+' · '+art.credit;
+          if(image.getAttribute('src')!==art.src) image.src = art.src;
+          card.prepend(photo);
+        }
+        shown++;
+      }
+      group.hidden = !visible;
+    }
+    count.textContent = q && feed.querySelector('.news-card') ?
+      (shown ? shown+(shown===1?' matching story':' matching stories') : 'No matches. Try another search or clear the search field.') : '';
+  }
+  function formatStories(){
+    for(const badge of feed.querySelectorAll('.news-mode-badge.is-demo')){
+      const source = badge.nextSibling;
+      if(source?.nodeType === Node.TEXT_NODE) source.textContent = source.textContent.replace('via Finnhub · publisher ','').replace(' · DEMO DATA','');
+    }
+    matchStories();
+  }
+  search.addEventListener('input',matchStories);
+  new MutationObserver(formatStories).observe(feed,{childList:true});
+  formatStories();
+}

@@ -124,3 +124,43 @@ html[data-theme] body.research-edition #v3-portfolio .bar-head button[aria-press
   .research-edition #v3-portfolio #v3-p-export {font-size:12px;padding:9px}
   .research-edition #v3-p-holdings tbody th {min-height:72px}
 }
+
+.research-edition #view-news {--news-rule:1px solid var(--rule)}
+.research-edition #view-news .page-title {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px;flex-wrap:wrap}
+.research-edition #view-news .page-title h1 {margin:0!important}
+.research-edition #view-news .news-toolbar {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-top:2px solid var(--ink);padding:14px 0;margin:0;background:none}
+.research-edition #news-asof {flex:1 0 100%;margin:0;color:var(--quiet);font:400 13px/1.5 var(--sans)}
+.research-edition #view-news .news-toolbar input {max-width:100%;width:280px;min-height:40px;background:transparent;border:var(--news-rule);color:var(--ink);padding:0 12px;font:400 15px var(--sans)}
+.research-edition #news-filters {display:flex;gap:16px;flex-wrap:wrap}
+html[data-theme] body.research-edition #view-news :is(#news-refresh,#news-filters button) {border:0!important;background:transparent!important;color:var(--quiet)!important;padding:10px 0!important;font:600 13px var(--sans);border-radius:0!important}
+html[data-theme] body.research-edition #view-news #news-filters button[aria-pressed=true] {color:var(--pine)!important;box-shadow:inset 0 -2px var(--pine)}
+.research-edition #view-news #news-content {display:block}
+.research-edition #view-news #news-content [hidden] {display:none!important}
+.research-edition #view-news #news-content .news-day-heading {border-top:var(--news-rule);margin:0;padding:14px 0;color:var(--pine);font:600 13px var(--sans);letter-spacing:.04em}
+.research-edition #view-news #news-content .news-day-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:24px}
+html[data-theme] body.research-edition #view-news #news-content .news-card {display:block;padding:0 0 26px!important;border:0!important;background:none!important;box-shadow:none!important;min-width:0;overflow-wrap:anywhere}
+.research-edition #view-news #news-content .news-card h3 {font:500 clamp(24px,2.1vw,34px)/1.13 var(--book);letter-spacing:-.035em;margin:12px 0;color:var(--ink)}
+.research-edition #view-news #news-content .news-card p {font:400 15px/1.6 var(--sans);color:var(--quiet);margin:12px 0}
+.research-edition #view-news #news-content .news-card a {color:var(--pine);font:600 14px var(--sans)}
+.research-edition #view-news #news-content .news-meta {font:500 13px/1.65 var(--sans);color:var(--quiet)}
+.research-edition #view-news #news-content .lead-story {grid-column:1/-1}
+.research-edition #view-news #news-content .lead-story h3 {font-size:clamp(29px,3.35vw,52px)}
+.research-edition #view-news #news-content .story-photo {float:right;display:block;width:46%;margin:0 0 12px 4%;text-align:right;text-decoration:none}
+.story-photo img {width:100%;aspect-ratio:1.85;object-fit:cover;display:block}
+.story-photo span {display:block;margin-top:6px;font:400 12px var(--sans);color:var(--quiet)}
+.story-count:not(:empty) {display:block;padding:10px 0 20px;font-size:14px}
+@media(max-width:740px){
+  .research-edition #view-news #news-content .story-photo {width:100%;float:none;margin:0 0 12px}
+  .research-edition #view-news .news-toolbar input {width:100%}
+  .research-edition #view-news #news-content .news-day-cards {gap:0;grid-template-columns:1fr}
+  .research-edition #view-news #news-content .news-card:not([hidden])~.news-card {border-top:var(--news-rule);padding-top:14px}
+}
+.research-edition #view-news .news-toolbar:has(#news-filters) {display:flex;grid-template-columns:none}
+.research-edition #view-news #news-asof {flex-basis:100%}
+.research-edition #view-news #news-content .news-meta {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.research-edition #view-news #news-content .news-card a.story-photo {margin-top:0}
+@media(max-width:600px){
+  html[data-theme] body.research-edition #view-news #news-refresh {font-size:12px!important}
+  html[data-theme] body.research-edition #view-news .page-title h1 {font-size:30px!important}
+  .research-edition #view-news .page-title {gap:6px;margin-bottom:8px}
+}
