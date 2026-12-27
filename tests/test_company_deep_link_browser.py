@@ -321,6 +321,33 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertFalse(page.locator('.balance-history').count())
             browser.close()
 
+    def test_company_desk_responsive(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            root = BASE.split('?')[0]
+            for theme in ('light', 'dark'):
+                page = browser.new_page(color_scheme=theme, viewport={'width': 320, 'height': 800})
+                page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(root) else r.abort())
+                page.goto(root + 'desk.html?demo=1&company=AAPL', wait_until='domcontentloaded')
+                page.wait_for_selector('#graph')
+                page.wait_for_function("document.querySelector('#campus img')?.naturalWidth > 0")
+                self.assertIn('/compact/', page.locator('#campus img').evaluate('img => img.currentSrc'))
+                page.keyboard.press('Tab')
+                self.assertTrue(page.is_visible('.skip-company:focus'))
+                page.keyboard.press('Enter')
+                self.assertTrue(page.is_visible('#company-content:focus'))
+                for width in (320, 375, 390, 430, 768, 800, 801, 1024, 1440):
+                    with self.subTest(theme=theme, width=width):
+                        page.set_viewport_size({'width': width, 'height': 840})
+                        page.wait_for_function("""() => document.documentElement.scrollWidth <= innerWidth &&
+                            ['#name','#visit','#graph','#campus img','.ranges'].every(selector => {
+                                const r = document.querySelector(selector).getBoundingClientRect();
+                                return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1;
+                            })""", timeout=4000)
+                        self.assertEqual(page.locator('html').get_attribute('data-theme'), theme)
+                page.close()
+            browser.close()
+
     def test_desk_price_shortcuts(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

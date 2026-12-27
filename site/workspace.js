@@ -443,7 +443,6 @@ if (new URLSearchParams(location.search).get('workspace') === '1') {
   image.alt = '';
   const caption = document.createElement('span');
   photo.append(image,caption);
-  image.onerror = ()=>photo.remove();
 
   function matchStories(){
     const q = search.value.trim().toLowerCase();
@@ -463,7 +462,10 @@ if (new URLSearchParams(location.search).get('workspace') === '1') {
           const art = deskPhotos.get(symbol) || deskPhotos.get('BLK');
           photo.href = art.source;
           caption.textContent = art.subject+' · '+art.credit;
-          if(image.getAttribute('src')!==art.src) image.src = art.src;
+          if(image.getAttribute('src')!==art.src) {
+            photo.hidden = false;
+            loadCompanyImage(image,art,'(max-width: 720px) 92vw, 42vw');
+          }
           card.prepend(photo);
         }
         shown++;

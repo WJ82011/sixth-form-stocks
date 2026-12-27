@@ -137,3 +137,16 @@ html[data-theme=dark] .edition-desk {color-scheme:dark}
   .edition-desk :is(#visit,.tools .open,.ranges button,#extremes button) {min-height:44px}
   .edition-desk input {font-size:16px}
 }
+
+.skip-company {
+  position:fixed;
+  top:12px;
+  left:12px;
+  z-index:100;
+  padding:12px 16px;
+  background:var(--pine);
+  color:var(--paper);
+  transform:translateY(-160%);
+}
+.skip-company:focus {transform:none}
+#company-content:focus {outline:none}

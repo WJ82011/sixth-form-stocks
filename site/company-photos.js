@@ -79,10 +79,27 @@ for (const [file, subject, id, tickers] of [
 }
 deskPhotos.set('AAPL', {
   src: '/apple-park.jpg',
+  width: 1280,
   subject: 'Apple Park, Cupertino',
   credit: 'Daniel L. Lu / Wikimedia Commons',
   source: 'https://commons.wikimedia.org/wiki/File:Aerial_view_of_Apple_Park_dllu.jpg'
 });
+
+function loadCompanyImage(image, photo, sizes) {
+  const compact = '/company-photos/compact/' + photo.src.split('/').pop().replace('.jpg','.webp');
+  image.onerror = () => {
+    if (image.hasAttribute('srcset')) {
+      image.removeAttribute('srcset');
+      image.src = photo.src;
+    } else {
+      image.closest('#campus, .story-photo')?.setAttribute('hidden', '');
+    }
+  };
+  image.decoding = 'async';
+  image.sizes = sizes;
+  image.srcset = compact + ' 640w, ' + photo.src + ' ' + (photo.width || 1200) + 'w';
+  image.src = photo.src;
+}
 
 function showDeskPhoto(stock) {
   const figure = document.getElementById('campus');
@@ -95,14 +112,11 @@ function showDeskPhoto(stock) {
   image.width = 1200;
   image.height = 800;
   image.fetchPriority = 'high';
-  image.onerror = () => {
-    if (figure.contains(image)) figure.hidden = true;
-  };
   const caption = document.createElement('figcaption');
   const link = document.createElement('a');
   link.href = photo.source;
   link.textContent = photo.credit;
   caption.append(photo.subject, link);
   figure.replaceChildren(image, caption);
-  image.src = photo.src;
+  loadCompanyImage(image, photo, '(max-width: 800px) 92vw, 57vw');
 }
