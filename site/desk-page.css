@@ -129,3 +129,11 @@ footer {margin-top:28px;padding:20px 0}
   .history .ranges {width:100%;justify-content:space-between}
   .history .ranges button {min-width:48px}
 }
+
+html[data-theme=dark] .edition-desk {color-scheme:dark}
+@media(max-width:720px){
+  .edition-desk .mast {padding:10px 0}
+  .edition-desk #appearance,.edition-desk nav .search {min-width:44px;min-height:44px}
+  .edition-desk :is(#visit,.tools .open,.ranges button,#extremes button) {min-height:44px}
+  .edition-desk input {font-size:16px}
+}

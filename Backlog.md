@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Compact mobile snapshot labels and improve workspace form contrast, focus indicators and touch targets in both themes.
 - [x] Shorten workspace transitions, remove the duplicate entrance and respect reduced motion for menus and desk charts.
 - [x] Add compact mobile workspace navigation and preserve sections and companies through browser history.
 - [x] Give Full Workspace news a lead photograph, searchable stories and dated publisher links with source filters.

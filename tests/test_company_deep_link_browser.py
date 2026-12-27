@@ -95,6 +95,24 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_workspace_mobile_dark_mode(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 390, 'height': 844}, color_scheme='dark', reduced_motion='reduce')
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1&section=intelligence',
+                      wait_until='domcontentloaded')
+            button = page.locator('#a34-load .primary-btn')
+            button.wait_for()
+            for width in [390, 320]:
+                page.set_viewport_size({'width': width, 'height': 844})
+                self.assertEqual(page.evaluate('document.documentElement.dataset.theme'), 'dark')
+                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                self.assertGreaterEqual(button.bounding_box()['height'], 44)
+                self.assertEqual(button.evaluate('el => getComputedStyle(el).color'), 'rgb(255, 255, 255)')
+                self.assertIn('SNAPSHOT', page.inner_text('#desk-session-label').upper())
+            browser.close()
+
     def test_workspace_reduced_motion(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

@@ -196,3 +196,41 @@ html[data-theme] body.research-edition #view-news #news-content .news-card {disp
     transition:color 140ms ease,box-shadow 140ms ease;
   }
 }
+
+/* Use the same palette for browser controls and the surrounding paper. */
+html[data-theme=dark] body.research-edition {color-scheme:dark}
+html[data-theme=light] body.research-edition {color-scheme:light}
+html[data-theme] body.look43-on.research-edition #main-content .view :is(input:not([type]),input:is([type=text],[type=search],[type=date],[type=number],[type=email]),select,textarea) {
+  background-color:var(--panel)!important;
+  border-color:color-mix(in srgb,var(--quiet) 64%,var(--paper))!important;
+  color:var(--ink)!important;
+  caret-color:var(--pine);
+}
+html[data-theme] body.look43-on.research-edition .view :is(input,textarea)::placeholder {color:var(--quiet)!important;opacity:1}
+html[data-theme] body.look43-on.research-edition .view :is(.primary-btn,.ghost-btn):not(:disabled) {
+  background:var(--wash)!important;color:var(--pine)!important;border:1px solid var(--rule)!important
+}
+html[data-theme] body.look43-on.research-edition #main-content .view :is(.primary-btn,.ghost-btn[aria-pressed=true]):not(:disabled) {
+  color:white!important;background:var(--solid)!important;border-color:var(--solid)!important
+}
+html[data-theme] body.look43-on.research-edition :is(a,button,summary,input,select,textarea):focus-visible {outline:2px solid var(--pine)!important;outline-offset:2px}
+html[data-theme] body.look43-on.research-edition :is(#a34 .a34-intro h2,#p32-projects .v3-heading h1) {
+  font:500 clamp(34px,4vw,60px)/1.08 var(--book)!important;letter-spacing:-.045em!important;color:var(--ink)!important
+}
+html[data-theme] body.look43-on.research-edition #p32-projects .v3-heading h1 span {color:var(--pine)!important}
+html[data-theme] body.look43-on.research-edition #a34 .a34-pills span {background:var(--wash);color:var(--ink);border-radius:4px}
+@media(max-width:720px){
+  html[data-theme] body.look43-on.research-edition #look43-top .look43-mast {padding:8px 0!important}
+  html[data-theme] body.look43-on.research-edition #look43-top .look43-mast>a:last-of-type {display:flex;align-items:center;min-height:44px}
+  html[data-theme] body.look43-on.research-edition #look43-top .look43-mast>button:last-child {min-height:44px;padding-inline:10px}
+  html[data-theme] body.look43-on.research-edition .view :is(.primary-btn,.ghost-btn,select,.bar-head button,.ranges button) {min-height:44px}
+  html[data-theme] body.look43-on.research-edition .view :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {font-size:16px!important;min-height:44px}
+  html[data-theme][data-demo-mode=true] body.look43-on.research-edition .desk-ribbon {padding:6px 8px!important;min-height:0!important}
+  html[data-theme][data-demo-mode=true] body.look43-on.research-edition .desk-ribbon :is(.desk-ribbon-left,.ribbon-diamond,.ribbon-divider) {display:none!important}
+  html[data-theme][data-demo-mode=true] body.look43-on.research-edition .desk-ribbon-right {
+    display:flex!important;align-items:center;justify-content:space-between;width:100%;font-size:0!important;gap:0;flex-wrap:nowrap!important
+  }
+  html[data-theme][data-demo-mode=true] body.look43-on.research-edition .desk-ribbon-right::before {content:'NOT LIVE';font:600 11px/1.4 var(--sans);color:var(--quiet)}
+  html[data-theme][data-demo-mode=true][data-quote-source=live] body.look43-on.research-edition .desk-ribbon-right::before {content:'PUBLIC PORTFOLIO'}
+  html[data-theme][data-demo-mode=true] body.look43-on.research-edition #desk-session-label {font:600 11px/1.4 var(--sans)!important;color:var(--quiet)!important}
+}
