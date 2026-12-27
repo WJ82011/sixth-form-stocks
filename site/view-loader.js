@@ -24,7 +24,7 @@
     '/movers.js?v=6.11.2',
     '/desk.js?v=6.11.8-desk7',
     '/home-market-overview.js?v=1.1.0',
-    '/v3.js?v=6.11.5-p4f',
+    '/v3.js?v=6.11.6-portfolio',
     '/desk50.js?v=6.5.0',
     '/workspace60.js?v=6.0.0b',
     '/annotate60.js?v=6.0.2',

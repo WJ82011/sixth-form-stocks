@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Present recorded portfolio values, holdings, sector weights, interactive gains and saved balances in Full Workspace.
 - [x] Add closing high, low and last shortcuts, keyboard endpoints and a wider workspace chart.
 - [x] Keep Full Workspace and the selected company when returning from Compare performance.
 - [x] Carry the briefing masthead into Full Workspace with direct research navigation and a return link to the selected company.

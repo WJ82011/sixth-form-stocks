@@ -56,7 +56,7 @@ assert.match(designJs, /desk-nav-more/);
 assert.match(deskCss, /\.chart-price-change/);
 assert.match(deskCss, /letter-spacing: \.01em/);
 assert.match(deskCss, /desk-nav-more/);
-assert.match(index, /view-loader\.js\?v=6\.11\.9-return/);
+assert.match(index, /view-loader\.js\?v=6\.11\.10-portfolio/);
 assert.match(deskCss, /text-overflow: clip/);
 assert.match(deskCss, /grid-template-columns: minmax\(0, 1fr\) auto/);
 assert.match(deskCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);

@@ -89,6 +89,27 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_workspace_portfolio(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 320, 'height': 800})
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1', wait_until='domcontentloaded')
+            page.click('[data-section=portfolio]')
+            page.wait_for_selector('.account-bar')
+            page.click('.bar-head button[value=valueUSD]')
+            self.assertEqual(page.locator('.account-bar').count(), page.locator('#v3-p-holdings tbody tr').count())
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+            page.evaluate("""renderWorkspacePortfolio({holdings:[], complete:true, cashUSD:0, totalValueUSD:0},
+                {}, [{date:'2025-02-01',equityUSD:123},{date:'2025-01-01',equityUSD:100}])""")
+            self.assertIn('Start with a deposit', page.inner_text('.account-empty'))
+            page.press('.balance-history input', 'Home')
+            self.assertIn('$100.00', page.inner_text('.balance-history output'))
+            page.evaluate("renderWorkspacePortfolio({holdings:[],complete:false},{},[])")
+            self.assertIn('Holdings unavailable', page.inner_text('.account-empty'))
+            self.assertFalse(page.locator('.balance-history').count())
+            browser.close()
+
     def test_desk_price_shortcuts(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

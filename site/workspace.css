@@ -66,3 +66,61 @@ html[data-theme] body.look43-on.research-edition #look43-top #research-nav butto
   .wide-history .focus-context {grid-column:1}
 }
 @media(max-width:1023px){.price-heading button {display:none!important}}
+
+.research-edition #v3-portfolio {font-variant-numeric:tabular-nums;min-width:0}
+.research-edition #v3-portfolio .v3-heading h1 {font:500 clamp(42px,5vw,70px)/1 var(--book)!important;letter-spacing:-.055em;margin:6px 0}
+.research-edition #v3-portfolio :is(.account-visuals,#v3-p-holdings) h2 {font:500 clamp(23px,2vw,32px)/1.1 var(--book);letter-spacing:-.04em;margin:0}
+.research-edition #v3-p-summary.account-sheet {display:grid!important;grid-template-columns:2fr repeat(4,1fr);align-items:center;gap:20px;border-block:1px solid var(--rule);border-top:2px solid;padding:24px 0;margin:16px 0 0}
+.account-sheet span,.account-visuals small,#v3-p-holdings th small {display:block;font:500 13px/1.5 var(--sans);color:var(--quiet)}
+.account-sheet strong {font:500 clamp(17px,1.7vw,25px)/1.4 var(--sans);overflow-wrap:anywhere}
+.account-total strong {display:block;font:500 clamp(36px,4vw,60px)/1.16 var(--book);letter-spacing:-.045em}
+.account-visuals {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px}
+.account-visuals section {padding:24px 0;min-width:0}
+.account-visuals small {margin-top:14px}
+.bar-head,.sector-row,.account-bar,.sector-strip {display:flex;align-items:center;gap:12px}
+.bar-head {margin-bottom:16px;flex-wrap:wrap;gap:6px}
+.bar-head h2 {margin-right:auto!important}
+html[data-theme] body.research-edition #v3-portfolio .bar-head button {background:none!important;color:var(--quiet)!important;padding:8px 4px!important;font:600 13px var(--sans);border:0!important;cursor:pointer}
+html[data-theme] body.research-edition #v3-portfolio .bar-head button[aria-pressed=true] {color:var(--pine)!important;box-shadow:inset 0 -2px var(--pine)!important}
+.account-bar,.sector-row {font-size:14px;min-height:34px;overflow-wrap:anywhere}
+.account-bar span {width:66px;font-weight:600}
+.account-bar b {width:108px;text-align:right}
+.account-bar div {flex:1;background:var(--rule)}
+.account-bar i {display:block;height:8px;background:var(--pine)}
+.account-bar .loss {background:#c2634a}
+.sector-strip {gap:2px;margin:22px 0 12px}
+.sector-strip i {height:12px}
+.sector-row i {height:9px;width:9px}
+.sector-row b {margin-left:auto}
+.research-edition #v3-p-holdings {border-top:1px solid var(--ink);padding:22px 0}
+.research-edition #v3-p-holdings :is(td,th) {padding:14px 8px;font-size:14px}
+.research-edition #v3-p-holdings caption {text-align:left;margin:8px 0;color:var(--quiet)}
+.ledger-analysis {border-block:1px solid var(--rule);padding:16px 0;margin-bottom:20px}
+.ledger-analysis summary {cursor:pointer;font-weight:600}
+.balance-history {grid-column:1/-1}
+.balance-line {position:relative;height:170px;margin:10px}
+.balance-line svg {width:100%;height:100%;fill:none;stroke:var(--pine);stroke-width:2px}
+.balance-line i {position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:10px;height:10px;background:var(--pine)}
+.balance-history input {width:100%;accent-color:var(--pine)}
+@media(max-width:960px){
+  .research-edition #v3-p-summary.account-sheet {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .account-total {grid-column:1/-1}
+  .account-visuals {grid-template-columns:minmax(0,1fr);gap:0}
+  .account-visuals section+section {border-top:1px solid var(--rule)}
+  .research-edition #v3-p-holdings :is(table,tbody,tr,th,caption) {display:block;width:100%;min-width:0!important}
+  .research-edition #v3-p-holdings thead {position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+  .research-edition #v3-p-holdings td {display:flex;justify-content:space-between;padding:6px 0;gap:10px;white-space:normal;text-align:right;overflow-wrap:anywhere}
+  .research-edition #v3-p-holdings td::before {content:attr(data-label);color:var(--quiet);text-align:left}
+}
+.research-edition #v3-portfolio .v3-heading {margin-bottom:10px;gap:10px;align-items:center}
+.research-edition #v3-portfolio #v3-p-export {background:transparent!important;border:1px solid var(--rule)!important;color:var(--pine)!important}
+.research-edition #v3-portfolio #v3-p-status {font-size:13px;line-height:1.5;color:var(--quiet)}
+.holding-photo {float:left;margin-right:12px}
+.holding-photo img {display:block;width:54px;height:42px;border-radius:3px;object-fit:cover}
+.research-edition #v3-p-holdings tbody th {text-align:left}
+@media(max-width:600px){
+  .research-edition #v3-portfolio .v3-heading>div>p:last-child {display:none}
+  .research-edition #v3-portfolio .v3-heading h1 {font-size:36px!important}
+  .research-edition #v3-portfolio #v3-p-export {font-size:12px;padding:9px}
+  .research-edition #v3-p-holdings tbody th {min-height:72px}
+}

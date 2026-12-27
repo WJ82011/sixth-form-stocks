@@ -111,3 +111,176 @@
   }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   sync();
 })();
+
+// Use the same recorded marks and FIFO ledger as the transaction editor.
+if (new URLSearchParams(location.search).get('workspace') === '1') {
+  let metric = 'unrealisedUSD';
+  const usd = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  const money = n => Number.isFinite(n) ? usd.format(n) : '—';
+  function add(parent,tag,text='',cls='') {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  function historyChart(parent,points) {
+    const dates = points.filter(c=>Number.isFinite(c.equityUSD)).sort((a,b)=>a.date.localeCompare(b.date));
+    if (dates.length < 2) return;
+    const section = add(parent,'section','','balance-history');
+    add(section,'h2','Account value');
+    add(section,'p','Saved balances include deposits and withdrawals.');
+    const output = add(section,'output');
+    const graph = add(section,'div','','balance-line');
+    const picker = add(section,'input');
+    picker.type = 'range';
+    picker.setAttribute('aria-label','Saved valuation');
+    picker.min = 0;
+    picker.max = dates.length-1;
+    picker.value = picker.max;
+    const values = dates.map(c=>c.equityUSD);
+    const low = Math.min(...values), high = Math.max(...values);
+    const y = value => high === low ? 50 : 94-88*(value-low)/(high-low);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    const line = document.createElementNS(svg.namespaceURI,'polyline');
+    line.setAttribute('points',values.map((n,i)=>[100*i/(values.length-1),y(n)].join(',')).join(' '));
+    line.setAttribute('vector-effect','non-scaling-stroke');
+    svg.append(line);
+    graph.append(svg);
+    const dot = add(graph,'i');
+    picker.oninput = () => {
+      const c = dates[picker.value];
+      output.textContent = c.date+' · '+money(c.equityUSD);
+      picker.setAttribute('aria-valuetext',output.textContent);
+      dot.style.left = 100*picker.value/(dates.length-1)+'%';
+      dot.style.top = y(c.equityUSD)+'%';
+    };
+    picker.oninput();
+  }
+  window.renderWorkspacePortfolio = (p,view,checkpoints) => {
+    const panel = document.getElementById('v3-portfolio');
+    const head = panel.querySelector('.v3-heading');
+    const summary = document.getElementById('v3-p-summary');
+    const holdings = document.getElementById('v3-p-holdings');
+    const insights = document.getElementById('v3-p-insights');
+    if (!head || !summary || !holdings) return;
+    if (!panel.querySelector('.ledger-analysis')) {
+      head.querySelector('h1').textContent = 'Portfolio';
+      head.querySelector('.desk-eyebrow').textContent = 'Practice account · USD';
+      head.querySelector('p:last-child').textContent = 'Hypothetical trades only. No real orders are placed.';
+      document.getElementById('v3-p-export').textContent = 'Export records';
+      const analysis = document.createElement('details');
+      analysis.className = 'ledger-analysis';
+      add(analysis,'summary','Performance, risk and concentration');
+      insights.before(analysis);
+      analysis.append(insights);
+    }
+    summary.replaceChildren();
+    summary.classList.add('account-sheet');
+    const unavailable = !p.complete && !p.holdings.length;
+    const total = add(summary,'div','','account-total');
+    add(total,'span','Recorded value'+(p.asOf ? ' · '+p.asOf : ''));
+    add(total,'strong',p.complete ? money(p.totalValueUSD) : 'Incomplete');
+    if (!p.complete && !unavailable) add(total,'p','Save the missing prices to see the full value.');
+    for(const [label,value] of [['Cash',p.cashUSD],['Open cost',view.openCostUSD],['Realised',p.realisedUSD],['Unrealised',p.complete ? p.knownUnrealisedUSD : null]]) {
+      const group = add(summary,'div');
+      add(group,'span',label);
+      add(group,'strong',unavailable ? '—' : money(value));
+    }
+    panel.querySelector('.account-visuals')?.remove();
+    const visuals = document.createElement('div');
+    visuals.className = 'account-visuals';
+    holdings.before(visuals);
+    historyChart(visuals,checkpoints);
+    if (!p.holdings.length) {
+      holdings.replaceChildren();
+      const empty = add(holdings,'div','','account-empty');
+      if (unavailable) {
+        add(empty,'h2','Holdings unavailable');
+        add(empty,'p',p.notice || 'The saved trades could not be valued.');
+        return;
+      }
+      add(empty,'h2',p.cashUSD>0 ? 'Your cash is ready' : 'Start with a deposit');
+      add(empty,'p',p.cashUSD>0 ? 'Record a practice purchase to see your holdings here.' : 'Record your starting cash in the ledger below. You can then add your first purchase.');
+      return;
+    }
+    const chart = add(visuals,'section');
+    const barHead = add(chart,'div','','bar-head');
+    add(barHead,'h2','By company');
+    const bars = add(chart,'div');
+    const choices = [];
+    function draw(){
+      bars.replaceChildren();
+      choices.forEach(b=>b.setAttribute('aria-pressed',String(b.value===metric)));
+      const max = Math.max(1,...p.holdings.map(h=>Math.abs(h[metric]||0)));
+      for(const h of p.holdings) {
+        const n = h[metric];
+        const row = add(bars,'div','','account-bar');
+        add(row,'span',h.symbol);
+        const track = add(row,'div');
+        if(Number.isFinite(n)){
+          const fill = add(track,'i','',n<0?'loss':'');
+          fill.style.width = 100*Math.abs(n)/max+'%';
+        }
+        add(row,'b',money(n));
+      }
+    }
+    for(const [label,key] of [['Gain / loss','unrealisedUSD'],['Value','valueUSD']]){
+      const tab = add(barHead,'button',label);
+      tab.value = key;
+      tab.onclick = ()=>{metric=key;draw()};
+      choices.push(tab);
+    }
+    draw();
+    add(chart,'small','Gain / loss uses open positions only. Bar length shows the size of each amount.');
+    const mix = add(visuals,'section');
+    add(mix,'h2','Sector allocation');
+    const sectors = new Map();
+    const sectorFor = symbol=>view.holdings?.find(h=>h.symbol===symbol)?.sector || 'Unclassified';
+    for(const h of p.holdings) {
+      const sector = sectorFor(h.symbol);
+      sectors.set(sector,(sectors.get(sector)||0)+h.valueUSD);
+    }
+    const invested = [...sectors.values()].reduce((a,b)=>a+b,0);
+    if(p.complete && invested>0 && p.holdings.every(h=>Number.isFinite(h.valueUSD)&&h.valueUSD>=0)){
+      const strip = add(mix,'div','','sector-strip');
+      const colors = ['#218465','#cb9355','#7395b9','#aa7995','#839350'];
+      let i = 0;
+      for(const [sector,value] of [...sectors].sort((a,b)=>b[1]-a[1])){
+        const color = colors[i++%colors.length];
+        const part = add(strip,'i');
+        part.style.backgroundColor = color;
+        part.style.width = value/invested*100+'%';
+        const row = add(mix,'div','','sector-row');
+        add(row,'i').style.backgroundColor = color;
+        add(row,'span',sector);
+        add(row,'b',(value/invested*100).toFixed(1)+'%');
+      }
+      add(mix,'small','Share of invested value, excluding cash.');
+    } else add(mix,'p','Allocation needs a saved price for every holding.');
+    holdings.querySelectorAll('tbody tr').forEach((row,i)=>{
+      const h = p.holdings[i];
+      const cell = row.querySelector('th');
+      const photo = typeof deskPhotos !== 'undefined' && deskPhotos.get(h.symbol);
+      if (photo) {
+        const credit = document.createElement('a');
+        credit.href = photo.source;
+        credit.title = photo.subject+' · '+photo.credit;
+        credit.className = 'holding-photo';
+        const img = add(credit,'img');
+        img.alt = 'Photo credit: '+credit.title;
+        img.loading = 'lazy';
+        img.onerror = ()=>credit.remove();
+        img.src = photo.src;
+        cell.prepend(credit);
+      }
+      const name = typeof safeName==='function' ? safeName(h.symbol) : h.symbol;
+      add(cell,'small',name===h.symbol ? sectorFor(h.symbol) : name);
+      const labels = holdings.querySelectorAll('thead th');
+      row.querySelectorAll('td').forEach((td,j)=>td.dataset.label=labels[j+1].textContent);
+    });
+    holdings.prepend(Object.assign(document.createElement('h2'),{textContent:'Holdings'}));
+  };
+}
