@@ -182,6 +182,44 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertIn('section=portfolio', page.url)
             browser.close()
 
+    def test_workspace_interrupted_news(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 390, 'height': 844})
+            root = BASE.split('?')[0]
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(root) else r.abort())
+            # Hold only the first News transition after commit, without timing sleeps.
+            delay = """
+                const originalPage = AppDesign.page;
+                AppDesign.page = async (name, commit) => {
+                    const done = originalPage(name, commit);
+                    if (name === 'news' && !window.finishNews)
+                        await new Promise(resolve => window.finishNews = resolve);
+                    return done;
+                };
+            """
+            page.route(root + 'design.js*', lambda r: r.fulfill(content_type='application/javascript',
+                       body=(SITE / 'design.js').read_text(encoding='utf-8') + '\n' + delay))
+            page.goto(root + 'index.html?demo=1&workspace=1&company=MSFT&section=news',
+                      wait_until='domcontentloaded')
+            page.wait_for_function("!!window.finishNews && E.view==='news'")
+            self.assertTrue(page.is_visible('#research-nav'))
+            self.assertFalse(page.is_visible('#look43-rail'))
+            page.click('[data-section=overview]')
+            page.wait_for_function("!location.search.includes('section=')")
+            page.evaluate('finishNews()')
+            page.click('#desk-stock-trigger')
+            page.click('#desk-stock-list [data-symbol=AAPL]')
+            page.wait_for_function("location.search.includes('company=AAPL')")
+            page.go_back()
+            page.wait_for_selector('#view-news.active')
+            self.assertEqual(page.evaluate('E.selected'), 'MSFT')
+            self.assertIn('company=MSFT', page.url)
+            page.go_forward()
+            page.wait_for_selector('#view-overview.active')
+            self.assertEqual(page.evaluate('E.selected'), 'AAPL')
+            browser.close()
+
     def test_workspace_navigation(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

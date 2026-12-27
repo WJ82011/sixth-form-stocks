@@ -125,6 +125,11 @@
     }
   }
   window.startResearchWorkspace = alreadyNavigated => {
+    // A section can be left before its opening transition resolves. Save the
+    // resolved company now so Back has the same state even on a fast click.
+    const initial = {...history.state, workspaceCompany:E.selected};
+    if (readSection() === 'news' && !initial.newsEntry) initial.newsEntry = ++nextEntry;
+    history.replaceState(initial,'');
     links.forEach(link=>link.disabled=false);
     more.disabled = false;
     if (!alreadyNavigated) return restore();

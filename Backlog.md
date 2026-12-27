@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Save the resolved workspace company before enabling navigation. Test Back and Forward when the first News transition is interrupted.
 - [x] Guard delayed workspace navigation, move mobile rail destinations into More and check touch targets and overflow in both themes.
 - [x] Serve small WebP images in portfolio rows. Keep original photography and attribution for full-size views.
 - [x] Restore News reading position on browser history navigation and test the BRK.B briefing → desk → workspace route.
