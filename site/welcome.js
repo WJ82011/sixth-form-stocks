@@ -190,10 +190,22 @@ function renderReturns(stock) {
   }
 }
 
+function syncDeskLinks(symbol) {
+  const destination = new URL(byId('figures') ? '/performance.html' : '/desk.html', location.origin);
+  destination.searchParams.set('company',symbol);
+  if (new URLSearchParams(location.search).get('demo') === '1') destination.searchParams.set('demo','1');
+  if (byId('figures')) {
+    destination.searchParams.set('from','desk');
+    byId('compare').href = destination.href;
+  } else {
+    document.querySelector('.mast .open').href = destination.href;
+  }
+}
+
 function renderCompanyFile(stock) {
   byId('campus').hidden = stock.symbol !== 'AAPL';
   byId('brief').hidden = stock.symbol !== 'AAPL';
-  byId('compare').href = '/performance.html?company=' + encodeURIComponent(stock.symbol);
+
   renderReturns(stock);
   const prices = stock.points.slice(-252).map(point => point.close);
   const metrics = [
@@ -215,6 +227,7 @@ function renderCompanyFile(stock) {
 function company(stock) {
   if (!stock) return;
   current = stock;
+  syncDeskLinks(stock.symbol);
   if (byId('figures')) renderCompanyFile(stock);
   const available = [...document.querySelectorAll('.ranges button')].filter(b=>Number(b.value)<=stock.points.length);
   if (stock.points.length < lengthInSessions) lengthInSessions = Number(available.at(-1)?.value || 126);
@@ -241,6 +254,12 @@ function company(stock) {
 
 function openCompany(stock) {
   company(stock);
+  if (byId('figures')) {
+    const url = new URL(location.href);
+    url.searchParams.set('company',stock.symbol);
+    url.hash = 'research';
+    history.replaceState(null,'',url);
+  }
   byId('research').scrollIntoView();
   byId('visit').focus({preventScroll:true});
 }
@@ -371,6 +390,7 @@ async function loadEdition() {
       if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
     } else {
       current = undefined;
+      syncDeskLinks(sym);
       if (byId('figures')) {
         byId('brief').hidden = true;
         byId('financials').hidden = true;
@@ -386,7 +406,7 @@ async function loadEdition() {
       byId('point').textContent = 'History unavailable';
       byId('period-change').textContent = '';
       byId('extent').textContent = '';
-      byId('story').textContent = label + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
+      if (!byId('figures')) byId('story').textContent = label + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
       const desk = new URL('/index.html', location.origin);
       if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym)) desk.searchParams.set('company', sym);
       if (new URLSearchParams(location.search).get('demo') === '1') desk.searchParams.set('demo', '1');
@@ -401,6 +421,16 @@ async function loadEdition() {
 setAppearance();
 loadEdition().catch(() => {
   byId('date').textContent = 'Snapshot unavailable';
+  if (byId('figures')) {
+    byId('brief').hidden = true;
+    byId('returns').hidden = true;
+    const retry = element('button','Retry loading prices','open');
+    retry.onclick = () => location.reload();
+    byId('research').replaceChildren(element('h1','Company data unavailable'),retry);
+    byId('board').hidden = true;
+    document.querySelectorAll('.search, a[href="#board"]').forEach(node => node.hidden = true);
+    return;
+  }
   byId('story').textContent = 'Saved prices could not be loaded. Open the desk to check data sources.';
   byId('board').hidden = byId('research').hidden = true;
   document.querySelectorAll('.search, a[href="#board"], a[href="#research"]').forEach(node => node.hidden = true);
