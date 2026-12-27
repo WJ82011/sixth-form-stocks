@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Restore News reading position on browser history navigation and test the BRK.B briefing → desk → workspace route.
 - [x] Compact mobile snapshot labels and improve workspace form contrast, focus indicators and touch targets in both themes.
 - [x] Shorten workspace transitions, remove the duplicate entrance and respect reduced motion for menus and desk charts.
 - [x] Add compact mobile workspace navigation and preserve sections and companies through browser history.

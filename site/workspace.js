@@ -20,7 +20,18 @@
     options.setAttribute('aria-expanded',String(open));
   }
   options.onclick = () => toggle(!document.body.classList.contains('tools-open'));
-  async function visit(view, tab = 'financials') {
+  // Keep independent positions for repeated visits without writing to history on every scroll.
+  const newsPositions = new Map();
+  let nextEntry = history.state?.newsEntry || 0;
+  const main = document.getElementById('main-content');
+  function rememberNews() {
+    const entry = history.state?.newsEntry;
+    if (!entry || restoring || !document.getElementById('view-news').classList.contains('active')) return;
+    newsPositions.set(entry, {page:window.scrollY, panel:main.scrollTop});
+  }
+  window.addEventListener('scroll',rememberNews,{passive:true});
+  main.addEventListener('scroll',rememberNews,{passive:true});
+  async function visit(view, tab = 'financials', position) {
     toggle(false);
     const fromMenu = extra.contains(document.activeElement);
     disclose(false);
@@ -29,7 +40,8 @@
     if (E.view !== view) return;
     if (view === 'overview' && extra.hidden && !document.body.classList.contains('tools-open')) document.querySelector('button[data-desk-mode="stock"]')?.click();
     if (view === 'company') document.querySelector('[data-company-tab="'+tab+'"]')?.click();
-    window.scrollTo(0,0);
+    window.scrollTo({top:position?.page ?? 0,behavior:'instant'});
+    if (position) main.scrollTop = position.panel;
   }
   function button(label, action) {
     const node = document.createElement('button');
@@ -87,7 +99,9 @@
       const symbol = event?.state?.workspaceCompany;
       if (symbol && symbol !== E.selected && safeSymbol(symbol)) setSelected(symbol);
       const tab = new URLSearchParams(location.search).get('tab');
-      await visit(readSection(),['events','research','overview'].includes(tab) ? tab : 'financials');
+      const view = readSection();
+      const position = view === 'news' ? newsPositions.get(event?.state?.newsEntry) : undefined;
+      await visit(view,['events','research','overview'].includes(tab) ? tab : 'financials',position);
     } finally {
       restoring = false;
       started = true;
@@ -117,6 +131,8 @@
     }
     if (url.href !== location.href || history.state?.workspaceCompany !== symbol) {
       const state = {...history.state,workspaceCompany:symbol};
+      if (id !== 'news') delete state.newsEntry;
+      else if (changed || !state.newsEntry) state.newsEntry = ++nextEntry;
       history[changed?'pushState':'replaceState'](state,'',url);
     }
   }

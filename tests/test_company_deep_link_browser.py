@@ -187,6 +187,30 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertEqual(page.locator('.story-photo').count(), 1)
             browser.close()
 
+    def test_news_reading_position(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1&section=news',
+                      wait_until='domcontentloaded')
+            page.wait_for_selector('.lead-story')
+            page.wait_for_function('() => history.state?.newsEntry')
+            page.evaluate('window.scrollTo({top:550,behavior:"instant"})')
+            page.wait_for_function('scrollY === 550')
+            page.tap('#research-more')
+            page.tap('[data-section=research]')
+            page.wait_for_function("location.search.includes('section=research') && scrollY === 0")
+            for attempt in range(2):
+                if attempt:
+                    page.go_forward()
+                    page.wait_for_selector('#view-research.active')
+                    page.wait_for_function('scrollY === 0')
+                page.go_back()
+                page.wait_for_selector('#view-news.active')
+                page.wait_for_function('scrollY === 550')
+            browser.close()
+
     def test_workspace_portfolio(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
