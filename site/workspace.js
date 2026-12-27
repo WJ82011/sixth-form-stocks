@@ -15,14 +15,19 @@
   options.textContent = 'Tools';
   options.setAttribute('aria-expanded','false');
   function toggle(open) {
+    if (open) disclose(false);
     document.body.classList.toggle('tools-open',open);
     options.setAttribute('aria-expanded',String(open));
   }
   options.onclick = () => toggle(!document.body.classList.contains('tools-open'));
   async function visit(view, tab = 'financials') {
     toggle(false);
+    const fromMenu = extra.contains(document.activeElement);
+    disclose(false);
+    if (fromMenu) more.focus({preventScroll:true});
     await changeView(view);
-    if (view === 'overview') document.querySelector('button[data-desk-mode="stock"]')?.click();
+    if (E.view !== view) return;
+    if (view === 'overview' && extra.hidden && !document.body.classList.contains('tools-open')) document.querySelector('button[data-desk-mode="stock"]')?.click();
     if (view === 'company') document.querySelector('[data-company-tab="'+tab+'"]')?.click();
     window.scrollTo(0,0);
   }
@@ -35,9 +40,84 @@
   for (const [id,label] of sections) {
     const link = button(label,()=>visit(id));
     link.dataset.section = id;
+    link.disabled = true;
     header.append(link);
   }
+  const narrow = matchMedia('(max-width:720px)');
+  const links = [...header.children];
+  const extra = document.createElement('div');
+  extra.id = 'research-extra';
+  const more = button('More',()=>disclose(extra.hidden));
+  more.id = 'research-more';
+  more.setAttribute('aria-controls',extra.id);
+  function disclose(open) {
+    if (open) toggle(false);
+    extra.hidden = !open;
+    more.setAttribute('aria-expanded',String(open));
+  }
+  function arrange() {
+    disclose(false);
+    if (narrow.matches) {
+      const main = ['overview','news','portfolio'];
+      extra.replaceChildren(...links.filter(link=>!main.includes(link.dataset.section)));
+      header.replaceChildren(...links.filter(link=>main.includes(link.dataset.section)),more,extra);
+    } else header.replaceChildren(...links);
+  }
+  arrange();
+  narrow.addEventListener('change',arrange);
+  document.addEventListener('click',event=>{
+    if (!event.isTrusted) return;
+    if (!header.contains(event.target)) disclose(false);
+    if (!event.target.closest('#look43-top')) toggle(false);
+  });
+  header.addEventListener('focusout',event=>{
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) disclose(false);
+  });
   let previous;
+  let restoring = false;
+  let started = false;
+  function readSection() {
+    const id = new URLSearchParams(location.search).get('section');
+    return id && document.getElementById('view-'+id)?.classList.contains('view') ? id : 'overview';
+  }
+  async function restore(event) {
+    restoring = true;
+    try {
+      const symbol = event?.state?.workspaceCompany;
+      if (symbol && symbol !== E.selected && safeSymbol(symbol)) setSelected(symbol);
+      const tab = new URLSearchParams(location.search).get('tab');
+      await visit(readSection(),['events','research','overview'].includes(tab) ? tab : 'financials');
+    } finally {
+      restoring = false;
+      started = true;
+      sync();
+    }
+  }
+  window.startResearchWorkspace = alreadyNavigated => {
+    links.forEach(link=>link.disabled=false);
+    if (!alreadyNavigated) return restore();
+    started = true;
+    sync();
+  };
+  window.addEventListener('popstate',restore);
+  function recordSection(view,symbol) {
+    if (!started || restoring || !view) return;
+    const url = new URL(location.href);
+    const id = view.slice(5);
+    const changed = readSection() !== id;
+    if (id === 'overview') url.searchParams.delete('section');
+    else url.searchParams.set('section',id);
+    const tab = document.body.dataset.companyTab;
+    if (id==='company' && tab && tab!=='financials') url.searchParams.set('tab',tab);
+    else url.searchParams.delete('tab');
+    if (symbol && (!url.searchParams.has('company') || symbol !== back.dataset.symbol)) {
+      url.searchParams.set('company',symbol);
+    }
+    if (url.href !== location.href || history.state?.workspaceCompany !== symbol) {
+      const state = {...history.state,workspaceCompany:symbol};
+      history[changed?'pushState':'replaceState'](state,'',url);
+    }
+  }
   function sync() {
     const top = document.getElementById('look43-top');
     const mast = top?.querySelector('.look43-mast');
@@ -47,19 +127,31 @@
       mast.append(back,options);
       mast.after(header);
       document.addEventListener('keydown',event=>{
-        if (event.key === 'Escape') toggle(false);
+        if (event.key !== 'Escape') return;
+        if (!extra.hidden) {
+          disclose(false);
+          more.focus();
+        } else if (document.body.classList.contains('tools-open')) {
+          toggle(false);
+          options.focus();
+        }
       });
     }
     const view = document.querySelector('.view.active')?.id;
     if (view !== previous) {
       previous = view;
-      for (const link of header.children) {
+      for (const link of links) {
         const active = view === 'view-'+link.dataset.section;
         if (active) link.setAttribute('aria-current','page');
         else link.removeAttribute('aria-current');
       }
     }
+    const selected = links.find(link=>link.hasAttribute('aria-current'));
+    const label = extra.contains(selected || null) ? selected.textContent : 'More';
+    if (more.textContent !== label) more.textContent = label;
+    more.classList.toggle('current-extra',label !== 'More');
     const symbol = typeof E !== 'undefined' && E.selected;
+    recordSection(view,symbol);
     if (symbol && back.dataset.symbol !== symbol) {
       back.dataset.symbol = symbol;
       const url = new URL('/desk.html',location.origin);
@@ -108,7 +200,7 @@
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(()=>{scheduled=false; sync()});
-  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-company-tab']});
   sync();
 })();
 

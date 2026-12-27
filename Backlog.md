@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Add compact mobile workspace navigation and preserve sections and companies through browser history.
 - [x] Give Full Workspace news a lead photograph, searchable stories and dated publisher links with source filters.
 - [x] Present recorded portfolio values, holdings, sector weights, interactive gains and saved balances in Full Workspace.
 - [x] Add closing high, low and last shortcuts, keyboard endpoints and a wider workspace chart.

@@ -64,6 +64,12 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             text = page.locator('#view-home, #view-overview').first.inner_text(timeout=5000)
             self.assertIn('BF.B', text)
             self.assertRegex(text, r'—|Unavailable|NO DATA|No saved price|Waiting', text[:500])
+            page.wait_for_function(
+                """() => {
+                    const note = document.querySelector("#overview-chart-note, #overview-chart-source")?.innerText;
+                    return note && !note.includes("Loading recorded prices");
+                }""", timeout=15000,
+            )
             note = page.locator('#overview-chart-note, #overview-chart-source').first.inner_text(timeout=5000)
             self.assertRegex(note, r'No recorded prices|No prices plotted|AWAITING|Unavailable', note)
             browser.close()
@@ -87,6 +93,39 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             banner = page.locator('#global-alert').inner_text(timeout=5000)
             self.assertIn('ZZZZTOP', banner)
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
+            browser.close()
+
+    def test_workspace_navigation(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 320, 'height': 800})
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1&company=MSFT&section=news',
+                      wait_until='domcontentloaded')
+            page.wait_for_selector('#view-news.active')
+            page.press('#research-more', 'Enter')
+            page.wait_for_selector('#research-extra')
+            page.keyboard.press('Escape')
+            self.assertTrue(page.evaluate("document.activeElement.id === 'research-more'"))
+            page.click('[data-section=overview]')
+            page.wait_for_function("!location.search.includes('section=')")
+            page.click('#desk-stock-trigger')
+            page.click('#desk-stock-list [data-symbol=AAPL]')
+            page.wait_for_function("location.search.includes('company=AAPL')")
+            page.go_back()
+            page.wait_for_selector('#view-news.active')
+            page.wait_for_function("E.selected==='MSFT'")
+            page.go_forward()
+            page.wait_for_selector('#view-overview.active')
+            page.wait_for_function("E.selected==='AAPL'")
+            page.click('#research-more')
+            page.click('[data-section=company]')
+            page.wait_for_function("location.search.includes('section=company')")
+            page.reload(wait_until='domcontentloaded')
+            page.wait_for_selector('#view-company.active')
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+            page.click('.look43-mast>a:last-of-type')
+            self.assertIn('desk.html?company=AAPL', page.url)
             browser.close()
 
     def test_workspace_stories(self):
