@@ -103,8 +103,11 @@ function plot(canvas, points, index) {
     ctx.save();
     ctx.lineTo(x(values.length-1),h);
     ctx.lineTo(x(0),h);
-    ctx.fillStyle = ink;
-    ctx.globalAlpha = 0.055;
+    const wash = ctx.createLinearGradient(0,0,0,h);
+    wash.addColorStop(0,ink);
+    wash.addColorStop(1,'transparent');
+    ctx.fillStyle = wash;
+    ctx.globalAlpha = 0.18;
     ctx.fill();
     ctx.restore();
     ctx.beginPath();
@@ -118,6 +121,10 @@ function plot(canvas, points, index) {
   ctx.beginPath();
   ctx.setLineDash([3,4]);
   ctx.lineWidth = 1;
+  if (byId('extremes')) {
+    ctx.moveTo(4,y(values[index]));
+    ctx.lineTo(w-64,y(values[index]));
+  }
   ctx.moveTo(x(index),0);
   ctx.lineTo(x(index),h);
   ctx.stroke();
@@ -142,6 +149,11 @@ chart.addEventListener('pointermove', event => {
 });
 chart.addEventListener('pointerleave', () => selectPoint(historyPoints.length-1));
 chart.addEventListener('keydown', e => {
+  if (byId('extremes') && ['Home','End'].includes(e.key)) {
+    e.preventDefault();
+    selectPoint(e.key === 'Home' ? 0 : historyPoints.length-1);
+    return;
+  }
   if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
   e.preventDefault();
   selectPoint(cursor + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -161,6 +173,18 @@ function showRange() {
   byId('extent').replaceChildren();
   const change = byId('period-change');
   change.textContent = '';
+  const extremes = byId('extremes');
+  extremes?.replaceChildren();
+  if (extremes && !chart.hidden) {
+    const closes = historyPoints.map(p => p.close);
+    for (const [label,value] of [['Low',Math.min(...closes)],['High',Math.max(...closes)],['Last',last.close]]) {
+      const index = label === 'Last' ? closes.length-1 : closes.indexOf(value);
+      const jump = element('button',label+' $'+fmtPrice(value));
+      jump.title = day(historyPoints[index].time);
+      jump.onclick = () => selectPoint(index);
+      extremes.append(jump);
+    }
+  }
   if (!chart.hidden) {
     change.textContent = fmtPct((last.close / first.close - 1) * 100);
     change.className = tone(last.close-first.close);
@@ -403,6 +427,7 @@ async function loadEdition() {
       byId('listing').textContent = 'Not in this demo snapshot';
       byId('price').replaceChildren(element('span', 'Unavailable'));
       document.querySelector('#detail dl')?.replaceChildren();
+      byId('extremes')?.replaceChildren();
       chart.hidden = true;
       byId('point').textContent = 'History unavailable';
       byId('period-change').textContent = '';

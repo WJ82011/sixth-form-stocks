@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Add closing high, low and last shortcuts, keyboard endpoints and a wider workspace chart.
 - [x] Keep Full Workspace and the selected company when returning from Compare performance.
 - [x] Carry the briefing masthead into Full Workspace with direct research navigation and a return link to the selected company.
 - [x] Add locally hosted, credited company and industry photography for all 316 research desk listings.

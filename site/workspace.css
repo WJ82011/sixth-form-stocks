@@ -58,3 +58,11 @@ html[data-theme] body.look43-on.research-edition #look43-top #research-nav butto
     font-size:12px!important;
   }
 }
+.research-edition .price-heading {display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--ink);padding:16px 0 8px}
+.research-edition .price-heading h2 {font:500 clamp(24px,2.4vw,38px)/1.15 var(--book);letter-spacing:-.045em;margin:0}
+.research-edition .price-heading button {border:1px solid var(--rule);background:transparent;color:var(--pine);font:600 14px var(--sans);padding:10px;cursor:pointer}
+@media(min-width:1024px){
+  html[data-theme] body.research-edition #desk-stock .focus-chart-layout.wide-history {grid-template-columns:minmax(0,1fr)!important}
+  .wide-history .focus-context {grid-column:1}
+}
+@media(max-width:1023px){.price-heading button {display:none!important}}

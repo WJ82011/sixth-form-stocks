@@ -67,6 +67,22 @@
       if (params.get('demo')==='1') url.searchParams.set('demo','1');
       back.href = url.href;
     }
+    const mount = document.getElementById('desk-chart-mount');
+    if (mount && !mount.querySelector('.price-heading')) {
+      const row = document.createElement('div');
+      row.className = 'price-heading';
+      const title = document.createElement('h2');
+      title.textContent = 'Price history';
+      const wide = button('Wide view',()=>{
+        const expanded = mount.closest('.focus-chart-layout').classList.toggle('wide-history');
+        wide.setAttribute('aria-pressed',String(expanded));
+        wide.textContent = expanded ? 'Standard width' : 'Wide view';
+        window.dispatchEvent(new Event('resize'));
+      });
+      wide.setAttribute('aria-pressed','false');
+      row.append(title,wide);
+      mount.prepend(row);
+    }
     const rail = document.querySelector('.focus-research-links');
     if (rail && !rail.dataset.ready) {
       rail.dataset.ready = '1';

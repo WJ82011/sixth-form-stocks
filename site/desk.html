@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="/edition.css?v=2">
   <link rel="stylesheet" href="/welcome.css?v=3">
   <script defer src="/company-photos.js"></script>
-  <script defer src="/welcome.js?v=10"></script>
-  <link rel="stylesheet" href="/desk-page.css?v=4">
+  <script defer src="/welcome.js?v=11"></script>
+  <link rel="stylesheet" href="/desk-page.css?v=5">
 </head>
 <body class="edition-desk">
 <header>
@@ -50,8 +50,11 @@
             <button value="252" aria-pressed="false">1Y</button>
           </div>
         </div>
-        <output id="point"></output>
-        <canvas id="graph" tabindex="0" aria-label="Saved closing prices. Use left and right arrows to read prices."></canvas>
+        <div class="price-readout">
+          <output id="point"></output>
+          <div id="extremes" role="group" aria-label="Inspect closing prices for this period"></div>
+        </div>
+        <canvas id="graph" tabindex="0" aria-label="Saved closing prices. Use left and right arrows to read prices, Home for the first and End for the last."></canvas>
         <div id="extent"></div>
       </div>
   <section id="financials">

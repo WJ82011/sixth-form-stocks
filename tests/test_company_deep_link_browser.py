@@ -89,6 +89,26 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_desk_price_shortcuts(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 320, 'height': 800})
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'desk.html?demo=1&company=AAPL')
+            page.wait_for_selector('#extremes button')
+            for period in page.locator('.ranges button').all():
+                period.click()
+                jumps = page.locator('#extremes button')
+                self.assertEqual(jumps.count(), 3)
+                for jump in jumps.all():
+                    jump.click()
+                    self.assertIn(jump.inner_text().split()[-1], page.inner_text('#point'))
+                for key, endpoint in [('Home', 0), ('End', 1)]:
+                    page.press('#graph', key)
+                    date = page.locator('#extent span').nth(endpoint).inner_text()
+                    self.assertIn(date, page.inner_text('#point'))
+            browser.close()
+
     def test_welcome_bf_b_keeps_snapshot(self):
         """Front page ?company=BF.B must keep the snapshot and say BF.B has no saved prices."""
         with sync_playwright() as pw:

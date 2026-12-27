@@ -112,3 +112,20 @@ footer {margin-top:28px;padding:20px 0}
   #campus {align-self:center}
   #detail:has(#campus:not([hidden]))>div:first-child {width:55%}
 }
+.price-readout,#extremes {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-variant-numeric:tabular-nums}
+.price-readout {margin:12px 0 18px;border-block:1px solid var(--rule)}
+.price-readout #point {font-weight:600;margin:10px 0}
+#extremes button {background:none;border:0;padding:12px 0;color:var(--quiet);font:500 13px var(--sans);cursor:pointer}
+#extremes button:hover {color:var(--pine);text-decoration:underline}
+#graph {cursor:crosshair;height:clamp(270px,24vw,380px)}
+@media(max-width:720px){
+  #graph {height:220px}
+  #extremes {width:100%;gap:4px}
+  #extremes button {font-size:clamp(11px,3.2vw,13px)}
+  .price-readout #point {margin-bottom:0}
+  .history #period-change {display:inline}
+}
+@media(max-width:480px){
+  .history .ranges {width:100%;justify-content:space-between}
+  .history .ranges button {min-width:48px}
+}
