@@ -1,5 +1,24 @@
 # Market Desk — backlog
 
+- [x] Remove 57 redundant desk CSS overrides after checking Standard, Professional and legacy layouts. Track the remaining 439 in the redesign tests.
+- [x] Scope mode states to buttons, fix footer and date contrast and expose chart status descriptions.
+- [x] Replace full-size industry JPEGs with WebP and defer News photography outside the active view.
+- [x] Consolidate superseded workstation CSS and provide compact image candidates on Company Desk and News.
+- [x] Add a keyboard shortcut link to company content and exercise both desk themes at nine widths in Chromium CI.
+- [x] Save the resolved workspace company before enabling navigation. Test Back and Forward when the first News transition is interrupted.
+- [x] Guard delayed workspace navigation, move mobile rail destinations into More and check touch targets and overflow in both themes.
+- [x] Serve small WebP images in portfolio rows. Keep original photography and attribution for full-size views.
+- [x] Restore News reading position on browser history navigation and test the BRK.B briefing → desk → workspace route.
+- [x] Compact mobile snapshot labels and improve workspace form contrast, focus indicators and touch targets in both themes.
+- [x] Shorten workspace transitions, remove the duplicate entrance and respect reduced motion for menus and desk charts.
+- [x] Add compact mobile workspace navigation and preserve sections and companies through browser history.
+- [x] Give Full Workspace news a lead photograph, searchable stories and dated publisher links with source filters.
+- [x] Present recorded portfolio values, holdings, sector weights, interactive gains and saved balances in Full Workspace.
+- [x] Add closing high, low and last shortcuts, keyboard endpoints and a wider workspace chart.
+- [x] Keep Full Workspace and the selected company when returning from Compare performance.
+- [x] Carry the briefing masthead into Full Workspace with direct research navigation and a return link to the selected company.
+- [x] Add locally hosted, credited company and industry photography for all 316 research desk listings.
+- [x] Prototype the company desk with the briefing masthead, shared search and saved price history.
 - [x] Repair narrow research layouts, company selection and empty chart labels across workspace changes.
 - [x] Keep recorded crypto and quote dates, and return no chart history when only an undated price pair is available. Serverless `/api/quotes` snapshot fallback now stamps the recorded screener/snapshot time rather than the request clock, and `/api/candles` returns no history when dated bars are missing.
 - [x] Front-page `?company=` links for tickers outside the USD snapshot, such as BF.B, keep the saved briefing and say the company is not in the snapshot. Desk `?company=BF.B` still opens BF.B with blank fundamentals and no chart history.

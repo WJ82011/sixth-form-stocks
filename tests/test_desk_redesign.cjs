@@ -12,8 +12,14 @@ const lookJs = fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8');
 const designJs = fs.readFileSync(path.join(root, 'site/design.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 
-assert.match(index, /desk-edition\.css\?v=28/);
-assert.match(loader, /desk-edition\.css\?v=28/);
+// Keep the number of forced declarations from growing as the legacy styles are retired.
+const forced = deskCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/!\s*important\b/gi) || [];
+assert.ok(forced.length <= 439, 'Review new desk overrides against the existing cascade');
+
+const deskSheet = index.match(/\/desk-edition\.css\?v=\d+/)?.[0];
+assert.ok(deskSheet, 'The workspace must load a versioned desk stylesheet');
+assert.equal(loader.match(/\/desk-edition\.css\?v=\d+/)?.[0], deskSheet,
+  'Lazy view loads must use the same desk stylesheet as the initial page');
 assert.match(deskCss, /\.movers-tab\[aria-pressed="true"\]/);
 assert.match(deskCss, /#tutor-start/);
 assert.match(deskCss, /#desk-brief-sub/);
@@ -50,19 +56,19 @@ assert.match(deskCss, /flex-wrap: wrap !important/);
 assert.match(deskCss, /min-width: max-content !important/);
 assert.match(deskCss, /#desk-range-hint/);
 assert.match(deskCss, /#chart43-status/);
-assert.match(loader, /design\.js\?v=6\.11\.8-reviewed/);
+assert.match(loader, /design\.js\?v=6\.11\.11-motion/);
 assert.match(designJs, /cueMobileNav/);
 assert.match(designJs, /desk-nav-more/);
 assert.match(deskCss, /\.chart-price-change/);
 assert.match(deskCss, /letter-spacing: \.01em/);
 assert.match(deskCss, /desk-nav-more/);
-assert.match(index, /view-loader\.js\?v=6\.11\.8-reviewed/);
+assert.match(index, /view-loader\.js\?v=6\.11\.11-motion/);
 assert.match(deskCss, /text-overflow: clip/);
 assert.match(deskCss, /grid-template-columns: minmax\(0, 1fr\) auto/);
 assert.match(deskCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
 assert.match(deskCss, /SNAPSHOT · NOT LIVE/);
 assert.match(deskCss, /min-height: 44px !important/);
-assert.match(loader, /desk\.js\?v=6\.11\.8-desk7/);
+assert.match(loader, /desk\.js\?v=6\.11\.8-desk8/);
 assert.match(loader, /chart43\.js\?v=6\.11\.8-desk1/);
 assert.match(designJs, /desk-source-details/);
 assert.match(designJs, /desk-chart-primary/);

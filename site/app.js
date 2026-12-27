@@ -751,7 +751,7 @@ async function openTutorStep(index){
 }
 
 let navigationStarted = false;
-async function changeView(view, request){
+async function changeView(view, request, stillCurrent = () => true){
   navigationStarted = true;
   if(!request){
     tutorRequest = null;
@@ -760,6 +760,7 @@ async function changeView(view, request){
   if(window.MarketDeskViews) await MarketDeskViews.ensureView(view);
   const commit = () => {
     if(request && tutorRequest !== request) return;
+    if (!stillCurrent()) return;
     commitView(view);
     if(request){
       tutorRequest = null;
@@ -769,6 +770,7 @@ async function changeView(view, request){
     }
   };
   if(request && tutorRequest !== request) return;
+  if (!stillCurrent()) return;
   if(typeof AppDesign !== 'undefined') return AppDesign.page(view, commit);
   return commit();
 }
@@ -2435,7 +2437,8 @@ async function init(){if(window.MarketDeskViews)await MarketDeskViews.boot();if(
   if(!companyDeepLink&&!E.watch.includes(E.selected))E.selected=E.watch[0]||'';
   Object.assign(E.names,savedJSON('md-reborn-names',{}));E.notes=Array.isArray(savedJSON('md-reborn-notes',[]))?savedJSON('md-reborn-notes',[]):[];const hour=new Date().getHours();$('greeting-time').textContent=hour<12?'morning':hour<17?'afternoon':'evening';setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' UTC';syncConnectionUI();refreshWatchFreshness();syncQuoteRefreshStatus()},1000);attachEvents();renderAll();renderNotes();drawChart();loadChart();E.initialised=true;window.dispatchEvent(new Event('marketdesk:ready'));
   // A visitor may already have opened a tool while the workspace was loading.
-  if (!E.demoMode || !navigationStarted) {
+  if (window.startResearchWorkspace) window.startResearchWorkspace(navigationStarted);
+  else if (!E.demoMode || !navigationStarted) {
     if(E.demoMode||document.body.dataset.edition==='professional')changeView('overview');
     else if(typeof V3!=='undefined')changeView('home');
   }

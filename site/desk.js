@@ -95,7 +95,14 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   if(!ready)return;const info=historyInfo(E.selected),now=Date.now();
   document.querySelectorAll('#overview-ranges button[data-range]').forEach(button=>{
    let caption=button.querySelector('.desk-range-caption');if(!caption){caption=document.createElement('span');caption.className='desk-range-caption';button.appendChild(caption)}
-   const state=DeskMath.rangeState(button.dataset.range,info,E.massiveConfigured,E.configured,now);caption.textContent=state.label;caption.setAttribute('aria-hidden','true');button.title=state.detail;button.setAttribute('aria-label',(button.dataset.range||'')+' · '+state.label);button.setAttribute('aria-describedby','desk-range-hint');
+   const state=DeskMath.rangeState(button.dataset.range,info,E.massiveConfigured,E.configured,now);
+   // Let the button text supply its name. The availability caption can be
+   // hidden visually in Overview but remains part of the description.
+   caption.textContent=state.label;
+   caption.id='desk-range-status-'+button.dataset.range;
+   caption.setAttribute('aria-hidden','true');
+   button.title=state.detail;
+   button.setAttribute('aria-describedby',caption.id+' desk-range-hint');
   });
   const current=DeskMath.rangeState(E.range,info,E.massiveConfigured,E.configured,now);
   $('desk-range-hint').textContent=E.savedSession?E.range+' · Last saved session ending '+time(E.chartDomain.to)+'. Older recorded prices, not the current hour or day.':E.range+' · '+current.label+'. '+current.detail;
@@ -341,7 +348,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
   if(!['briefing','stock','advanced'].includes(next))return;
   if($('main-chart-panel')?.classList.contains('is-expanded'))toggleExpandedChart(false);
   mode=next;document.body.dataset.deskMode=next;$('desk-page-title').innerHTML=next==='briefing'?'Daily briefing':next==='stock'?'Company overview':'Research workspace';$('desk-briefing').hidden=next!=='briefing';$('desk-stock').hidden=next!=='stock';$('desk-legacy').hidden=next!=='advanced';
-  document.querySelectorAll('[data-desk-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.deskMode===next)));
+  document.querySelectorAll('button[data-desk-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.deskMode===next)));
   window.dispatchEvent(new CustomEvent('marketdesk:edition-change',{detail:{edition:document.body.dataset.edition}}));
   window.Look43?.refresh?.();
   memory();requestAnimationFrame(()=>{if(next!=='briefing')drawChart()});
@@ -429,7 +436,7 @@ if(typeof window!=='undefined')window.Desk=(()=>{
  function showImport(){setMode('stock');$('history-import-panel').open=true;safeScroll($('history-import-panel'));$('history-import-file').focus({preventScroll:true});}
  function setup(){
   if(!$('desk-start'))return;ready=true;document.body.classList.add('desk-v27');$('desk-today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  document.querySelectorAll('[data-desk-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.deskMode)));
+  document.querySelectorAll('button[data-desk-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.deskMode)));
   const follow=document.createElement('button');follow.id='desk-follow';follow.className='ghost-btn';follow.type='button';follow.textContent='Follow this company';follow.addEventListener('click',()=>{addStock(E.selected,safeName(E.selected));memory()});$('desk-refresh-company').after(follow);
   const trigger=$('desk-stock-trigger'),filter=$('desk-stock-filter'),list=$('desk-stock-list');
   if(trigger){trigger.setAttribute('role','combobox');trigger.setAttribute('aria-autocomplete','list');}

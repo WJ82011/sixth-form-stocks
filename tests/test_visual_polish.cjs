@@ -43,7 +43,7 @@ assert.match(appJs, /KEY STATS · DEMO BUNDLE/);
 assert.match(appJs, /chartSourceDisplay/);
 assert.match(appJs, /CHART · LIVE CACHED EOD CLOSES/);
 assert.match(appJs, /chart-price-main/);
-assert.match(deskJs, /aria-label',\(button\.dataset\.range/);
+assert.match(deskJs, /aria-describedby',caption\.id\+' desk-range-hint'/);
 assert.match(polishJs, /CHART · LIVE CACHED EOD CLOSES/);
 assert.match(modern, /translate\(-50%/);
 assert.match(modern, /overview-key-stats-asof\{[^}]*font-size:11px/);

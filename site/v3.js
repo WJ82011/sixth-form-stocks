@@ -243,6 +243,7 @@ const V3=(()=>{
   const f=model.performance;$('v3-benchmark').elements.symbol.value=state.benchmark;
   $('v3-performance').innerHTML=f.status==='ok'?'<div class="v3-metrics"><article class="v3-metric"><span>Modified Dietz · portfolio approximation</span><strong>'+f.modifiedDietzPct.toFixed(2)+'%</strong></article><article class="v3-metric"><span>'+esc(state.benchmark)+' · price-only reference</span><strong>'+esc(finite(f.benchmarkPriceChangePct)?f.benchmarkPriceChangePct.toFixed(2)+'%':'Matching dates needed')+'</strong></article></div><p>'+esc(f.start.date)+' to '+esc(f.end.date)+'</p><p class="v3-note">'+esc(f.notice)+'</p>':'<p class="v3-note">'+esc(f.notice)+'</p>';
   $('v3-checkpoints').innerHTML=state.checkpoints.map(c=>'<p>'+esc(c.date)+' · '+money(c.equityUSD)+' <button type="button" class="link-btn" data-v3-remove-checkpoint="'+esc(c.date)+'">Remove checkpoint</button></p>').join('');
+  window.renderWorkspacePortfolio?.(p,view,state.checkpoints);
  }
  function calendarHonesty(e){
   const demo=Boolean(e.demoMode||e.demo||/demo|synthetic|labelled|portfolio demo/i.test(String(e.origin||'')+' '+String(e.source||'')+' '+String(e.note||'')+' '+String(e.label||'')));

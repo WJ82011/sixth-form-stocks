@@ -99,6 +99,20 @@ function plot(canvas, points, index) {
   }
   ctx.beginPath();
   values.forEach((v,i) => ctx.lineTo(x(i),y(v)));
+  if (canvas === chart && byId('figures')) {
+    ctx.save();
+    ctx.lineTo(x(values.length-1),h);
+    ctx.lineTo(x(0),h);
+    const wash = ctx.createLinearGradient(0,0,0,h);
+    wash.addColorStop(0,ink);
+    wash.addColorStop(1,'transparent');
+    ctx.fillStyle = wash;
+    ctx.globalAlpha = 0.18;
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    values.forEach((v,i) => ctx.lineTo(x(i),y(v)));
+  }
   ctx.lineWidth = canvas === chart ? 2 : 1.4;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = ink;
@@ -107,6 +121,10 @@ function plot(canvas, points, index) {
   ctx.beginPath();
   ctx.setLineDash([3,4]);
   ctx.lineWidth = 1;
+  if (byId('extremes')) {
+    ctx.moveTo(4,y(values[index]));
+    ctx.lineTo(w-64,y(values[index]));
+  }
   ctx.moveTo(x(index),0);
   ctx.lineTo(x(index),h);
   ctx.stroke();
@@ -131,6 +149,11 @@ chart.addEventListener('pointermove', event => {
 });
 chart.addEventListener('pointerleave', () => selectPoint(historyPoints.length-1));
 chart.addEventListener('keydown', e => {
+  if (byId('extremes') && ['Home','End'].includes(e.key)) {
+    e.preventDefault();
+    selectPoint(e.key === 'Home' ? 0 : historyPoints.length-1);
+    return;
+  }
   if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
   e.preventDefault();
   selectPoint(cursor + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -150,6 +173,18 @@ function showRange() {
   byId('extent').replaceChildren();
   const change = byId('period-change');
   change.textContent = '';
+  const extremes = byId('extremes');
+  extremes?.replaceChildren();
+  if (extremes && !chart.hidden) {
+    const closes = historyPoints.map(p => p.close);
+    for (const [label,value] of [['Low',Math.min(...closes)],['High',Math.max(...closes)],['Last',last.close]]) {
+      const index = label === 'Last' ? closes.length-1 : closes.indexOf(value);
+      const jump = element('button',label+' $'+fmtPrice(value));
+      jump.title = day(historyPoints[index].time);
+      jump.onclick = () => selectPoint(index);
+      extremes.append(jump);
+    }
+  }
   if (!chart.hidden) {
     change.textContent = fmtPct((last.close / first.close - 1) * 100);
     change.className = tone(last.close-first.close);
@@ -160,9 +195,85 @@ function showRange() {
   }
 }
 
+function renderReturns(stock) {
+  const section = byId('returns');
+  const rows = byId('periods');
+  rows.replaceChildren();
+  section.hidden = stock.symbol === 'AAPL' || stock.points.length < 21;
+  if (section.hidden) return;
+  const last = stock.points.at(-1);
+  byId('returns-title').textContent = 'Through ' + day(last.time);
+  byId('peer').href = byId('compare').href;
+  for (const [sessions, label] of [[21,'One month'],[63,'Three months'],[126,'Six months'],[252,'One year']]) {
+    const first = stock.points.at(-sessions);
+    if (!first) continue;
+    const change = (last.close / first.close - 1) * 100;
+    const row = element('div','');
+    row.append(element('span',label),element('span',day(first.time)),element('strong',fmtPct(change),tone(change)));
+    rows.append(row);
+  }
+}
+
+function syncDeskLinks(symbol) {
+  const destination = new URL(byId('figures') ? '/performance.html' : '/desk.html', location.origin);
+  destination.searchParams.set('company',symbol);
+  if (new URLSearchParams(location.search).get('demo') === '1') destination.searchParams.set('demo','1');
+  if (byId('figures')) {
+    destination.searchParams.set('from','desk');
+    byId('compare').href = destination.href;
+  } else {
+    document.querySelector('.mast .open').href = destination.href;
+  }
+}
+
+function renderCompanyFile(stock) {
+  showDeskPhoto(stock);
+  byId('brief').hidden = stock.symbol !== 'AAPL';
+
+  renderReturns(stock);
+  const prices = stock.points.slice(-252).map(point => point.close);
+  const metrics = [
+    ['Market cap', stock.marketCapMillions, value => '$' + (value >= 1e6 ? (value / 1e6).toFixed(2) + 'tn' : value >= 1000 ? (value / 1000).toFixed(2) + 'bn' : value.toFixed(1) + 'm')],
+    ['Revenue growth', stock.growth, fmtPct],
+    ['Net margin', stock.margin, value => value.toFixed(1) + '%'],
+    ['High · '+prices.length+' sessions', prices.length ? Math.max(...prices) : null, value => '$' + fmtPrice(value)],
+    ['Low · '+prices.length+' sessions', prices.length ? Math.min(...prices) : null, value => '$' + fmtPrice(value)]
+  ];
+  byId('figures').replaceChildren();
+  for (const [label, value, format] of metrics) {
+    const item = document.createElement('div');
+    item.append(element('span',label),element('strong',Number.isFinite(value) ? format(value) : '—'));
+    byId('figures').append(item);
+  }
+  byId('financials').hidden = false;
+}
+
+// Animate the newly drawn chart once per selection, never during inspection.
+const deskMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const deskAnimations = new Map();
+deskMotion.addEventListener('change', () => {
+  if (deskMotion.matches) for (const animation of deskAnimations.values()) animation.cancel();
+});
+function revealSelection(node) {
+  if (!byId('figures') || !node?.animate || node.hidden || saved.enabled === false ||
+      deskMotion.matches || (node === chart && saved.chart === false)) return;
+  deskAnimations.get(node)?.cancel();
+  const duration = {snappy:140,balanced:200,relaxed:280}[saved.speed] || 200;
+  const animation = node.animate([{opacity:.55},{opacity:1}], {
+    id:'desk-selection',duration,easing:'cubic-bezier(.2,.7,.3,1)'
+  });
+  deskAnimations.set(node,animation);
+  animation.onfinish = animation.oncancel = () => {
+    if (deskAnimations.get(node) === animation) deskAnimations.delete(node);
+  };
+}
+
 function company(stock) {
   if (!stock) return;
+  const switched = current && current.symbol !== stock.symbol;
   current = stock;
+  syncDeskLinks(stock.symbol);
+  if (byId('figures')) renderCompanyFile(stock);
   const available = [...document.querySelectorAll('.ranges button')].filter(b=>Number(b.value)<=stock.points.length);
   if (stock.points.length < lengthInSessions) lengthInSessions = Number(available.at(-1)?.value || 126);
   document.querySelectorAll('.ranges button').forEach(b => {
@@ -172,8 +283,9 @@ function company(stock) {
   byId('name').textContent = stock.name;
   byId('listing').textContent = [stock.symbol,stock.exchange,'USD'].filter(Boolean).join(' · ');
   byId('price').replaceChildren('$'+fmtPrice(stock.price),element('span',fmtPct(stock.move),tone(stock.move)));
-  const desk = new URL('/index.html',location.origin);
+  const desk = new URL(byId('figures') ? '/index.html' : '/desk.html',location.origin);
   desk.searchParams.set('company',stock.symbol);
+  if (byId('figures')) desk.searchParams.set('workspace','1');
   if (new URLSearchParams(location.search).get('demo')==='1') desk.searchParams.set('demo','1');
   byId('visit').href = desk.href;
   const stats = document.querySelector('dl');
@@ -184,14 +296,25 @@ function company(stock) {
     ['P/E (trailing)',Number.isFinite(stock.pe) ? stock.pe.toFixed(1)+'×' : 'Unavailable']
   ]) stats.append(element('dt',key),element('dd',value));
   showRange();
+  if (switched) {
+    revealSelection(byId('price'));
+    revealSelection(byId('campus'));
+    revealSelection(chart);
+  }
 }
 
 function openCompany(stock) {
   company(stock);
+  if (byId('figures')) {
+    const url = new URL(location.href);
+    url.searchParams.set('company',stock.symbol);
+    url.hash = 'research';
+    history.replaceState(null,'',url);
+  }
   byId('research').scrollIntoView();
   byId('visit').focus({preventScroll:true});
 }
-document.querySelector('[data-ticker]').onclick = () => company(stocks.find(s=>s.symbol==='AAPL'));
+if (document.querySelector('[data-ticker]')) document.querySelector('[data-ticker]').onclick = () => company(stocks.find(s=>s.symbol==='AAPL'));
 
 function switcher(selector, callback) {
   const buttons = document.querySelectorAll(selector+' button');
@@ -201,8 +324,10 @@ function switcher(selector, callback) {
   });
 }
 switcher('.ranges', (_,button) => {
+  if (lengthInSessions === Number(button.value)) return;
   lengthInSessions = Number(button.value);
   showRange();
+  revealSelection(chart);
 });
 
 function board(mode) {
@@ -280,10 +405,10 @@ function briefing() {
     if (Math.abs(s.move)<0.005) return 'holds steady';
     return (s.move>0?'gains ':'falls ')+Math.abs(s.move).toFixed(2)+'%';
   }
-  document.querySelector('h1').textContent = 'Apple '+move(apple)+' as Nvidia '+move(nvidia);
+  if (!byId('figures')) document.querySelector('h1').textContent = 'Apple '+move(apple)+' as Nvidia '+move(nvidia);
   const higher = stocks.filter(s=>s.move>0).length;
   const lower = stocks.filter(s=>s.move<0).length;
-  byId('story').textContent = 'Apple shares traded at $'+fmtPrice(apple.price)+
+  if (!byId('figures')) byId('story').textContent = 'Apple shares traded at $'+fmtPrice(apple.price)+
     ', against a previous close of $'+fmtPrice(apple.previousClose)+'. Across the '+stocks.length+
     ' stocks in this snapshot, '+higher+' rose and '+lower+' fell.';
   for (const [n,label,colour] of [[higher,'up','up'],[stocks.length-higher-lower,'flat',''],[lower,'down','down']]) {
@@ -318,17 +443,24 @@ async function loadEdition() {
       if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
     } else {
       current = undefined;
+      syncDeskLinks(sym);
+      if (byId('figures')) {
+        byId('brief').hidden = true;
+        byId('financials').hidden = true;
+        document.querySelector('.ranges').hidden = true;
+      }
       const label = /^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym) ? sym : (requested.trim() || 'That ticker');
       byId('detail').hidden = false;
       byId('name').textContent = label;
       byId('listing').textContent = 'Not in this demo snapshot';
       byId('price').replaceChildren(element('span', 'Unavailable'));
       document.querySelector('#detail dl')?.replaceChildren();
+      byId('extremes')?.replaceChildren();
       chart.hidden = true;
       byId('point').textContent = 'History unavailable';
       byId('period-change').textContent = '';
       byId('extent').textContent = '';
-      byId('story').textContent = label + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
+      if (!byId('figures')) byId('story').textContent = label + ' is not in this USD demo snapshot. Choose a company with saved prices below.';
       const desk = new URL('/index.html', location.origin);
       if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym)) desk.searchParams.set('company', sym);
       if (new URLSearchParams(location.search).get('demo') === '1') desk.searchParams.set('demo', '1');
@@ -343,6 +475,16 @@ async function loadEdition() {
 setAppearance();
 loadEdition().catch(() => {
   byId('date').textContent = 'Snapshot unavailable';
+  if (byId('figures')) {
+    byId('brief').hidden = true;
+    byId('returns').hidden = true;
+    const retry = element('button','Retry loading prices','open');
+    retry.onclick = () => location.reload();
+    byId('research').replaceChildren(element('h1','Company data unavailable'),retry);
+    byId('board').hidden = true;
+    document.querySelectorAll('.search, a[href="#board"]').forEach(node => node.hidden = true);
+    return;
+  }
   byId('story').textContent = 'Saved prices could not be loaded. Open the desk to check data sources.';
   byId('board').hidden = byId('research').hidden = true;
   document.querySelectorAll('.search, a[href="#board"], a[href="#research"]').forEach(node => node.hidden = true);

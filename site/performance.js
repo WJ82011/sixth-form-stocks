@@ -40,11 +40,12 @@ function cell(tag, value) {
 function update() {
   document.querySelector('#save-status').textContent = '';
   const {first,second,months} = form.elements;
-  const back = new URL('/index.html',location.origin);
+  const back = new URL(params.get('from') === 'desk' ? '/desk.html' : '/index.html',location.origin);
   const original = params.get('first') || params.get('company') || '';
   const symbol = first.value || original;
   if (/^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(symbol)) back.searchParams.set('company',symbol);
   if (params.get('demo') === '1') back.searchParams.set('demo','1');
+  if (back.pathname === '/index.html' && params.get('workspace') === '1') back.searchParams.set('workspace','1');
   document.querySelector('#desk').href = back.href;
   if (!first.value || !second.value) {
     result.hidden = true;
