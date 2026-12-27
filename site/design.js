@@ -648,7 +648,9 @@ let syncing=false;
     ...(E.demoMode ? [['Compare performance',()=> {
       const url = new URL('/performance.html',location.origin);
       url.searchParams.set('company',E.selected);
-      if (new URLSearchParams(location.search).get('demo') === '1') url.searchParams.set('demo','1');
+      const params = new URLSearchParams(location.search);
+      if (params.get('demo') === '1') url.searchParams.set('demo','1');
+      if (params.get('workspace') === '1') url.searchParams.set('workspace','1');
       location.assign(url);
     }]] : []),
     ['Company brief',()=>{if(typeof openStockResearch==='function')openStockResearch('intelligence');else changeView('intelligence')}],
