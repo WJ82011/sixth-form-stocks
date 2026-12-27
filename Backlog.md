@@ -1,5 +1,7 @@
 # Market Desk — backlog
 
+- [x] Scope mode states to buttons, fix footer and date contrast and expose chart status descriptions.
+- [x] Replace full-size industry JPEGs with WebP and defer News photography outside the active view.
 - [x] Consolidate superseded workstation CSS and provide compact image candidates on Company Desk and News.
 - [x] Add a keyboard shortcut link to company content and exercise both desk themes at nine widths in Chromium CI.
 - [x] Save the resolved workspace company before enabling navigation. Test Back and Forward when the first News transition is interrupted.

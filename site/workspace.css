@@ -224,3 +224,9 @@ html[data-theme] body.look43-on.research-edition #a34 .a34-pills span {backgroun
   html[data-theme][data-demo-mode=true][data-quote-source=live] body.look43-on.research-edition .desk-ribbon-right::before {content:'PUBLIC PORTFOLIO'}
   html[data-theme][data-demo-mode=true] body.look43-on.research-edition #desk-session-label {font:600 11px/1.4 var(--sans)!important;color:var(--quiet)!important}
 }
+
+/* Use the active theme for the footer brand on both paper and dark backgrounds. */
+body.research-edition #md-site-footer strong {color:var(--ink)}
+body.research-edition #desk-company-news-date {color:var(--quiet)}
+body.research-edition #view-company :is(label[for="company-select"],#company-next-date) {color:var(--quiet)}
+body.research-edition #overview-ranges button .desk-range-caption {color:inherit}

@@ -448,6 +448,7 @@ if (new URLSearchParams(location.search).get('workspace') === '1') {
   photo.target = '_blank';
   photo.rel = 'noopener noreferrer';
   const image = document.createElement('img');
+  image.loading = 'lazy';
   image.alt = '';
   const caption = document.createElement('span');
   photo.append(image,caption);

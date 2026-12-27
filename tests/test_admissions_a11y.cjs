@@ -23,7 +23,7 @@ assert.match(lookSrc, /insertBefore\(top/);
 assert.match(lookSrc, /aria-label="Market Desk home"/);
 
 assert.match(deskSrc, /aria-hidden','true'/);
-assert.match(deskSrc, /aria-label',\(button\.dataset\.range/);
+assert.match(deskSrc, /aria-describedby',caption\.id\+' desk-range-hint'/);
 assert.match(modernSrc, /translate\(-50%/);
 assert.match(indexSrc, /h2 id="overview-chart-name"/);
 assert.match(indexSrc, /class="skip-link"/);

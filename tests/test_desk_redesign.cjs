@@ -64,7 +64,7 @@ assert.match(deskCss, /grid-template-columns: minmax\(0, 1fr\) auto/);
 assert.match(deskCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
 assert.match(deskCss, /SNAPSHOT · NOT LIVE/);
 assert.match(deskCss, /min-height: 44px !important/);
-assert.match(loader, /desk\.js\?v=6\.11\.8-desk7/);
+assert.match(loader, /desk\.js\?v=6\.11\.8-desk8/);
 assert.match(loader, /chart43\.js\?v=6\.11\.8-desk1/);
 assert.match(designJs, /desk-source-details/);
 assert.match(designJs, /desk-chart-primary/);

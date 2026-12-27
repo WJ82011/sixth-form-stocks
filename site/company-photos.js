@@ -70,7 +70,7 @@ for (const [file, subject, id, tickers] of [
 ]) {
   for (const ticker of tickers.split(' ')) {
     deskPhotos.set(ticker, {
-      src: '/company-photos/' + file + '.jpg',
+      src: '/company-photos/' + file + '.webp',
       subject,
       credit: 'Unsplash',
       source: 'https://images.unsplash.com/photo-' + id
