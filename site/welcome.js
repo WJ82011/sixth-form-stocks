@@ -171,10 +171,30 @@ function showRange() {
   }
 }
 
+function renderReturns(stock) {
+  const section = byId('returns');
+  const rows = byId('periods');
+  rows.replaceChildren();
+  section.hidden = stock.symbol === 'AAPL' || stock.points.length < 21;
+  if (section.hidden) return;
+  const last = stock.points.at(-1);
+  byId('returns-title').textContent = 'Through ' + day(last.time);
+  byId('peer').href = byId('compare').href;
+  for (const [sessions, label] of [[21,'One month'],[63,'Three months'],[126,'Six months'],[252,'One year']]) {
+    const first = stock.points.at(-sessions);
+    if (!first) continue;
+    const change = (last.close / first.close - 1) * 100;
+    const row = element('div','');
+    row.append(element('span',label),element('span',day(first.time)),element('strong',fmtPct(change),tone(change)));
+    rows.append(row);
+  }
+}
+
 function renderCompanyFile(stock) {
   byId('campus').hidden = stock.symbol !== 'AAPL';
   byId('brief').hidden = stock.symbol !== 'AAPL';
   byId('compare').href = '/performance.html?company=' + encodeURIComponent(stock.symbol);
+  renderReturns(stock);
   const prices = stock.points.slice(-252).map(point => point.close);
   const metrics = [
     ['Market cap', stock.marketCapMillions, value => '$' + (value >= 1e6 ? (value / 1e6).toFixed(2) + 'tn' : value >= 1000 ? (value / 1000).toFixed(2) + 'bn' : value.toFixed(1) + 'm')],
@@ -351,7 +371,11 @@ async function loadEdition() {
       if (location.hash === '#research') byId('research').scrollIntoView({behavior:'instant'});
     } else {
       current = undefined;
-      if (byId('figures')) byId('brief').hidden = true;
+      if (byId('figures')) {
+        byId('brief').hidden = true;
+        byId('financials').hidden = true;
+        document.querySelector('.ranges').hidden = true;
+      }
       const label = /^[A-Z0-9][A-Z0-9.-]{0,23}$/.test(sym) ? sym : (requested.trim() || 'That ticker');
       byId('detail').hidden = false;
       byId('name').textContent = label;
