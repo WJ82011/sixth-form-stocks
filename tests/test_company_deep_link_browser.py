@@ -131,6 +131,57 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertEqual(page.locator('#view-research').evaluate('el => el.getAnimations().length'), 0)
             browser.close()
 
+    def test_workspace_mobile_navigation(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            for theme in ('dark', 'light'):
+                page = browser.new_page(color_scheme=theme, viewport={'width': 320, 'height': 800})
+                page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+                page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1', wait_until='domcontentloaded')
+                page.wait_for_selector('#research-more:enabled')
+                for width in (320, 390, 430, 720):
+                    page.set_viewport_size({'width': width, 'height': 800})
+                    self.assertFalse(page.is_visible('#look43-rail'))
+                    page.click('#research-more')
+                    self.assertTrue(page.is_visible('#research-extra'))
+                    page.wait_for_function("""() => document.documentElement.scrollWidth <= innerWidth &&
+                        document.querySelector("#research-extra").offsetWidth >= innerWidth * 0.85 &&
+                        [...document.querySelectorAll('#research-nav button')].every(b => {
+                            const r = b.getBoundingClientRect();
+                            return r.left >= 0 && r.right <= innerWidth && r.height >= 44 && b.scrollWidth <= b.clientWidth + 1;
+                        })""", timeout=3000)
+                    page.keyboard.press('Escape')
+                page.click('#research-more')
+                page.click('#research-extra button:text-is("All tools")')
+                page.wait_for_selector('#focus-tools-dialog[open]')
+                page.keyboard.press('Escape')
+                page.close()
+            browser.close()
+
+    def test_workspace_late_module_load(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page()
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'index.html?demo=1&workspace=1', wait_until='domcontentloaded')
+            page.wait_for_selector('[data-section=news]:enabled')
+            page.evaluate("""async () => {
+                const load = MarketDeskViews.ensureView.bind(MarketDeskViews);
+                const delayed = new Promise(resolve => window.releaseNews = resolve);
+                MarketDeskViews.ensureView = async id => {
+                    if (id === 'news') await delayed;
+                    return load(id);
+                };
+                const open = id => document.querySelector('[data-section='+id+']').onclick();
+                const news = open('news');
+                await open('portfolio');
+                releaseNews();
+                await news;
+            }""")
+            self.assertTrue(page.is_visible('#view-portfolio.active'))
+            self.assertIn('section=portfolio', page.url)
+            browser.close()
+
     def test_workspace_navigation(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

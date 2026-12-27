@@ -1,5 +1,7 @@
 # Market Desk — backlog
 
+- [x] Guard delayed workspace navigation, move mobile rail destinations into More and check touch targets and overflow in both themes.
+- [x] Serve small WebP images in portfolio rows. Keep original photography and attribution for full-size views.
 - [x] Restore News reading position on browser history navigation and test the BRK.B briefing → desk → workspace route.
 - [x] Compact mobile snapshot labels and improve workspace form contrast, focus indicators and touch targets in both themes.
 - [x] Shorten workspace transitions, remove the duplicate entrance and respect reduced motion for menus and desk charts.

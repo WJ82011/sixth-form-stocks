@@ -38,7 +38,7 @@ assert.match(appSrc, /never invents a forecast/);
 assert.match(appSrc, /function closeTutorWalkthrough/);
 assert.match(appSrc, /function showTutorStep/);
 assert.match(appSrc, /function openTutorStep/);
-assert.match(appSrc, /async function changeView\(view, request\)/);
+assert.match(appSrc, /async function changeView\(view, request, stillCurrent = \(\) => true\)/);
 assert.match(appSrc, /window\.MarketDeskTutor=/);
 assert.match(appSrc, /\$\('tutor-start'\)\.addEventListener\('click'/);
 assert.match(appSrc, /\$\('tutor-back'\)\.addEventListener\('click'/);

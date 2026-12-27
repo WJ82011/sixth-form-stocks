@@ -31,13 +31,18 @@
   }
   window.addEventListener('scroll',rememberNews,{passive:true});
   main.addEventListener('scroll',rememberNews,{passive:true});
-  async function visit(view, tab = 'financials', position) {
+  // A newer click or history traversal supersedes outstanding module loads and animations.
+  let navigation = 0;
+  async function visit(view, tab = 'financials', position, restoringHistory = false) {
+    const ticket = ++navigation;
+    restoring = restoringHistory;
+    if (!restoring) started = true;
     toggle(false);
     const fromMenu = extra.contains(document.activeElement);
     disclose(false);
     if (fromMenu) more.focus({preventScroll:true});
-    await changeView(view);
-    if (E.view !== view) return;
+    await changeView(view, null, () => navigation === ticket);
+    if (navigation !== ticket || E.view !== view) return;
     if (view === 'overview' && extra.hidden && !document.body.classList.contains('tools-open')) document.querySelector('button[data-desk-mode="stock"]')?.click();
     if (view === 'company') document.querySelector('[data-company-tab="'+tab+'"]')?.click();
     window.scrollTo({top:position?.page ?? 0,behavior:'instant'});
@@ -68,11 +73,20 @@
     extra.hidden = !open;
     more.setAttribute('aria-expanded',String(open));
   }
+  const mobileTools = [
+    button('Markets',()=>visit('markets')),
+    button('Settings',()=>visit('settings')),
+    button('All tools',()=>{
+      disclose(false);
+      more.focus({preventScroll:true});
+      document.getElementById('focus-tools')?.click();
+    })
+  ];
   function arrange() {
     disclose(false);
     if (narrow.matches) {
       const main = ['overview','news','portfolio'];
-      extra.replaceChildren(...links.filter(link=>!main.includes(link.dataset.section)));
+      extra.replaceChildren(...links.filter(link=>!main.includes(link.dataset.section)),...mobileTools);
       header.replaceChildren(...links.filter(link=>main.includes(link.dataset.section)),more,extra);
     } else header.replaceChildren(...links);
   }
@@ -94,18 +108,20 @@
     return id && document.getElementById('view-'+id)?.classList.contains('view') ? id : 'overview';
   }
   async function restore(event) {
-    restoring = true;
+    const ticket = navigation + 1;
     try {
       const symbol = event?.state?.workspaceCompany;
       if (symbol && symbol !== E.selected && safeSymbol(symbol)) setSelected(symbol);
       const tab = new URLSearchParams(location.search).get('tab');
       const view = readSection();
       const position = view === 'news' ? newsPositions.get(event?.state?.newsEntry) : undefined;
-      await visit(view,['events','research','overview'].includes(tab) ? tab : 'financials',position);
+      await visit(view,['events','research','overview'].includes(tab) ? tab : 'financials',position,true);
     } finally {
-      restoring = false;
-      started = true;
-      sync();
+      if (navigation === ticket) {
+        restoring = false;
+        started = true;
+        sync();
+      }
     }
   }
   window.startResearchWorkspace = alreadyNavigated => {
@@ -383,7 +399,10 @@ if (new URLSearchParams(location.search).get('workspace') === '1') {
         img.alt = 'Photo credit: '+credit.title;
         img.loading = 'lazy';
         img.onerror = ()=>credit.remove();
-        img.src = photo.src;
+        img.width = 54;
+        img.height = 42;
+        img.decoding = 'async';
+        img.src = '/company-photos/thumb/' + photo.src.split('/').pop().replace('.jpg','.webp');
         cell.prepend(credit);
       }
       const name = typeof safeName==='function' ? safeName(h.symbol) : h.symbol;

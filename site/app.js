@@ -751,7 +751,7 @@ async function openTutorStep(index){
 }
 
 let navigationStarted = false;
-async function changeView(view, request){
+async function changeView(view, request, stillCurrent = () => true){
   navigationStarted = true;
   if(!request){
     tutorRequest = null;
@@ -760,6 +760,7 @@ async function changeView(view, request){
   if(window.MarketDeskViews) await MarketDeskViews.ensureView(view);
   const commit = () => {
     if(request && tutorRequest !== request) return;
+    if (!stillCurrent()) return;
     commitView(view);
     if(request){
       tutorRequest = null;
@@ -769,6 +770,7 @@ async function changeView(view, request){
     }
   };
   if(request && tutorRequest !== request) return;
+  if (!stillCurrent()) return;
   if(typeof AppDesign !== 'undefined') return AppDesign.page(view, commit);
   return commit();
 }
