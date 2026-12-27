@@ -49,6 +49,7 @@
   extra.id = 'research-extra';
   const more = button('More',()=>disclose(extra.hidden));
   more.id = 'research-more';
+  more.disabled = true;
   more.setAttribute('aria-controls',extra.id);
   function disclose(open) {
     if (open) toggle(false);
@@ -95,6 +96,7 @@
   }
   window.startResearchWorkspace = alreadyNavigated => {
     links.forEach(link=>link.disabled=false);
+    more.disabled = false;
     if (!alreadyNavigated) return restore();
     started = true;
     sync();

@@ -248,8 +248,29 @@ function renderCompanyFile(stock) {
   byId('financials').hidden = false;
 }
 
+// Animate the newly drawn chart once per selection, never during inspection.
+const deskMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const deskAnimations = new Map();
+deskMotion.addEventListener('change', () => {
+  if (deskMotion.matches) for (const animation of deskAnimations.values()) animation.cancel();
+});
+function revealSelection(node) {
+  if (!byId('figures') || !node?.animate || node.hidden || saved.enabled === false ||
+      deskMotion.matches || (node === chart && saved.chart === false)) return;
+  deskAnimations.get(node)?.cancel();
+  const duration = {snappy:140,balanced:200,relaxed:280}[saved.speed] || 200;
+  const animation = node.animate([{opacity:.55},{opacity:1}], {
+    id:'desk-selection',duration,easing:'cubic-bezier(.2,.7,.3,1)'
+  });
+  deskAnimations.set(node,animation);
+  animation.onfinish = animation.oncancel = () => {
+    if (deskAnimations.get(node) === animation) deskAnimations.delete(node);
+  };
+}
+
 function company(stock) {
   if (!stock) return;
+  const switched = current && current.symbol !== stock.symbol;
   current = stock;
   syncDeskLinks(stock.symbol);
   if (byId('figures')) renderCompanyFile(stock);
@@ -275,6 +296,11 @@ function company(stock) {
     ['P/E (trailing)',Number.isFinite(stock.pe) ? stock.pe.toFixed(1)+'×' : 'Unavailable']
   ]) stats.append(element('dt',key),element('dd',value));
   showRange();
+  if (switched) {
+    revealSelection(byId('price'));
+    revealSelection(byId('campus'));
+    revealSelection(chart);
+  }
 }
 
 function openCompany(stock) {
@@ -298,8 +324,10 @@ function switcher(selector, callback) {
   });
 }
 switcher('.ranges', (_,button) => {
+  if (lengthInSessions === Number(button.value)) return;
   lengthInSessions = Number(button.value);
   showRange();
+  revealSelection(chart);
 });
 
 function board(mode) {

@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Shorten workspace transitions, remove the duplicate entrance and respect reduced motion for menus and desk charts.
 - [x] Add compact mobile workspace navigation and preserve sections and companies through browser history.
 - [x] Give Full Workspace news a lead photograph, searchable stories and dated publisher links with source filters.
 - [x] Present recorded portfolio values, holdings, sector weights, interactive gains and saved balances in Full Workspace.

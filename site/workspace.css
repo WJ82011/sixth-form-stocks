@@ -180,3 +180,19 @@ html[data-theme] body.research-edition #view-news #news-content .news-card {disp
   #research-extra {display:grid;grid-template-columns:1fr 1fr;width:100%;border-top:1px solid var(--rule)}
   #research-extra button {text-align:left}
 }
+
+@keyframes workspace-disclose {
+  from {opacity:.5;transform:translateY(-4px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=on] .research-edition #research-extra:not([hidden]),
+  html[data-motion=on] .research-edition.tools-open #look43-top .look43-top-actions {
+    animation:workspace-disclose calc(var(--motion-duration,420ms) * .42) var(--motion-ease,ease-out);
+  }
+  html[data-motion=on] .research-edition #research-nav button,
+  html[data-motion=on] .research-edition #news-filters button,
+  html[data-motion=on] .research-edition .bar-head button {
+    transition:color 140ms ease,box-shadow 140ms ease;
+  }
+}

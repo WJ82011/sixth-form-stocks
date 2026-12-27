@@ -95,6 +95,24 @@ class CompanyDeepLinkBrowserTests(unittest.TestCase):
             self.assertNotEqual(page.evaluate('() => E.selected'), 'ZZZZTOP')
             browser.close()
 
+    def test_workspace_reduced_motion(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+            page = browser.new_page(viewport={'width': 320, 'height': 800}, reduced_motion='reduce')
+            page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE.split('?')[0]) else r.abort())
+            page.goto(BASE.split('?')[0] + 'desk.html?demo=1&company=AAPL')
+            page.wait_for_selector('#extremes button')
+            page.click('.ranges button[value="21"]')
+            self.assertEqual(page.locator('#graph').evaluate('el => el.getAnimations().length'), 0)
+            page.click('#visit')
+            page.wait_for_selector('#research-nav button:enabled')
+            page.click('#research-more')
+            self.assertEqual(page.locator('#research-extra').evaluate('el => getComputedStyle(el).animationName'), 'none')
+            page.click('[data-section=research]')
+            page.wait_for_selector('#view-research.active')
+            self.assertEqual(page.locator('#view-research').evaluate('el => el.getAnimations().length'), 0)
+            browser.close()
+
     def test_workspace_navigation(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)

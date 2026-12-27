@@ -34,7 +34,13 @@ const AppDesign=(()=>{
   if(el('main-chart-panel')?.classList.contains('is-expanded'))toggleExpandedChart(false);
   commit();active=name;document.querySelectorAll('.view').forEach(clearMotion);indicator();watch();
   if(!enabled())return;
-  await animate(el('view-'+name),frames(true),{duration:duration()},'page');
+  // Keep figures readable as the workspace changes. Preserve custom motion presets.
+  const editorial = document.body.classList.contains('research-edition') && prefs.style==='soft';
+  const steps = editorial ? [
+    {opacity:.68,transform:'translateY(5px)'},
+    {opacity:1,transform:'translateY(0)'}
+  ] : frames(true);
+  await animate(el('view-'+name),steps,{duration:editorial ? duration()*.5 : duration()},'page');
   if(id!==epoch)return;
  }
  function chart(){if(!ready||!enabled()||!prefs.chart)return;const node=el('overview-chart');cancel('chart');if(node&&node.getBoundingClientRect().width)animate(node,[{opacity:.08},{opacity:1}],{duration:Math.min(320,duration()*.65)},'chart');}
@@ -116,7 +122,7 @@ let syncing=false;
   },{passive:true});document.addEventListener('pointerleave',()=>{pointer.tx=pointer.ty=0;clearTilt();startLoop()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();cancel();stopLoop()}else apply(false)});
   for(const query of [reduce,light,coarse]){if(query.addEventListener)query.addEventListener('change',()=>apply(false));else query.addListener?.(()=>apply(false))}
-  window.addEventListener('marketdesk:workspace-restored',()=>{prefs=migrate();apply(false)});window.addEventListener('marketdesk:preference-saved',()=>{if(syncing)return;const old=MarketDeskPreferences.current();prefs=normalise({...prefs,enabled:old.motion,accent:old.colour,density:old.density==='balanced'?'airy':old.density});apply()});apply(false);resize();animate(el('view-overview'),frames(true),{duration:duration()},'page');
+  window.addEventListener('marketdesk:workspace-restored',()=>{prefs=migrate();apply(false)});window.addEventListener('marketdesk:preference-saved',()=>{if(syncing)return;const old=MarketDeskPreferences.current();prefs=normalise({...prefs,enabled:old.motion,accent:old.colour,density:old.density==='balanced'?'airy':old.density});apply()});apply(false);resize();if(!window.startResearchWorkspace)animate(el('view-overview'),frames(true),{duration:duration()},'page');
  }
  return {setup,page,chart,company,toggleTheme,detailOpen,detailClose,normalise,flush,current:()=>({...prefs})};
 })();

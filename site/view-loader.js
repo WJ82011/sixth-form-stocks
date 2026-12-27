@@ -15,7 +15,7 @@
     '/ta-overlays.js?v=6.9.17',
     '/shell43.js?v=6.11.1-earn1',
     '/look43.js?v=6.11.8-desk5',
-    '/design.js?v=6.11.9-return',
+    '/design.js?v=6.11.11-motion',
     '/desk68.js?v=6.8.0',
     '/signal.js',
     '/pro.js?v=6.9.18',
