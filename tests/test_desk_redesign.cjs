@@ -12,8 +12,10 @@ const lookJs = fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8');
 const designJs = fs.readFileSync(path.join(root, 'site/design.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 
-assert.match(index, /desk-edition\.css\?v=28/);
-assert.match(loader, /desk-edition\.css\?v=28/);
+const deskSheet = index.match(/\/desk-edition\.css\?v=\d+/)?.[0];
+assert.ok(deskSheet, 'The workspace must load a versioned desk stylesheet');
+assert.equal(loader.match(/\/desk-edition\.css\?v=\d+/)?.[0], deskSheet,
+  'Lazy view loads must use the same desk stylesheet as the initial page');
 assert.match(deskCss, /\.movers-tab\[aria-pressed="true"\]/);
 assert.match(deskCss, /#tutor-start/);
 assert.match(deskCss, /#desk-brief-sub/);
