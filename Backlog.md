@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Add locally hosted, credited company and industry photography for all 316 research desk listings.
 - [x] Prototype the company desk with the briefing masthead, shared search and saved price history.
 - [x] Repair narrow research layouts, company selection and empty chart labels across workspace changes.
 - [x] Keep recorded crypto and quote dates, and return no chart history when only an undated price pair is available. Serverless `/api/quotes` snapshot fallback now stamps the recorded screener/snapshot time rather than the request clock, and `/api/candles` returns no history when dated bars are missing.

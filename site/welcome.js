@@ -203,7 +203,7 @@ function syncDeskLinks(symbol) {
 }
 
 function renderCompanyFile(stock) {
-  byId('campus').hidden = stock.symbol !== 'AAPL';
+  showDeskPhoto(stock);
   byId('brief').hidden = stock.symbol !== 'AAPL';
 
   renderReturns(stock);
