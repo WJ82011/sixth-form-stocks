@@ -1,5 +1,6 @@
 # Market Desk — backlog
 
+- [x] Remove 206 redundant desk CSS overrides after checking Standard, Professional and legacy layouts. Track the remaining 290 in the redesign tests.
 - [x] Scope mode states to buttons, fix footer and date contrast and expose chart status descriptions.
 - [x] Replace full-size industry JPEGs with WebP and defer News photography outside the active view.
 - [x] Consolidate superseded workstation CSS and provide compact image candidates on Company Desk and News.

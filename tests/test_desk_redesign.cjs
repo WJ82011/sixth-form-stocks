@@ -12,6 +12,10 @@ const lookJs = fs.readFileSync(path.join(root, 'site/look43.js'), 'utf8');
 const designJs = fs.readFileSync(path.join(root, 'site/design.js'), 'utf8');
 const loader = fs.readFileSync(path.join(root, 'site/view-loader.js'), 'utf8');
 
+// Keep the number of forced declarations from growing as the legacy styles are retired.
+const forced = deskCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/!\s*important\b/gi) || [];
+assert.ok(forced.length <= 290, 'Review new desk overrides against the existing cascade');
+
 const deskSheet = index.match(/\/desk-edition\.css\?v=\d+/)?.[0];
 assert.ok(deskSheet, 'The workspace must load a versioned desk stylesheet');
 assert.equal(loader.match(/\/desk-edition\.css\?v=\d+/)?.[0], deskSheet,
