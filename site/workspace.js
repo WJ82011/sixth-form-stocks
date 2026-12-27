@@ -22,11 +22,14 @@
   options.onclick = () => toggle(!document.body.classList.contains('tools-open'));
   // Keep independent positions for repeated visits without writing to history on every scroll.
   const newsPositions = new Map();
+  // Workspace entries restore both the page and the scrollable main panel.
+  // Native history scrolling would race this restoration on rapid traversals.
+  history.scrollRestoration = 'manual';
   let nextEntry = history.state?.newsEntry || 0;
   const main = document.getElementById('main-content');
   function rememberNews() {
     const entry = history.state?.newsEntry;
-    if (!entry || restoring || !document.getElementById('view-news').classList.contains('active')) return;
+    if (!entry || (started && restoring) || !document.getElementById('view-news').classList.contains('active')) return;
     newsPositions.set(entry, {page:window.scrollY, panel:main.scrollTop});
   }
   window.addEventListener('scroll',rememberNews,{passive:true});
@@ -34,6 +37,8 @@
   // A newer click or history traversal supersedes outstanding module loads and animations.
   let navigation = 0;
   async function visit(view, tab = 'financials', position, restoringHistory = false) {
+    // A click can arrive before the browser dispatches the last scroll event.
+    if (!restoringHistory) rememberNews();
     const ticket = ++navigation;
     restoring = restoringHistory;
     if (!restoring) started = true;
@@ -45,6 +50,9 @@
     if (navigation !== ticket || E.view !== view) return;
     if (view === 'overview' && extra.hidden && !document.body.classList.contains('tools-open')) document.querySelector('button[data-desk-mode="stock"]')?.click();
     if (view === 'company') document.querySelector('[data-company-tab="'+tab+'"]')?.click();
+    // commitView already opened the story list at the top. Readers can scroll
+    // during its entrance animation, so never reset that scroll on completion.
+    if (view === 'news' && !position) return;
     window.scrollTo({top:position?.page ?? 0,behavior:'instant'});
     if (position) main.scrollTop = position.panel;
   }
