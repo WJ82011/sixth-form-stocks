@@ -99,6 +99,17 @@ function plot(canvas, points, index) {
   }
   ctx.beginPath();
   values.forEach((v,i) => ctx.lineTo(x(i),y(v)));
+  if (canvas === chart && byId('figures')) {
+    ctx.save();
+    ctx.lineTo(x(values.length-1),h);
+    ctx.lineTo(x(0),h);
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 0.055;
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    values.forEach((v,i) => ctx.lineTo(x(i),y(v)));
+  }
   ctx.lineWidth = canvas === chart ? 2 : 1.4;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = ink;
@@ -161,6 +172,7 @@ function showRange() {
 }
 
 function renderCompanyFile(stock) {
+  byId('campus').hidden = stock.symbol !== 'AAPL';
   byId('brief').hidden = stock.symbol !== 'AAPL';
   byId('compare').href = '/performance.html?company=' + encodeURIComponent(stock.symbol);
   const prices = stock.points.slice(-252).map(point => point.close);
